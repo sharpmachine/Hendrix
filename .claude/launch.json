@@ -4,8 +4,8 @@
     {
       "name": "gtrscaler",
       "runtimeExecutable": "npx",
-      "runtimeArgs": ["--yes", "live-server", "--port=8080", "--no-browser", "--entry-file=fretboard-scale-mapper.html"],
-      "port": 8080
+      "runtimeArgs": ["--yes", "live-server", "--port=8081", "--no-browser", "--entry-file=index.html"],
+      "port": 8081
     }
   ]
 }

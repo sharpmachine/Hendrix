@@ -205,6 +205,28 @@
   .note.dim{background:#26231F;color:#5C574F;border-color:#302C27;}
   .note.faded{opacity:.28;}
 
+  /* note being played, from live detection */
+  .note.playing{
+    background:#4FD8C4;color:#08201C;border-color:#B8FFF3;font-weight:700;z-index:2;
+    box-shadow:0 0 0 3px rgba(79,216,196,.35),0 0 16px 3px rgba(79,216,196,.6);
+  }
+  .note.playing.outside{background:#10211F;color:#7FEBDB;border:2px dashed #4FD8C4;}
+  .note.playing.faded{opacity:.55;}
+
+  .detect-readout{
+    font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:28px;line-height:29px;
+    min-width:104px;color:#4FD8C4;white-space:nowrap;
+  }
+  .detect-readout small{font-family:"IBM Plex Mono",monospace;font-size:11px;font-weight:400;color:var(--muted);margin-left:6px;}
+  .detect-meter{position:relative;width:120px;height:8px;margin:10px 0 11px;background:#15181C;border:1px solid var(--line);border-radius:2px;}
+  .detect-meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:#4FD8C4;}
+  .detect-meter b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--bone);}
+  #detectSens{width:120px;height:29px;accent-color:var(--brass);cursor:pointer;}
+  #detectInput{max-width:240px;}
+  .detect-status{font-size:11px;color:var(--muted);padding-bottom:7px;flex:1;min-width:180px;}
+  .chip.teal{background:#4FD8C4;}
+  .chip.teal-out{border:1px dashed #4FD8C4;}
+
   .open-label{position:absolute;left:0;transform:translateY(-50%);font-size:12px;color:var(--text);font-weight:600;}
   .open-note{position:absolute;right:9px;transform:translate(0,-50%);}
 
@@ -235,6 +257,7 @@
     #metroBar{display:none !important;}
     #midiBar{display:none !important;}
     #vizBar{display:none !important;}
+    #detectBar,.note.outside,.swatch.live{display:none !important;}
     .print-state{display:inline;font-size:11px;color:#000;}
     header{border-bottom:1px solid #000;padding-bottom:6px;margin-bottom:10px;}
     h1,h1 em{color:#000;font-size:26px;}
@@ -290,11 +313,11 @@
   <div class="bar">
     <div class="field">
       <label for="strCount">Strings</label>
-      <select id="strCount"></select>
+      <select id="strCount" autocomplete="off"></select>
     </div>
     <div class="field">
       <label for="preset">Tuning preset</label>
-      <select id="preset"></select>
+      <select id="preset" autocomplete="off"></select>
     </div>
     <div class="field" id="tuningField" hidden style="flex:1;min-width:240px;">
       <label>Custom tuning (low → high)</label>
@@ -306,15 +329,15 @@
   <div class="bar">
     <div class="field">
       <label for="rootSel">Root</label>
-      <select id="rootSel"></select>
+      <select id="rootSel" autocomplete="off"></select>
     </div>
     <div class="field">
       <label for="scaleSel">Scale</label>
-      <select id="scaleSel"></select>
+      <select id="scaleSel" autocomplete="off"></select>
     </div>
     <div class="field">
       <label for="posSel">Position</label>
-      <select id="posSel"></select>
+      <select id="posSel" autocomplete="off"></select>
     </div>
     <div class="field" style="flex:1;min-width:220px;">
       <span class="group-label" id="lbl-chord">Highlight chord</span>
@@ -338,19 +361,19 @@
       <label for="bpmInput">Tempo</label>
       <div class="bpm-row">
         <button id="bpmDown" type="button" aria-label="Decrease tempo">−</button>
-        <input id="bpmInput" type="number" min="30" max="300" step="1" value="100" inputmode="numeric">
+        <input id="bpmInput" autocomplete="off" type="number" min="30" max="300" step="1" value="100" inputmode="numeric">
         <span class="group-label">BPM</span>
         <button id="bpmUp" type="button" aria-label="Increase tempo">+</button>
       </div>
     </div>
     <div class="field">
       <label for="beatsSel">Beats/measure</label>
-      <select id="beatsSel"></select>
+      <select id="beatsSel" autocomplete="off"></select>
     </div>
     <div class="field">
       <span class="group-label">&nbsp;</span>
       <label class="checkbox-row" for="accentToggle">
-        <input id="accentToggle" type="checkbox" checked>
+        <input id="accentToggle" autocomplete="off" type="checkbox" checked>
         Accent beat 1
       </label>
     </div>
@@ -380,11 +403,35 @@
       <div class="midi-keyboard-row">
         <span class="group-label">Keyboard</span>
         <button id="midiRootKeys" type="button" aria-pressed="false" title="Any key you press sets the root to its pitch — no per-key mapping needed">Root Keys: Off</button>
+        <label class="group-label" for="midiDevice">Listen to</label>
+        <select id="midiDevice" autocomplete="off"></select>
       </div>
       <div class="midi-status" id="midiStatus"></div>
+      <div class="midi-status" id="midiLast">Last message: none yet</div>
       <div class="midi-hint">Click or type anywhere on the page once per visit before using MIDI pads — browsers block audio from starting until you do, even from hardware.</div>
       <button id="midiClear" type="button" class="midi-clear-btn">Clear all mappings</button>
     </div>
+  </div>
+
+  <div class="bar" id="detectBar">
+    <div class="field">
+      <span class="group-label">Note detection</span>
+      <button id="detectToggle" type="button" aria-pressed="false">Start</button>
+    </div>
+    <div class="field">
+      <label for="detectInput">Input</label>
+      <select id="detectInput" autocomplete="off"><option value="">System default</option></select>
+    </div>
+    <div class="field">
+      <label for="detectSens">Sensitivity</label>
+      <input id="detectSens" type="range" min="0" max="1" step="0.05" autocomplete="off">
+    </div>
+    <div class="field">
+      <span class="group-label">Level</span>
+      <div class="detect-meter"><i id="detectLevel"></i><b id="detectGate"></b></div>
+    </div>
+    <div class="detect-readout" id="detectReadout">–</div>
+    <span class="detect-status" id="detectStatus">Press Start and play single notes to see them on the neck.</span>
   </div>
 
   <div class="scroller">
@@ -405,6 +452,8 @@
     <span class="swatch"><i class="chip bone"></i> Root</span>
     <span class="swatch"><i class="chip brass"></i> Chord tone</span>
     <span class="swatch"><i class="chip grey"></i> Other scale tone</span>
+    <span class="swatch live"><i class="chip teal"></i> Playing now</span>
+    <span class="swatch live"><i class="chip teal-out"></i> Playing, outside the scale</span>
   </div>
 
   <footer>
@@ -416,7 +465,7 @@
     <div class="viz-controls">
       <div class="field">
         <label for="vizInput">Visualizer input</label>
-        <select id="vizInput"><option value="">System default</option></select>
+        <select id="vizInput" autocomplete="off"><option value="">System default</option></select>
       </div>
       <div class="field">
         <label for="vizStyle">Style</label>
@@ -457,6 +506,8 @@
 
 <script src="https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/audiomotion-analyzer@4.5.4"></script>
+<script src="midi-map.js"></script>
+<script src="pitch.js"></script>
 <script>
 (function(){
   "use strict";
@@ -504,7 +555,7 @@
         {n:"Drop C",                 p:[0,7,0,5,9,2]},
         {n:"Drop B",                 p:[11,6,11,4,8,1]},
         {n:"DADGAD",                 p:[2,9,2,7,9,2]},
-        {n:"Open G",                 p:[2,7,2,7,11,2]} ],
+        {n:"Open G",                 p:[2,7,2,7,11,2], key:7} ],
     7:[ {n:"Standard (B E A D G B E)", p:[11,4,9,2,7,11,4]},
         {n:"Drop A",                   p:[9,4,9,2,7,11,4]},
         {n:"A Standard",               p:[9,2,7,0,5,9,2]},
@@ -535,17 +586,96 @@
     return 0;
   }
 
+  // Lowest-to-highest MIDI notes of standard tuning. Tunings are stored as pitch
+  // classes; each string's real octave is whichever is closest to standard.
+  var STANDARD_MIDI = {
+    4:[28,33,38,43],
+    5:[23,28,33,38,43],
+    6:[40,45,50,55,59,64],
+    7:[35,40,45,50,55,59,64],
+    8:[30,35,40,45,50,55,59,64],
+    9:[25,30,35,40,45,50,55,59,64]
+  };
+  function stringMidis(){
+    return state.tuning.map(function(pc,i){
+      var ref = STANDARD_MIDI[state.count][i];
+      var up = ((pc - ref) % 12 + 12) % 12;      // 0..11 semitones above standard
+      return ref + (up >= 6 ? up - 12 : up);     // detuning is far more common, so ties go down
+    });
+  }
+
+  // The key a tuning is built around: its lowest string, unless the preset
+  // names another one (Open G has a low D but is a G chord).
+  function rootIdxForPc(pc){
+    for(var i=0;i<ROOTS.length;i++) if(ROOTS[i].pc === pc) return i;
+    return 0;
+  }
+  function naturalRootIdx(count, presetIdx, tuning){
+    var preset = presetIdx === null ? null : TUNINGS[count][presetIdx];
+    return rootIdxForPc(preset && preset.key !== undefined ? preset.key : tuning[0]);
+  }
+
   var state = {
     count:7,
     tuning:TUNINGS[7][defaultPresetIdx(7)].p.slice(),   // Drop G
     presetIdx:defaultPresetIdx(7),
     frets:24,
-    rootIdx:0,                        // C
+    rootIdx:rootIdxForPc(7),          // G, to match Drop G
     scaleIdx:0,                       // Natural minor
     chord:"none",
     label:"name",
     position:"none"
   };
+
+  // ---------- remembered settings ----------
+  // Everything on screen is saved as it changes and restored on load. Items are
+  // stored by name so editing the lists above can't shift them.
+  var STATE_KEY = "gtrscaler_state";
+  var saved = null;
+  try{ saved = JSON.parse(localStorage.getItem(STATE_KEY) || "null"); }catch(e){}
+  if(!saved || typeof saved !== "object") saved = {};
+
+  function indexBy(list, prop, value){
+    for(var i=0;i<list.length;i++) if(list[i][prop] === value) return i;
+    return -1;
+  }
+  (function restoreState(){
+    var list = TUNINGS[saved.count], i;
+    if(list){
+      var pi = indexBy(list, "n", saved.preset);
+      var customOk = Array.isArray(saved.tuning) && saved.tuning.length === saved.count &&
+        saved.tuning.every(function(pc){ return Number.isInteger(pc) && pc >= 0 && pc < 12; });
+      if(pi > -1 || customOk){
+        state.count = saved.count;
+        state.presetIdx = pi > -1 ? pi : null;
+        state.tuning = (pi > -1 ? list[pi].p : saved.tuning).slice();
+        state.rootIdx = naturalRootIdx(state.count, state.presetIdx, state.tuning);
+      }
+    }
+    if((i = indexBy(ROOTS, "name", saved.root)) > -1) state.rootIdx = i;
+    if((i = indexBy(SCALES, "id", saved.scale)) > -1) state.scaleIdx = i;
+    if(saved.label === "degree") state.label = "degree";
+    if(Number.isInteger(saved.position) && saved.position >= 1 && saved.position <= 21) state.position = saved.position;
+    if(typeof saved.chord === "string") state.chord = saved.chord;   // checked against the scale at init
+  })();
+
+  var saveTimer = null;
+  function writeState(){
+    clearTimeout(saveTimer); saveTimer = null;
+    try{
+      localStorage.setItem(STATE_KEY, JSON.stringify({
+        count:state.count,
+        preset:state.presetIdx === null ? null : TUNINGS[state.count][state.presetIdx].n,
+        tuning:state.tuning,
+        root:root().name, scale:scale().id, chord:state.chord,
+        label:state.label, position:state.position,
+        bpm:metro.bpm, beats:metro.beatsPerMeasure, accent:metro.accentFirst
+      }));
+    }catch(e){}
+  }
+  // Knob sweeps change things many times a second, so writes are batched.
+  function saveState(){ if(!saveTimer) saveTimer = setTimeout(writeState, 200); }
+  window.addEventListener("pagehide", function(){ if(saveTimer) writeState(); });
 
   var el = {
     strCount:  document.getElementById("strCount"),
@@ -640,6 +770,10 @@
         state.tuning[i] = +s.value;
         state.presetIdx = null;
         el.preset.value = "custom";
+        if(i === 0){
+          setRoot(naturalRootIdx(state.count, null, state.tuning));
+          el.tuningRow.firstChild.focus();   // setRoot redraws this row
+        }
         build();
       });
       el.tuningRow.appendChild(s);
@@ -662,6 +796,7 @@
 
   // ---------- board ----------
   var allNotes = [];
+  var board = null;        // layout of the current board, for placing played notes
 
   function build(){
     var N = state.count, F = state.frets;
@@ -679,6 +814,7 @@
     el.openCol.innerHTML = "";
     el.fretnums.innerHTML = "";
     allNotes = [];
+    board = { frets:F, y:y, mid:mid, open:stringMidis().reverse(), at:{} };
 
     function y(r){ return PAD + r*ROW; }
     function wire(f){ return (f/F)*100; }
@@ -741,6 +877,7 @@
         on.dataset.fret = 0;
         el.openCol.appendChild(on);
         allNotes.push(on);
+        board.at[rowIdx + ":0"] = on;
       }
       for(var f=1; f<=F; f++){
         var pc = (openPc+f)%12;
@@ -753,10 +890,44 @@
         n.dataset.fret = f;
         el.noteLayer.appendChild(n);
         allNotes.push(n);
+        board.at[rowIdx + ":" + f] = n;
       }
     });
 
     paint();
+  }
+
+  // ---------- note being played ----------
+  // Lights up every place on the neck that produces the detected pitch (the
+  // same note usually exists on several strings). Notes outside the current
+  // scale have no marker of their own, so they get a temporary one.
+  var playingMidi = null;
+  function setPlaying(midiNote){
+    if(midiNote === playingMidi) return;
+    playingMidi = midiNote;
+    paintPlaying();
+  }
+  function inPosition(fret){
+    var lo = state.position;
+    return lo === "none" || (fret >= lo && fret <= lo + 3) || (lo === 1 && fret === 0);
+  }
+  function paintPlaying(){
+    Array.prototype.forEach.call(document.querySelectorAll(".note.outside"), function(n){ n.remove(); });
+    allNotes.forEach(function(n){ n.classList.remove("playing"); });
+    if(playingMidi === null) return;
+    board.open.forEach(function(open, row){
+      var fret = playingMidi - open;
+      if(fret < 0 || fret > board.frets) return;
+      var n = board.at[row + ":" + fret];
+      if(n){ n.classList.add("playing"); return; }
+      n = document.createElement("div");
+      n.className = "note playing outside" + (fret === 0 ? " open-note" : "");
+      n.classList.toggle("faded", !inPosition(fret));
+      n.style.top = board.y(row) + "px";
+      if(fret > 0) n.style.left = board.mid(fret) + "%";
+      n.textContent = nameOf(playingMidi);
+      (fret === 0 ? el.openCol : el.noteLayer).appendChild(n);
+    });
   }
 
   function ordinal(n){
@@ -770,7 +941,6 @@
     for(k=0;k<list.length;k++) if(list[k].id === state.chord) c = list[k];
 
     var posLo = state.position === "none" ? null : state.position;
-    var posHi = posLo === null ? null : posLo + 3;
 
     allNotes.forEach(function(n){
       var pc = +n.dataset.pc;
@@ -785,10 +955,10 @@
         n.className += " dim";
       }
 
-      var fret = +n.dataset.fret;
-      var inPosition = posLo === null || (fret >= posLo && fret <= posHi) || (posLo === 1 && fret === 0);
-      n.classList.toggle("faded", !inPosition);
+      n.classList.toggle("faded", !inPosition(+n.dataset.fret));
     });
+    paintPlaying();
+    saveState();
 
     var tuneStr = state.tuning.map(nameOf).join(" ");
     var pcs = scalePcs().map(nameOf).join(" · ");
@@ -814,51 +984,93 @@
     }
   }
 
+  // ---------- changing settings ----------
+  // The page controls, MIDI and voice all go through these, so the controls on
+  // screen, the board and the saved settings can't drift apart. Setting the
+  // value that's already set does nothing: a knob sends many messages per step,
+  // and repeats mustn't undo a key picked by hand.
+  function setPreset(i){
+    if(i === state.presetIdx) return;
+    state.presetIdx = i;
+    state.tuning = TUNINGS[state.count][i].p.slice();
+    retuned();
+  }
+  function setStrings(n){
+    if(n === state.count) return;
+    state.count = n;
+    state.presetIdx = defaultPresetIdx(n);
+    state.tuning = TUNINGS[n][state.presetIdx].p.slice();
+    el.strCount.value = String(n);
+    fillPresets();
+    retuned();
+  }
+  function retuned(){
+    el.preset.value = String(state.presetIdx);
+    syncTuningVisibility();
+    var ri = naturalRootIdx(state.count, state.presetIdx, state.tuning);
+    if(ri !== state.rootIdx) setRoot(ri);
+    else { fillTuningRow(); build(); }
+  }
+  function setRoot(ri){
+    state.rootIdx = ri;
+    state.chord = "none";
+    el.rootSel.value = String(ri);
+    fillTuningRow(); fillChordBtns(); build();
+  }
+  function setScale(si){
+    if(si === state.scaleIdx) return;
+    state.scaleIdx = si;
+    state.chord = "none";
+    el.scaleSel.value = String(si);
+    fillChordBtns(); build();
+  }
+  function setPosition(p){
+    state.position = p;
+    el.posSel.value = String(p);
+    paint();
+  }
+  function setChord(id){
+    state.chord = id;
+    Array.prototype.forEach.call(el.chordBtns.querySelectorAll("button"), function(x){
+      x.setAttribute("aria-pressed", String(x.dataset.chord === id));
+    });
+    paint();
+  }
+  function setLabel(label){
+    state.label = label;
+    syncLabelBtns();
+    paint();
+  }
+  function syncLabelBtns(){
+    Array.prototype.forEach.call(el.labelBtns.querySelectorAll("button"), function(x){
+      x.setAttribute("aria-pressed", String(x.dataset.label === state.label));
+    });
+  }
+
   // ---------- events ----------
   el.posSel.addEventListener("change", function(){
-    state.position = el.posSel.value === "none" ? "none" : +el.posSel.value;
-    paint();
+    setPosition(el.posSel.value === "none" ? "none" : +el.posSel.value);
   });
-  el.strCount.addEventListener("change", function(){
-    state.count = +el.strCount.value;
-    state.presetIdx = defaultPresetIdx(state.count);
-    state.tuning = TUNINGS[state.count][state.presetIdx].p.slice();
-    fillPresets(); fillTuningRow(); build();
-  });
+  el.strCount.addEventListener("change", function(){ setStrings(+el.strCount.value); });
   el.preset.addEventListener("change", function(){
     if(el.preset.value === "custom"){
       state.presetIdx = null;
       fillTuningRow();
       syncTuningVisibility();
+      paint();
       return;
     }
-    state.presetIdx = +el.preset.value;
-    state.tuning = TUNINGS[state.count][state.presetIdx].p.slice();
-    fillTuningRow(); syncTuningVisibility(); build();
+    setPreset(+el.preset.value);
   });
-  el.rootSel.addEventListener("change", function(){
-    state.rootIdx = +el.rootSel.value;
-    state.chord = "none";
-    fillTuningRow(); fillChordBtns(); build();
-  });
-  el.scaleSel.addEventListener("change", function(){
-    state.scaleIdx = +el.scaleSel.value;
-    state.chord = "none";
-    fillChordBtns(); build();
-  });
+  el.rootSel.addEventListener("change", function(){ setRoot(+el.rootSel.value); });
+  el.scaleSel.addEventListener("change", function(){ setScale(+el.scaleSel.value); });
   el.chordBtns.addEventListener("click", function(e){
-    var b = e.target.closest("button"); if(!b) return;
-    Array.prototype.forEach.call(el.chordBtns.querySelectorAll("button"), function(x){
-      x.setAttribute("aria-pressed", x === b ? "true":"false");
-    });
-    state.chord = b.dataset.chord; paint();
+    var b = e.target.closest("button");
+    if(b) setChord(b.dataset.chord);
   });
   el.labelBtns.addEventListener("click", function(e){
-    var b = e.target.closest("button"); if(!b) return;
-    Array.prototype.forEach.call(el.labelBtns.querySelectorAll("button"), function(x){
-      x.setAttribute("aria-pressed", x === b ? "true":"false");
-    });
-    state.label = b.dataset.label; paint();
+    var b = e.target.closest("button");
+    if(b) setLabel(b.dataset.label);
   });
   document.getElementById("printBtn").addEventListener("click", function(){ window.print(); });
 
@@ -882,8 +1094,14 @@
   var metro = {
     running:false, bpm:100, beatsPerMeasure:4, currentBeat:0,
     nextNoteTime:0, audioCtx:null, timerId:null,
-    lookahead:25, scheduleAhead:0.12, tapTimes:[], accentFirst:true
+    lookahead:25, scheduleAhead:0.12, tapTimes:[], accentFirst:true,
+    clockTime:-1, clockMovedAt:0
   };
+  if(saved.bpm >= 30 && saved.bpm <= 300) metro.bpm = Math.round(saved.bpm);
+  if(Number.isInteger(saved.beats) && saved.beats >= 1 && saved.beats <= 8) metro.beatsPerMeasure = saved.beats;
+  if(saved.accent === false) metro.accentFirst = false;
+  mEl.bpmInput.value = metro.bpm;
+  mEl.accent.checked = metro.accentFirst;
 
   [1,2,3,4,5,6,7,8].forEach(function(n){ mEl.beatsSel.appendChild(opt(n, n)); });
   mEl.beatsSel.value = String(metro.beatsPerMeasure);
@@ -908,21 +1126,44 @@
   }
 
   function clampBpm(n){ return Math.max(30, Math.min(300, n||100)); }
+  function setBpm(n){
+    metro.bpm = clampBpm(n);
+    mEl.bpmInput.value = metro.bpm;
+    saveState();
+  }
+  function setBeats(n){
+    if(n === metro.beatsPerMeasure) return;
+    metro.beatsPerMeasure = n;
+    metro.currentBeat = 0;
+    mEl.beatsSel.value = String(n);
+    renderMetroDots();
+    saveState();
+  }
+  function setAccent(on){
+    metro.accentFirst = on;
+    mEl.accent.checked = on;
+    renderMetroDots();
+    saveState();
+  }
 
   // Browsers only allow an AudioContext to start/resume from a trusted DOM
   // gesture (click/keydown/touch) — a MIDI message from hardware doesn't
   // count, even though a human triggered it. So the metronome can silently
   // fail to make sound the first time it's started via a MIDI pad. Creating
-  // and resuming the context on the page's very first real interaction
-  // (anywhere, not just on the metronome controls) unlocks it ahead of time.
-  function unlockAudioOnce(){
-    if(!metro.audioCtx) metro.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if(metro.audioCtx.state === "suspended") metro.audioCtx.resume().catch(function(){});
-    document.removeEventListener("pointerdown", unlockAudioOnce);
-    document.removeEventListener("keydown", unlockAudioOnce);
+  // and resuming the context on any real interaction with the page (anywhere,
+  // not just on the metronome controls) unlocks it ahead of time. The listeners
+  // stay on because the context can be suspended again later: the computer
+  // sleeping or the audio interface disconnecting will do it.
+  function ensureAudio(){
+    if(!metro.audioCtx || metro.audioCtx.state === "closed"){
+      metro.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    }
+    // "suspended", or "interrupted" when the system took the audio device away
+    if(metro.audioCtx.state !== "running") metro.audioCtx.resume().catch(function(){});
+    return metro.audioCtx;
   }
-  document.addEventListener("pointerdown", unlockAudioOnce);
-  document.addEventListener("keydown", unlockAudioOnce);
+  document.addEventListener("pointerdown", ensureAudio);
+  document.addEventListener("keydown", ensureAudio);
 
   function scheduleClick(beatIndex, time){
     var osc = metro.audioCtx.createOscillator();
@@ -940,7 +1181,32 @@
     setTimeout(function(){ flashBeat(beatIndex); }, Math.max(0, delayMs));
   }
 
+  // After sleep or an interface change, a context can claim to be running while
+  // its clock stands still, which leaves the metronome silent until a reload.
+  // Swap in a fresh one when that happens.
+  function checkAudioClock(){
+    var ctx = metro.audioCtx, now = performance.now();
+    if(ctx.currentTime !== metro.clockTime){
+      metro.clockTime = ctx.currentTime;
+      metro.clockMovedAt = now;
+    } else if(now - metro.clockMovedAt > 1000){
+      metro.clockMovedAt = now;
+      if(ctx.state === "running"){
+        ctx.close().catch(function(){});
+        metro.audioCtx = null;
+        metro.nextNoteTime = 0;
+      }
+      ensureAudio();
+    }
+    // Fell behind (new clock, or the computer slept): carry on from now rather
+    // than firing every missed beat at once.
+    if(metro.nextNoteTime < metro.audioCtx.currentTime - 0.25){
+      metro.nextNoteTime = metro.audioCtx.currentTime + 0.05;
+    }
+  }
+
   function metroTick(){
+    checkAudioClock();
     while(metro.nextNoteTime < metro.audioCtx.currentTime + metro.scheduleAhead){
       scheduleClick(metro.currentBeat, metro.nextNoteTime);
       metro.nextNoteTime += 60.0 / metro.bpm;
@@ -951,9 +1217,9 @@
 
   function startMetro(){
     if(metro.running) return;
-    if(!metro.audioCtx) metro.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if(metro.audioCtx.state === "suspended") metro.audioCtx.resume();
+    ensureAudio();
     metro.running = true;
+    metro.clockTime = -1;
     metro.currentBeat = 0;
     metro.nextNoteTime = metro.audioCtx.currentTime + 0.05;
     mEl.toggle.setAttribute("aria-pressed","true");
@@ -971,27 +1237,11 @@
   mEl.toggle.addEventListener("click", function(){
     if(metro.running) stopMetro(); else startMetro();
   });
-  mEl.bpmInput.addEventListener("change", function(){
-    metro.bpm = clampBpm(+mEl.bpmInput.value);
-    mEl.bpmInput.value = metro.bpm;
-  });
-  mEl.bpmDown.addEventListener("click", function(){
-    metro.bpm = clampBpm(metro.bpm - 1);
-    mEl.bpmInput.value = metro.bpm;
-  });
-  mEl.bpmUp.addEventListener("click", function(){
-    metro.bpm = clampBpm(metro.bpm + 1);
-    mEl.bpmInput.value = metro.bpm;
-  });
-  mEl.beatsSel.addEventListener("change", function(){
-    metro.beatsPerMeasure = +mEl.beatsSel.value;
-    metro.currentBeat = 0;
-    renderMetroDots();
-  });
-  mEl.accent.addEventListener("change", function(){
-    metro.accentFirst = mEl.accent.checked;
-    renderMetroDots();
-  });
+  mEl.bpmInput.addEventListener("change", function(){ setBpm(+mEl.bpmInput.value); });
+  mEl.bpmDown.addEventListener("click", function(){ setBpm(metro.bpm - 1); });
+  mEl.bpmUp.addEventListener("click", function(){ setBpm(metro.bpm + 1); });
+  mEl.beatsSel.addEventListener("change", function(){ setBeats(+mEl.beatsSel.value); });
+  mEl.accent.addEventListener("change", function(){ setAccent(mEl.accent.checked); });
   mEl.tap.addEventListener("click", function(){
     var now = performance.now();
     metro.tapTimes.push(now);
@@ -1000,8 +1250,7 @@
       var intervals = [];
       for(var i=1;i<metro.tapTimes.length;i++) intervals.push(metro.tapTimes[i]-metro.tapTimes[i-1]);
       var avgMs = intervals.reduce(function(a,b){ return a+b; }, 0) / intervals.length;
-      metro.bpm = clampBpm(Math.round(60000/avgMs));
-      mEl.bpmInput.value = metro.bpm;
+      setBpm(Math.round(60000/avgMs));
     }
     clearTimeout(metro.tapResetTimer);
     metro.tapResetTimer = setTimeout(function(){ metro.tapTimes = []; }, 2000);
@@ -1015,9 +1264,7 @@
   var wakeLoop = { active:false, timerId:null };
 
   function playWakeTone(){
-    if(!metro.audioCtx) metro.audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-    if(metro.audioCtx.state === "suspended") metro.audioCtx.resume();
-    var ctx = metro.audioCtx;
+    var ctx = ensureAudio();
     var t = ctx.currentTime;
     var osc = ctx.createOscillator();
     var gain = ctx.createGain();
@@ -1109,6 +1356,8 @@
   });
   midiEl.rootKeys      = document.getElementById("midiRootKeys");
   midiEl.status        = document.getElementById("midiStatus");
+  midiEl.last          = document.getElementById("midiLast");
+  midiEl.device        = document.getElementById("midiDevice");
   midiEl.sectionToggle = document.getElementById("midiSectionToggle");
   midiEl.body          = document.getElementById("midiBody");
 
@@ -1117,7 +1366,13 @@
     ALL_SLOTS.forEach(function(s){ m[s.key] = null; });
     return m;
   }
-  var midi = { learning:null, map:emptyMidiMap(), deviceNames:[] };
+  var MIDI_DEVICE_KEY = "gtrscaler_midi_device";
+  var midi = {
+    learning:null, learnTimer:null, map:emptyMidiMap(), deviceNames:[],
+    access:null,          // kept so the browser can't garbage-collect the connection
+    connectId:0, connectedAt:0,
+    device:localStorage.getItem(MIDI_DEVICE_KEY) || "auto"
+  };
 
   var MIDI_PANEL_KEY = "gtrscaler_midi_panel_open";
   var midiPanelOpen = localStorage.getItem(MIDI_PANEL_KEY) === "1";
@@ -1125,6 +1380,7 @@
   midiEl.sectionToggle.setAttribute("aria-expanded", String(midiPanelOpen));
   midiEl.sectionToggle.addEventListener("click", function(){
     midiPanelOpen = midiEl.body.hidden;
+    if(!midiPanelOpen && midi.learning) setLearning(null);
     midiEl.body.hidden = !midiPanelOpen;
     midiEl.sectionToggle.setAttribute("aria-expanded", String(midiPanelOpen));
     try{ localStorage.setItem(MIDI_PANEL_KEY, midiPanelOpen ? "1" : "0"); }catch(e){}
@@ -1133,8 +1389,10 @@
   function loadMidiMap(){
     try{
       var saved = JSON.parse(localStorage.getItem(MIDI_MAP_KEY) || "null");
-      if(saved) midi.map = saved;
+      if(saved){ midi.map = Object.assign(emptyMidiMap(), saved); return; }
     }catch(e){}
+    // Nothing saved in this browser yet: start from the mapping in midi-map.js.
+    if(window.HENDRIX_MIDI_MAP) midi.map = Object.assign(emptyMidiMap(), window.HENDRIX_MIDI_MAP);
   }
   function saveMidiMap(){
     try{ localStorage.setItem(MIDI_MAP_KEY, JSON.stringify(midi.map)); }catch(e){}
@@ -1162,7 +1420,7 @@
     renderMidiRows();
     var deviceLine = midi.deviceNames.length
       ? "Connected: " + midi.deviceNames.join(", ")
-      : "No MIDI device detected — connect your MPK and reload.";
+      : "No MIDI controller detected — plug it in and it will connect by itself.";
     midiEl.status.textContent = (extra ? extra + " — " : "") + deviceLine;
   }
 
@@ -1172,6 +1430,12 @@
       midiEl[s.btn].textContent = "Learn";
     });
     midi.learning = key;
+    // Nothing else responds to MIDI while learning, so never wait forever.
+    clearTimeout(midi.learnTimer);
+    if(key) midi.learnTimer = setTimeout(function(){
+      setLearning(null);
+      refreshMidiStatus("Learn timed out, nothing changed");
+    }, 15000);
     if(btn){ btn.setAttribute("aria-pressed", "true"); btn.textContent = "Listening…"; }
   }
 
@@ -1184,8 +1448,13 @@
 
   function handleMidiMessage(e){
     var data = e.data;
+    if(data[0] >= 0xF0) return;   // clock, active sensing, sysex
     var type = data[0] & 0xF0;
     var d1 = data[1], d2 = data[2];
+    if(type === 0xB0 || (type === 0x90 && d2 > 0)){
+      midiEl.last.textContent = "Last message: " + (type === 0xB0 ? "CC " + d1 + " = " + d2 : "note " + d1) +
+        " from " + ((e.target && e.target.name) || "MIDI device");
+    }
 
     if(midi.learning){
       var learningSlot = ALL_SLOTS.filter(function(s){ return s.key === midi.learning; })[0];
@@ -1209,63 +1478,34 @@
     if(type === 0xB0){
       var m = midi.map;
       if(m.tempo && m.tempo.type === "cc" && d1 === m.tempo.number){
-        metro.bpm = clampBpm(Math.round(30 + (d2/127) * (300-30)));
-        mEl.bpmInput.value = metro.bpm;
+        setBpm(Math.round(30 + (d2/127) * (300-30)));
         return;
       }
       if(m.strings && m.strings.type === "cc" && d1 === m.strings.number){
         var counts = [4,5,6,7,8];
-        var n = counts[ccToIndex(d2, counts.length)];
-        state.count = n;
-        state.presetIdx = defaultPresetIdx(n);
-        state.tuning = TUNINGS[n][state.presetIdx].p.slice();
-        el.strCount.value = String(n);
-        fillPresets(); fillTuningRow(); build();
+        setStrings(counts[ccToIndex(d2, counts.length)]);
         return;
       }
       if(m.tuning && m.tuning.type === "cc" && d1 === m.tuning.number){
-        var tList = TUNINGS[state.count] || [];
-        if(tList.length){
-          var ti = ccToIndex(d2, tList.length);
-          state.presetIdx = ti;
-          state.tuning = tList[ti].p.slice();
-          el.preset.value = String(ti);
-          fillTuningRow(); syncTuningVisibility(); build();
-        }
+        setPreset(ccToIndex(d2, TUNINGS[state.count].length));
         return;
       }
       if(m.scale && m.scale.type === "cc" && d1 === m.scale.number){
-        var si = ccToIndex(d2, SCALES.length);
-        state.scaleIdx = si;
-        state.chord = "none";
-        el.scaleSel.value = String(si);
-        fillChordBtns(); build();
+        setScale(ccToIndex(d2, SCALES.length));
         return;
       }
       if(m.position && m.position.type === "cc" && d1 === m.position.number){
-        var pi = ccToIndex(d2, 22); // "Full neck" + 21 positions
-        state.position = pi === 0 ? "none" : pi;
-        el.posSel.value = pi === 0 ? "none" : String(pi);
-        paint();
+        setPosition(ccToIndex(d2, 22) || "none"); // "Full neck" + 21 positions
         return;
       }
       if(m.beats && m.beats.type === "cc" && d1 === m.beats.number){
-        var bi = ccToIndex(d2, 8) + 1;
-        metro.beatsPerMeasure = bi;
-        metro.currentBeat = 0;
-        mEl.beatsSel.value = String(bi);
-        renderMetroDots();
+        setBeats(ccToIndex(d2, 8) + 1);
         return;
       }
       if(m.chord && m.chord.type === "cc" && d1 === m.chord.number){
         var chordList = chords(); // "Full scale" + however many diatonic chords the current scale has
         var chordIdx = ccToIndex(d2, 1 + chordList.length);
-        var chordId = chordIdx === 0 ? "none" : chordList[chordIdx-1].id;
-        state.chord = chordId;
-        Array.prototype.forEach.call(el.chordBtns.querySelectorAll("button"), function(x){
-          x.setAttribute("aria-pressed", x.dataset.chord === chordId ? "true" : "false");
-        });
-        paint();
+        setChord(chordIdx === 0 ? "none" : chordList[chordIdx-1].id);
         return;
       }
     }
@@ -1284,65 +1524,130 @@
         return;
       }
       if(midi.map.accent && midi.map.accent.type === "note" && d1 === midi.map.accent.number){
-        mEl.accent.checked = !mEl.accent.checked;
-        mEl.accent.dispatchEvent(new Event("change"));
+        setAccent(!metro.accentFirst);
         return;
       }
       if(midi.map.markers && midi.map.markers.type === "note" && d1 === midi.map.markers.number){
-        state.label = state.label === "name" ? "degree" : "name";
-        Array.prototype.forEach.call(el.labelBtns.querySelectorAll("button"), function(x){
-          x.setAttribute("aria-pressed", x.dataset.label === state.label ? "true" : "false");
-        });
-        paint();
+        setLabel(state.label === "name" ? "degree" : "name");
         return;
       }
       // Root Keys mode: any key's pitch class sets the root directly, so no
       // per-key learning is needed — press any C (in any octave) and the
       // root becomes C, any F♯ and it becomes F♯, etc.
       if(midi.map.rootKeys){
-        var pc = d1 % 12;
-        var ri = ROOTS.findIndex(function(r){ return r.pc === pc; });
-        if(ri > -1){
-          state.rootIdx = ri;
-          state.chord = "none";
-          el.rootSel.value = String(ri);
-          fillTuningRow(); fillChordBtns(); build();
-        }
+        setRoot(rootIdxForPc(d1 % 12));
         return;
       }
     }
   }
 
-  function attachMidiInputs(access){
-    midi.deviceNames = [];
-    access.inputs.forEach(function(input){
-      input.onmidimessage = handleMidiMessage;
-      midi.deviceNames.push(input.name || "MIDI device");
+  // Which inputs to obey. Web MIDI offers every port on the computer, including
+  // the virtual ones DAWs create, and control-surface traffic there reuses the
+  // same note and CC numbers as a pad controller. "auto" skips those ports, and
+  // sticks to the MPK alone when one is connected.
+  var VIRTUAL_PORT = /\biac\b|logic ?pro|virtual|network|\bmcu\b/i;
+  function wantedInputs(access){
+    var all = [];
+    access.inputs.forEach(function(i){ if(i.state !== "disconnected") all.push(i); });
+    if(midi.device === "all") return all;
+    if(midi.device !== "auto") return all.filter(function(i){ return i.name === midi.device; });
+    var hardware = all.filter(function(i){ return !VIRTUAL_PORT.test(i.name || ""); });
+    var mpk = hardware.filter(function(i){ return /mpk|akai/i.test((i.name || "") + " " + (i.manufacturer || "")); });
+    return mpk.length ? mpk : hardware;
+  }
+
+  function fillMidiDevices(access){
+    var names = [];
+    access.inputs.forEach(function(i){
+      if(i.state !== "disconnected" && i.name && names.indexOf(i.name) === -1) names.push(i.name);
     });
-    refreshMidiStatus();
+    // Keep an unplugged choice listed, so it's still selected when it returns.
+    if(midi.device !== "auto" && midi.device !== "all" && names.indexOf(midi.device) === -1) names.push(midi.device);
+    midiEl.device.innerHTML = "";
+    midiEl.device.appendChild(opt("auto", "Auto (controller only)"));
+    midiEl.device.appendChild(opt("all", "All MIDI ports"));
+    names.forEach(function(n){ midiEl.device.appendChild(opt(n, n)); });
+    midiEl.device.value = midi.device;
+  }
+
+  function attachMidiInputs(){
+    var access = midi.access;
+    if(!access) return;
+    var wanted = wantedInputs(access);
+    midi.deviceNames = wanted.map(function(i){ return i.name || "MIDI device"; });
+    access.inputs.forEach(function(input){
+      if(wanted.indexOf(input) > -1){
+        // Assigning the handler also opens the port.
+        if(input.onmidimessage !== handleMidiMessage || input.connection === "closed") input.onmidimessage = handleMidiMessage;
+      } else if(input.onmidimessage){
+        input.onmidimessage = null;
+        input.close();
+      }
+    });
+    fillMidiDevices(access);
+    if(!midi.learning) refreshMidiStatus();
+  }
+
+  // Safe to call at any time: the old connection keeps working until the new
+  // one is ready, then is fully released so nothing fires twice.
+  function connectMidi(){
+    var id = ++midi.connectId;
+    midi.connectedAt = Date.now();
+    navigator.requestMIDIAccess().then(function(access){
+      if(id !== midi.connectId) return;
+      var old = midi.access;
+      if(old && old !== access){
+        old.onstatechange = null;
+        old.inputs.forEach(function(i){ i.onmidimessage = null; i.close(); });
+      }
+      midi.access = access;
+      access.onstatechange = attachMidiInputs;
+      attachMidiInputs();
+    }).catch(function(){
+      if(id === midi.connectId && !midi.access) refreshMidiStatus("MIDI access denied");
+    });
   }
 
   if(navigator.requestMIDIAccess){
-    navigator.requestMIDIAccess().then(function(access){
-      attachMidiInputs(access);
-      access.onstatechange = function(){ attachMidiInputs(access); };
-    }).catch(function(){
-      refreshMidiStatus("MIDI access denied");
+    connectMidi();
+    // Connections can go quiet after the computer sleeps or the browser parks
+    // the tab. Do what a reload did: reconnect on coming back to the page.
+    var reconnectMidi = function(){
+      if(Date.now() - midi.connectedAt > 5000) connectMidi();
+    };
+    document.addEventListener("visibilitychange", function(){ if(!document.hidden) reconnectMidi(); });
+    document.addEventListener("resume", reconnectMidi);
+    window.addEventListener("focus", reconnectMidi);
+    // A timer that fires very late means the computer was asleep. (Hidden tabs
+    // may be slowed to one tick a minute, hence the generous limit.)
+    var lastTick = Date.now();
+    setInterval(function(){
+      var now = Date.now();
+      if(now - lastTick > 90000) reconnectMidi();
+      lastTick = now;
+    }, 5000);
+    midiEl.device.addEventListener("change", function(){
+      midi.device = midiEl.device.value;
+      try{ localStorage.setItem(MIDI_DEVICE_KEY, midi.device); }catch(e){}
+      attachMidiInputs();
     });
   } else {
     ALL_SLOTS.forEach(function(s){ midiEl[s.btn].disabled = true; });
     midiEl.rootKeys.disabled = true;
+    midiEl.device.disabled = true;
     midiEl.status.textContent = "Web MIDI isn't supported in this browser (use Chrome or Edge).";
   }
 
   CC_SLOTS.forEach(function(s){
     midiEl[s.btn].addEventListener("click", function(){
+      if(midi.learning === s.key){ setLearning(null); refreshMidiStatus("Learn cancelled"); return; }
       setLearning(s.key, midiEl[s.btn]);
       refreshMidiStatus("Turn the " + s.label.replace(" knob", "").toLowerCase() + " knob now");
     });
   });
   NOTE_SLOTS.forEach(function(s){
     midiEl[s.btn].addEventListener("click", function(){
+      if(midi.learning === s.key){ setLearning(null); refreshMidiStatus("Learn cancelled"); return; }
       setLearning(s.key, midiEl[s.btn]);
       refreshMidiStatus(s.hint);
     });
@@ -1378,6 +1683,16 @@
     source:      document.getElementById("vizSource")
   };
   var viz = { analyzer:null, running:false, starting:false };
+
+  var detEl = {
+    toggle:  document.getElementById("detectToggle"),
+    input:   document.getElementById("detectInput"),
+    sens:    document.getElementById("detectSens"),
+    level:   document.getElementById("detectLevel"),
+    gate:    document.getElementById("detectGate"),
+    readout: document.getElementById("detectReadout"),
+    status:  document.getElementById("detectStatus")
+  };
 
   // Base look, translated from an audioMotion player settings export: Bars
   // mode at 1/12-octave bands (one per semitone), rainbow gradient, full
@@ -1429,18 +1744,29 @@
   vizEl.smooth.value = vizPrefs.smoothing;
   vizEl.smoothVal.textContent = vizPrefs.smoothing.toFixed(2);
 
+  // The visualizer and note detection share one input choice.
+  function setAudioInput(id){
+    vizPrefs.deviceId = id;
+    saveVizPrefs();
+    vizEl.input.value = detEl.input.value = id;
+    if(viz.running){ stopViz(); startViz(); }
+    if(det.stream || det.starting){ stopDetect(); startDetect(); }
+  }
+
   // Device names only become visible after mic permission has been granted once.
   function refreshVizInputs(){
     if(!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return Promise.resolve();
     return navigator.mediaDevices.enumerateDevices().then(function(devices){
-      vizEl.input.innerHTML = "";
-      vizEl.input.appendChild(opt("", "System default"));
-      devices.forEach(function(d){
-        if(d.kind !== "audioinput" || !d.deviceId || d.deviceId === "default" || d.deviceId === "communications") return;
-        vizEl.input.appendChild(opt(d.deviceId, d.label || ("Input " + vizEl.input.options.length)));
+      [vizEl.input, detEl.input].forEach(function(sel){
+        sel.innerHTML = "";
+        sel.appendChild(opt("", "System default"));
+        devices.forEach(function(d){
+          if(d.kind !== "audioinput" || !d.deviceId || d.deviceId === "default" || d.deviceId === "communications") return;
+          sel.appendChild(opt(d.deviceId, d.label || ("Input " + sel.options.length)));
+        });
+        sel.value = vizPrefs.deviceId;
+        if(sel.value !== vizPrefs.deviceId) sel.value = "";
       });
-      vizEl.input.value = vizPrefs.deviceId;
-      if(vizEl.input.value !== vizPrefs.deviceId) vizEl.input.value = "";
     });
   }
 
@@ -1454,6 +1780,7 @@
     vizEl.placeholder.textContent = "This browser hides the list of audio inputs. Pick your interface in " +
       "macOS System Settings → Sound → Input, keep \"System default\" here, and press Start — " +
       "the name of the input being used will show next to the button.";
+    detEl.status.textContent = "This browser hides the input list. Pick your interface in macOS System Settings → Sound → Input.";
     return Promise.resolve();
   }
 
@@ -1467,7 +1794,7 @@
       // expose them during capture, then release the mic.
       return refreshVizInputs().then(function(){
         stream.getTracks().forEach(function(t){ t.stop(); });
-        if(document.activeElement === vizEl.input) vizEl.input.blur();
+        if(document.activeElement === vizEl.input || document.activeElement === detEl.input) document.activeElement.blur();
         if(vizEl.input.options.length <= 1) return showVizDeviceReport();
       });
     }).catch(function(err){
@@ -1533,17 +1860,13 @@
     vizEl.toggle.disabled = true;
     vizEl.placeholder.textContent = "The visualizer isn't available in this browser.";
   } else {
-    refreshVizInputs();
-    navigator.mediaDevices.addEventListener("devicechange", refreshVizInputs);
     vizEl.input.addEventListener("pointerdown", unlockVizInputs);
     vizEl.input.addEventListener("focus", unlockVizInputs);
     vizEl.toggle.addEventListener("click", function(){
       if(viz.running) stopViz(); else startViz();
     });
     vizEl.input.addEventListener("change", function(){
-      vizPrefs.deviceId = vizEl.input.value;
-      saveVizPrefs();
-      if(viz.running){ stopViz(); startViz(); }
+      setAudioInput(vizEl.input.value);
     });
     vizEl.style.addEventListener("change", function(){
       vizPrefs.style = vizEl.style.value;
@@ -1565,12 +1888,148 @@
     vizEl.stage.addEventListener("dblclick", toggleVizFullscreen);
   }
 
+  // ---------- note detection ----------
+  // Listens to the chosen input (never routed to the speakers) and lights up
+  // the note being played. One note at a time: chords have no single pitch.
+  // The pitch maths is in pitch.js.
+  var DETECT_KEY = "gtrscaler_detect";
+  var detPrefs = { on:false, sensitivity:.7 };
+  try{ Object.assign(detPrefs, JSON.parse(localStorage.getItem(DETECT_KEY) || "null")); }catch(e){}
+  detPrefs.sensitivity = Math.min(1, Math.max(0, +detPrefs.sensitivity || 0));
+  function saveDetPrefs(){
+    try{ localStorage.setItem(DETECT_KEY, JSON.stringify(detPrefs)); }catch(e){}
+  }
+  var det = { ctx:null, stream:null, source:null, analyser:null, buf:null, timer:null,
+    tracker:new HendrixPitch.Tracker(), starting:false, session:0, silentSince:0, shown:"" };
+
+  // Levels are shown on a -70..0 dBFS meter; sensitivity moves the gate from -30 to -75.
+  function gateDb(){ return -30 - 45 * detPrefs.sensitivity; }
+  function meterPct(db){ return Math.max(0, Math.min(100, (db + 70) / 70 * 100)); }
+  function showGate(){ detEl.gate.style.left = meterPct(gateDb()) + "%"; }
+  detEl.sens.value = detPrefs.sensitivity;
+  showGate();
+
+  function showDetected(note, cents){
+    setPlaying(note);
+    var html = note === null ? "–" :
+      nameOf(note) + (Math.floor(note/12) - 1) + "<small>" + (cents > 0 ? "+" : "") + cents + "¢</small>";
+    if(html !== det.shown){ det.shown = html; detEl.readout.innerHTML = html; }
+  }
+
+  function detectTick(){
+    if(det.ctx.state !== "running"){
+      detEl.status.textContent = "Click anywhere on the page to start listening.";
+      showDetected(null);
+      return;
+    }
+    det.analyser.getFloatTimeDomainData(det.buf);
+    var level = HendrixPitch.rms(det.buf), db = 20 * Math.log10(level || 1e-9);
+    var gate = Math.pow(10, gateDb() / 20), now = performance.now();
+    detEl.level.style.width = meterPct(db) + "%";
+    if(level > 0) det.silentSince = now;
+    // Real inputs always carry some noise, so pure digital zero means no signal at all.
+    var status = now - det.silentSince > 2000
+      ? "No signal at all from " + det.label + " — check the input and microphone permission."
+      : "Listening to: " + det.label;
+    if(detEl.status.textContent !== status) detEl.status.textContent = status;
+    var hz = level >= gate * 0.6 ? HendrixPitch.detect(det.buf, det.ctx.sampleRate) : null;
+    showDetected(det.tracker.push(hz, level, gate, now), det.tracker.cents);
+  }
+
+  async function startDetect(){
+    if(det.stream || det.starting) return;
+    var session = ++det.session;
+    det.starting = true;
+    detEl.toggle.textContent = "Starting…";
+    try{
+      var audio = { echoCancellation:false, noiseSuppression:false, autoGainControl:false };
+      if(vizPrefs.deviceId) audio.deviceId = { exact: vizPrefs.deviceId };
+      var stream = await navigator.mediaDevices.getUserMedia({ audio:audio, video:false });
+      if(session !== det.session){   // stopped or restarted while waiting
+        stream.getTracks().forEach(function(t){ t.stop(); });
+        return;
+      }
+      det.stream = stream;
+      det.ctx = new (window.AudioContext || window.webkitAudioContext)();
+      det.ctx.resume().catch(function(){});
+      det.analyser = det.ctx.createAnalyser();
+      det.analyser.fftSize = HendrixPitch.windowSize(det.ctx.sampleRate);
+      det.buf = new Float32Array(det.analyser.fftSize);
+      det.source = det.ctx.createMediaStreamSource(stream);
+      det.source.connect(det.analyser);
+      det.tracker.reset();
+      det.silentSince = performance.now();
+      var track = stream.getAudioTracks()[0];
+      det.label = (track && track.label) || "the selected input";
+      if(track) track.onended = function(){
+        stopDetect();
+        detEl.status.textContent = "The input was disconnected. Press Start to listen again.";
+      };
+      det.timer = setInterval(detectTick, 30);
+      det.starting = false;
+      detEl.toggle.setAttribute("aria-pressed", "true");
+      detEl.toggle.textContent = "Stop";
+      refreshVizInputs();   // names are visible now that the mic is allowed
+    }catch(err){
+      if(session !== det.session) return;
+      stopDetect();
+      detEl.status.textContent = "Couldn't start note detection: " + (err && err.message ? err.message : err);
+    }
+  }
+
+  function stopDetect(){
+    det.session++;
+    det.starting = false;
+    clearInterval(det.timer);
+    if(det.stream) det.stream.getTracks().forEach(function(t){ t.onended = null; t.stop(); });
+    if(det.ctx) det.ctx.close().catch(function(){});
+    det.stream = det.ctx = det.source = det.analyser = null;
+    showDetected(null);
+    detEl.level.style.width = "0";
+    detEl.toggle.setAttribute("aria-pressed", "false");
+    detEl.toggle.textContent = "Start";
+    detEl.status.textContent = "Press Start and play single notes to see them on the neck.";
+  }
+
+  if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
+    detEl.toggle.disabled = true;
+    detEl.status.textContent = "Audio input isn't available in this browser.";
+  } else {
+    refreshVizInputs();
+    navigator.mediaDevices.addEventListener("devicechange", refreshVizInputs);
+    detEl.input.addEventListener("pointerdown", unlockVizInputs);
+    detEl.input.addEventListener("focus", unlockVizInputs);
+    detEl.input.addEventListener("change", function(){ setAudioInput(detEl.input.value); });
+    detEl.sens.addEventListener("input", function(){ detPrefs.sensitivity = +detEl.sens.value; showGate(); });
+    detEl.sens.addEventListener("change", saveDetPrefs);
+    detEl.toggle.addEventListener("click", function(){
+      detPrefs.on = !(det.stream || det.starting);
+      saveDetPrefs();
+      if(detPrefs.on) startDetect(); else stopDetect();
+    });
+    var resumeDetect = function(){
+      if(det.ctx && det.ctx.state !== "running") det.ctx.resume().catch(function(){});
+    };
+    document.addEventListener("pointerdown", resumeDetect);
+    document.addEventListener("keydown", resumeDetect);
+  }
+
   // ---------- init ----------
   el.strCount.value = String(state.count);
   el.rootSel.value = String(state.rootIdx);
   el.scaleSel.value = String(state.scaleIdx);
-  el.posSel.value = state.position;
+  el.posSel.value = String(state.position);
+  syncLabelBtns();
+  if(indexBy(chords(), "id", state.chord) === -1) state.chord = "none";
   fillPresets(); fillTuningRow(); fillChordBtns(); build();
+
+  // Pick up listening where the last visit left off, but only if that won't
+  // pop up a microphone prompt.
+  if(detPrefs.on && !detEl.toggle.disabled && navigator.permissions){
+    navigator.permissions.query({ name:"microphone" }).then(function(p){
+      if(p.state === "granted") startDetect();
+    }).catch(function(){});
+  }
 
   // ---------- voice control ("Hey Hendrix") ----------
   // Runs entirely offline via Vosk (WebAssembly speech recognition) fed by a
@@ -1770,9 +2229,7 @@
       if(stringsMatch){
         var n = parseNum(stringsMatch[1]);
         if(n && TUNINGS[n]){
-          state.count = n; state.presetIdx = defaultPresetIdx(n); state.tuning = TUNINGS[n][state.presetIdx].p.slice();
-          el.strCount.value = String(n);
-          fillPresets(); fillTuningRow(); build();
+          setStrings(n);
           msg = n + " string."; did = true;
         }
       }
@@ -1780,8 +2237,7 @@
       if(!did){
         var ri = findRootIdx(text);
         if(ri > -1){
-          state.rootIdx = ri; state.chord = "none"; el.rootSel.value = String(ri);
-          fillTuningRow(); fillChordBtns(); build();
+          setRoot(ri);
           msg = "Root set to " + ROOTS[ri].name + "."; did = true;
         }
       }
@@ -1789,13 +2245,9 @@
       if(!did){
         var sr = findScaleIdx(text);
         if(sr){
-          state.scaleIdx = sr.scaleIdx; state.chord = "none"; el.scaleSel.value = String(sr.scaleIdx);
+          setScale(sr.scaleIdx);
           var riAdj = findRootBefore(text, sr.aliasIdx);
-          if(riAdj > -1){
-            state.rootIdx = riAdj; el.rootSel.value = String(riAdj);
-            fillTuningRow();
-          }
-          fillChordBtns(); build();
+          if(riAdj > -1) setRoot(riAdj);
           msg = "Switched to " + (riAdj > -1 ? ROOTS[riAdj].name + " " : "") + SCALES[sr.scaleIdx].name + ".";
           did = true;
         }
@@ -1804,9 +2256,7 @@
       if(!did && /\btuning\b/.test(text)){
         var pi = findPresetIdx(text);
         if(pi > -1){
-          state.presetIdx = pi; state.tuning = TUNINGS[state.count][pi].p.slice();
-          el.preset.value = String(pi);
-          fillTuningRow(); syncTuningVisibility(); build();
+          setPreset(pi);
           msg = "Tuning set to " + TUNINGS[state.count][pi].n + "."; did = true;
         }
       }
@@ -1814,11 +2264,7 @@
       if(!did && /\b(chord|highlight|triad|full scale)\b/.test(text)){
         var ci = findChordIdx(text);
         if(ci){
-          state.chord = ci;
-          Array.prototype.forEach.call(el.chordBtns.querySelectorAll("button"), function(x){
-            x.setAttribute("aria-pressed", x.dataset.chord === ci ? "true" : "false");
-          });
-          paint();
+          setChord(ci);
           var found = chords().filter(function(c){ return c.id === ci; })[0];
           msg = ci === "none" ? "Showing full scale." : "Highlighting " + (found ? found.label : "chord") + ".";
           did = true;
@@ -1826,25 +2272,16 @@
       }
 
       if(!did && /\bdegrees?\b/.test(text)){
-        state.label = "degree";
-        Array.prototype.forEach.call(el.labelBtns.querySelectorAll("button"), function(x){
-          x.setAttribute("aria-pressed", x.dataset.label === "degree" ? "true" : "false");
-        });
-        paint(); msg = "Showing degrees."; did = true;
+        setLabel("degree"); msg = "Showing degrees."; did = true;
       } else if(!did && /\bnames?\b/.test(text)){
-        state.label = "name";
-        Array.prototype.forEach.call(el.labelBtns.querySelectorAll("button"), function(x){
-          x.setAttribute("aria-pressed", x.dataset.label === "name" ? "true" : "false");
-        });
-        paint(); msg = "Showing names."; did = true;
+        setLabel("name"); msg = "Showing names."; did = true;
       }
 
       if(!did){
         var bpmMatch = text.match(/\b(?:tempo|bpm)\b\s*(?:to|=|is)?\s*(\d{2,3})\b/) ||
                         text.match(/(\d{2,3})\s*bpm\b/);
         if(bpmMatch){
-          metro.bpm = clampBpm(+bpmMatch[1]);
-          mEl.bpmInput.value = metro.bpm;
+          setBpm(+bpmMatch[1]);
           msg = "Tempo set to " + metro.bpm + " BPM."; did = true;
         }
       }
@@ -1856,9 +2293,7 @@
         if(beatsMatch){
           var bn = +beatsMatch[1];
           if(bn >= 1 && bn <= 8){
-            metro.beatsPerMeasure = bn; metro.currentBeat = 0;
-            mEl.beatsSel.value = String(bn);
-            renderMetroDots();
+            setBeats(bn);
             msg = bn + " beats per measure."; did = true;
           }
         }

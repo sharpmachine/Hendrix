@@ -20,7 +20,7 @@ Most scale charts stop at six strings, standard tuning, and the first twelve fre
 
 And because your hands are busy holding a guitar, it doesn't make you reach for the mouse. Say **"Hey Hendrix, switch to F Dorian"**, twist a knob on your MIDI keyboard, or tap a pad — the fretboard follows along.
 
-It's one HTML file. No install, no build step, no account, no framework.
+It's one HTML page. No install, no build step, no account, no framework.
 
 ## What it does
 
@@ -29,6 +29,9 @@ It's one HTML file. No install, no build step, no account, no framework.
 - **16 scales:** major and natural minor, all seven modes, harmonic and melodic minor, Phrygian dominant, major and minor pentatonic, blues, whole tone, diminished, and chromatic — in all 12 keys.
 - **Chord highlighting:** click any diatonic triad (Cm, D°, E♭…) and watch its tones light up everywhere on the neck, with the chord's root ringed.
 - **Positions:** pick 1st through 21st position and everything outside that four-fret box fades back, so you can drill one shape at a time.
+- **Note detection:** plug in, press Start, and the note you're playing lights up everywhere it exists on the neck, including notes outside the scale. It hears one note at a time, not chords.
+- **Tuning-aware key:** picking a tuning sets the root to match it — Drop G starts in G, Drop E in E.
+- **Remembers your setup:** tuning, key, scale, position, chord, and metronome settings survive a reload.
 - **Names or degrees:** label every dot as a note name or as a scale degree (1, ♭3, 5…).
 - **Print it:** a clean, ink-friendly landscape sheet for the music stand.
 
@@ -63,6 +66,7 @@ Nearly every control can be driven from a MIDI keyboard or pad controller (built
 - **Knobs:** tempo, string count, tuning, scale, position, beats per measure, highlighted chord.
 - **Pads:** metronome start/stop, tap tempo, wake interface, accent on/off, names/degrees.
 - **Root Keys:** flip it on and just play a note — any C on the keyboard sets the root to C, any F♯ to F♯. No per-key mapping.
+- **Listen to:** by default Hendrix ignores the virtual MIDI ports DAWs create (Logic's control-surface messages use the same numbers as many pads). Pick a specific port, or all of them, in the MIDI panel.
 
 ## Quick start
 
@@ -81,13 +85,13 @@ No Node? `python3 -m http.server 8080` works too.
 ## Good to know
 
 - **Browser:** Web MIDI and the voice engine need a Chromium-based browser (Chrome, Edge, Arc, Brave). The fretboard itself works anywhere.
-- **Picking your interface in Arc:** Arc hides the list of audio inputs from web pages, so the visualizer's dropdown only offers "System default". Choose your interface in **macOS System Settings → Sound → Input** instead — Hendrix shows the name of the input it's hearing next to the Start button.
+- **Picking your interface in Arc:** Arc hides the list of audio inputs from web pages, so the input dropdowns only offer "System default". Choose your interface in **macOS System Settings → Sound → Input** instead — Hendrix shows the name of the input it's hearing next to the Start button.
 - **First load:** the voice model (~40 MB) ships in this repo, so recognition stays local. The page pulls its speech and visualizer libraries and its fonts from a CDN, so the first load needs an internet connection.
 - **Audio from MIDI pads:** browsers won't start audio until you've clicked or typed on the page once. Do that first and the metronome will start from a pad every time.
 
 ## Under the hood
 
-Everything lives in [`index.html`](index.html): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
+Nearly everything lives in [`index.html`](index.html), with note detection (the YIN pitch algorithm) in [`pitch.js`](pitch.js) and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
 
 ---
 
