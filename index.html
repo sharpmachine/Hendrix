@@ -139,6 +139,15 @@
   .settings-row{display:flex;flex-wrap:wrap;gap:11px 18px;}
   .settings select{max-width:100%;}
 
+  /* ---- notes shown by Claude ---- */
+  .shown-bar{align-items:center;padding:7px 11px;}
+  .shown-title{flex:1;font-size:13px;color:var(--bone);}
+  .showing .note:not(.shown):not(.playing){opacity:.14;}
+  .showing.solo .note:not(.shown):not(.playing){visibility:hidden;}
+  .note.shown{background:var(--brass);color:#17120C;border-color:#E0A55E;font-weight:700;z-index:1;}
+  .note.shown.emphasis{background:var(--bone);border-color:var(--bone);box-shadow:0 0 0 3px rgba(201,135,63,.9);}
+  .note.playing{opacity:1;}
+
   /* ---- find the note ---- */
   .quiz{align-items:center;}
   .quiz-prompt{display:flex;align-items:baseline;gap:10px;min-width:190px;}
@@ -413,6 +422,11 @@
     </div>
   </div>
 
+  <div class="bar shown-bar" id="shownBar" hidden>
+    <span class="shown-title" id="shownTitle"></span>
+    <button id="shownClear" type="button">Clear</button>
+  </div>
+
   <div class="bar quiz" id="quizBar" hidden>
     <div class="quiz-prompt">
       <span class="group-label" id="quizLead">Find</span>
@@ -426,6 +440,7 @@
         <option value="all">All 12 notes</option>
         <option value="natural">Naturals only</option>
         <option value="scale">Current scale</option>
+        <option value="focus" id="quizFocus" hidden>Focus notes</option>
       </select>
     </div>
     <div class="field">
@@ -493,8 +508,15 @@
   <section>
     <h3>Audio input</h3>
     <div class="field">
-      <label for="audioInput">Used by note detection and the visualizer</label>
+      <label for="audioInput">Input</label>
       <select id="audioInput" autocomplete="off"><option value="">System default</option></select>
+    </div>
+    <div class="field">
+      <label for="detectSource">Note detection listens to</label>
+      <select id="detectSource" autocomplete="off">
+        <option value="input">The input above</option>
+        <option value="di">Helix DI (dry guitar)</option>
+      </select>
     </div>
     <div class="midi-status" id="detectStatus">Note detection is off.</div>
   </section>
@@ -539,6 +561,11 @@
         <input id="vizSmooth" type="range" min="0" max="0.95" step="0.05">
       </div>
     </div>
+  </section>
+
+  <section>
+    <h3>Claude</h3>
+    <div class="midi-status" id="agentStatus">Not connected. Start Hendrix with server.js to let Claude control it.</div>
   </section>
 
   <section>
@@ -878,6 +905,8 @@
     el.openCol.innerHTML = "";
     el.fretnums.innerHTML = "";
     allNotes = [];
+    // Shown notes are places on particular strings, so they don't survive a retune.
+    if(shown && shown.tuning !== state.tuning.join()) shown = null;
     board = { frets:F, y:y, mid:mid, open:stringMidis().reverse(), at:{} };
 
     function y(r){ return PAD + r*ROW; }
@@ -968,7 +997,7 @@
     quizEl[k.toLowerCase()] = document.getElementById("quiz" + k);
   });
   var quiz = { on:false, pool:"all", where:"any", pc:null, string:null, solved:false, shown:false,
-    askedAt:0, found:0, totalMs:0, holdTimer:null, nextTimer:null, layout:null };
+    focus:null, missed:0, askedAt:0, found:0, totalMs:0, holdTimer:null, nextTimer:null, layout:null };
   try{
     var savedQuiz = JSON.parse(localStorage.getItem(QUIZ_KEY) || "null") || {};
     if(["all","natural","scale"].indexOf(savedQuiz.pool) > -1) quiz.pool = savedQuiz.pool;
@@ -986,14 +1015,46 @@
     return n;
   }
 
+  // ---------- notes shown by Claude ----------
+  // A lick, shape or set of target notes laid over the dimmed scale.
+  var shown = null;     // { title, notes:[{row, fret, label, emphasis}], hideScale, tuning }
+  function setShown(next){
+    shown = next;
+    paint();
+  }
+  function paintShown(){
+    Array.prototype.forEach.call(document.querySelectorAll(".note.shown"), function(n){ n.remove(); });
+    var row = document.querySelector(".board-row"), on = !!shown && !quiz.on;
+    row.classList.toggle("showing", on);
+    row.classList.toggle("solo", on && shown.hideScale);
+    var bar = document.getElementById("shownBar");
+    bar.hidden = !on;
+    if(!on) return;
+    document.getElementById("shownTitle").textContent = shown.title || "Showing notes";
+    shown.notes.forEach(function(n){
+      placeMarker(n.row, n.fret, "shown" + (n.emphasis ? " emphasis" : ""),
+        n.label || nameOf(board.open[n.row] + n.fret));
+    });
+  }
+  document.getElementById("shownClear").addEventListener("click", function(){ setShown(null); });
+
   // ---------- note being played ----------
   // Lights up every place on the neck that produces the detected pitch (the
   // same note usually exists on several strings). Notes outside the current
   // scale have no marker of their own, so they get a temporary one.
-  var playingMidi = null;
+  var playingMidi = null, playingSince = 0;
+  var played = [];      // recent notes, oldest first, so Claude can see what was played
+  function logPlayed(){
+    var ms = Date.now() - playingSince;
+    if(playingMidi === null || ms < 80) return;   // too short to be deliberate
+    played.push({ midi:playingMidi, at:playingSince, ms:ms });
+    if(played.length > 64) played.shift();
+  }
   function setPlaying(midiNote){
     if(midiNote === playingMidi) return;
+    logPlayed();
     playingMidi = midiNote;
+    playingSince = Date.now();
     paintPlaying();
     quizHeard(midiNote);
   }
@@ -1041,6 +1102,7 @@
 
       n.classList.toggle("faded", !inPosition(+n.dataset.fret));
     });
+    paintShown();
     paintPlaying();
     quizBoardChanged();
     saveState();
@@ -1775,7 +1837,8 @@
     level:   document.getElementById("detectLevel"),
     gate:    document.getElementById("detectGate"),
     readout: document.getElementById("detectReadout"),
-    status:  document.getElementById("detectStatus")
+    status:  document.getElementById("detectStatus"),
+    source:  document.getElementById("detectSource")
   };
 
   // Base look, translated from an audioMotion player settings export: Bars
@@ -1828,13 +1891,13 @@
   vizEl.smooth.value = vizPrefs.smoothing;
   vizEl.smoothVal.textContent = vizPrefs.smoothing.toFixed(2);
 
-  // The visualizer and note detection share one input choice.
+  // The visualizer always uses this input; note detection does unless it's set to the DI.
   function setAudioInput(id){
     vizPrefs.deviceId = id;
     saveVizPrefs();
     vizEl.input.value = id;
     if(viz.running){ stopViz(); startViz(); }
-    if(det.stream || det.starting){ stopDetect(); startDetect(); }
+    if(detPrefs.source !== "di" && (det.on || det.starting)){ stopDetect(); startDetect(); }
   }
 
   // Device names only become visible after mic permission has been granted once.
@@ -1966,19 +2029,20 @@
   }
 
   // ---------- note detection ----------
-  // Listens to the chosen input (never routed to the speakers) and lights up
+  // Listens to the chosen input or the Helix's DI (never routed to the speakers) and lights up
   // the note being played. One note at a time: chords have no single pitch.
   // The pitch maths is in pitch.js.
   var DETECT_KEY = "hendrix_detect";
   // "off" is only stored when it's switched off by hand; listening is the default.
-  var detPrefs = { off:false, sensitivity:.7 };
+  var detPrefs = { off:false, sensitivity:.7, source:"input" };
   try{ Object.assign(detPrefs, JSON.parse(localStorage.getItem(DETECT_KEY) || "null")); }catch(e){}
   delete detPrefs.on;
+  if(detPrefs.source !== "di") detPrefs.source = "input";
   detPrefs.sensitivity = Math.min(1, Math.max(0, +detPrefs.sensitivity || 0));
   function saveDetPrefs(){
     try{ localStorage.setItem(DETECT_KEY, JSON.stringify(detPrefs)); }catch(e){}
   }
-  var det = { ctx:null, stream:null, source:null, analyser:null, buf:null, timer:null,
+  var det = { on:false, rate:0, di:null, ctx:null, stream:null, source:null, analyser:null, buf:null, timer:null,
     tracker:new HendrixPitch.Tracker(), starting:false, session:0, silentSince:0, shown:"" };
 
   // Levels are shown on a -70..0 dBFS meter; sensitivity moves the gate from -30 to -75.
@@ -2003,12 +2067,13 @@
   }
 
   function detectTick(){
-    if(det.ctx.state !== "running"){
+    if(det.ctx && det.ctx.state !== "running"){
       setDetStatus("Click anywhere on the page to start listening.", true);
       showDetected(null);
       return;
     }
-    det.analyser.getFloatTimeDomainData(det.buf);
+    if(det.analyser) det.analyser.getFloatTimeDomainData(det.buf);
+    else if(performance.now() - det.di.fedAt > 300) det.buf.fill(0);   // stalled: don't hold the last note
     var level = HendrixPitch.level(det.buf), db = 20 * Math.log10(level || 1e-9);
     var gate = Math.pow(10, gateDb() / 20), now = performance.now();
     detEl.level.style.width = meterPct(db) + "%";
@@ -2017,15 +2082,76 @@
     if(now - det.silentSince > 2000){
       setDetStatus("No signal at all from " + det.label + " — check the input in Settings and the microphone permission.", true);
     } else setDetStatus("Listening to: " + det.label);
-    var hz = level >= gate * 0.6 ? HendrixPitch.detect(det.buf, det.ctx.sampleRate) : null;
+    var hz = level >= gate * 0.6 ? HendrixPitch.detect(det.buf, det.rate) : null;
     showDetected(det.tracker.push(hz, level, gate, now), det.tracker.cents);
   }
 
+  function detectReady(){
+    det.tracker.reset();
+    det.silentSince = performance.now();
+    det.timer = setInterval(detectTick, 30);
+    det.on = true;
+    det.starting = false;
+    detEl.toggle.setAttribute("aria-pressed", "true");
+    detEl.toggle.textContent = "On";
+  }
+
+  // The dry guitar signal, streamed by server.js as raw samples because browsers
+  // can't reach an interface's channels past the first two. Keeps trying while
+  // it's switched on, so the Helix can be plugged in or restarted at any time.
+  async function startDI(session){
+    var stop = new AbortController(), problem = "The Helix DI stopped.", retry = true, slow = null;
+    det.di = { stop:stop, fedAt:0, retry:null };
+    try{
+      slow = setTimeout(function(){
+        setDetStatus("Waiting for the Helix DI. If macOS asks, let Hendrix Audio use the microphone.", true);
+      }, 2500);
+      var res = await fetch("/di", { headers:{ "X-Hendrix":"1" }, signal:stop.signal });
+      clearTimeout(slow);
+      if(!res.ok || !res.headers.get("X-Sample-Rate")){
+        retry = res.status === 503;
+        throw new Error(retry || res.status === 501 ? await res.text() : "The DI needs Hendrix to be running from server.js");
+      }
+      if(session !== det.session) return;
+      det.rate = +res.headers.get("X-Sample-Rate");
+      det.label = decodeURIComponent(res.headers.get("X-Device"));
+      det.buf = new Float32Array(HendrixPitch.windowSize(det.rate));
+      det.di.fedAt = performance.now();
+      detectReady();
+      var reader = res.body.getReader(), left = new Uint8Array(0);
+      for(;;){
+        var part = await reader.read();
+        if(session !== det.session) return;
+        if(part.done) break;
+        var bytes = new Uint8Array(left.length + part.value.length);   // chunks can split a sample
+        bytes.set(left); bytes.set(part.value, left.length);
+        var count = bytes.length >> 2;
+        left = bytes.slice(count * 4);
+        var samples = new Float32Array(bytes.buffer, 0, count).subarray(-det.buf.length);
+        det.buf.copyWithin(0, samples.length);
+        det.buf.set(samples, det.buf.length - samples.length);
+        det.di.fedAt = performance.now();
+      }
+    }catch(err){
+      if(err instanceof TypeError) problem = "Can't reach the Hendrix server.";
+      else problem = err.message.replace(/\.?$/, ".");
+    }finally{ clearTimeout(slow); }
+    if(session !== det.session) return;
+    stopDetect();
+    setDetStatus(problem + (retry ? " Trying again…" : ""), true);
+    if(!retry) return;
+    det.starting = true;
+    detEl.toggle.textContent = "Starting…";
+    session = det.session;
+    det.di = { stop:stop, fedAt:0, retry:setTimeout(function(){ if(session === det.session) startDI(session); }, 4000) };
+  }
+
   async function startDetect(){
-    if(det.stream || det.starting) return;
+    if(det.on || det.starting) return;
     var session = ++det.session;
     det.starting = true;
     detEl.toggle.textContent = "Starting…";
+    if(detPrefs.source === "di") { startDI(session); return; }   // runs until switched off
     try{
       var audio = { echoCancellation:false, noiseSuppression:false, autoGainControl:false };
       if(vizPrefs.deviceId) audio.deviceId = { exact: vizPrefs.deviceId };
@@ -2037,23 +2163,19 @@
       det.stream = stream;
       det.ctx = new (window.AudioContext || window.webkitAudioContext)();
       det.ctx.resume().catch(function(){});
+      det.rate = det.ctx.sampleRate;
       det.analyser = det.ctx.createAnalyser();
       det.analyser.fftSize = HendrixPitch.windowSize(det.ctx.sampleRate);
       det.buf = new Float32Array(det.analyser.fftSize);
       det.source = det.ctx.createMediaStreamSource(stream);
       det.source.connect(det.analyser);
-      det.tracker.reset();
-      det.silentSince = performance.now();
       var track = stream.getAudioTracks()[0];
       det.label = (track && track.label) || "the selected input";
       if(track) track.onended = function(){
         stopDetect();
         setDetStatus("The audio input was disconnected.", true);
       };
-      det.timer = setInterval(detectTick, 30);
-      det.starting = false;
-      detEl.toggle.setAttribute("aria-pressed", "true");
-      detEl.toggle.textContent = "On";
+      detectReady();
       refreshVizInputs();   // names are visible now that the mic is allowed
     }catch(err){
       if(session !== det.session) return;
@@ -2064,8 +2186,9 @@
 
   function stopDetect(){
     det.session++;
-    det.starting = false;
+    det.on = det.starting = false;
     clearInterval(det.timer);
+    if(det.di){ clearTimeout(det.di.retry); det.di.stop.abort(); det.di = null; }
     if(det.stream) det.stream.getTracks().forEach(function(t){ t.onended = null; t.stop(); });
     if(det.ctx) det.ctx.close().catch(function(){});
     det.stream = det.ctx = det.source = det.analyser = null;
@@ -2088,9 +2211,15 @@
     detEl.sens.addEventListener("input", function(){ detPrefs.sensitivity = +detEl.sens.value; showGate(); });
     detEl.sens.addEventListener("change", saveDetPrefs);
     detEl.toggle.addEventListener("click", function(){
-      detPrefs.off = !!(det.stream || det.starting);
+      detPrefs.off = det.on || det.starting;
       saveDetPrefs();
       if(detPrefs.off) stopDetect(); else startDetect();
+    });
+    detEl.source.value = detPrefs.source;
+    detEl.source.addEventListener("change", function(){
+      detPrefs.source = detEl.source.value;
+      saveDetPrefs();
+      if(det.on || det.starting){ stopDetect(); startDetect(); }
     });
     // Browsers hold audio processing until the first click or key press on a page.
     var resumeListening = function(){
@@ -2128,13 +2257,14 @@
   }
   function quizNext(){
     clearTimeout(quiz.nextTimer);
-    var pool = quiz.pool === "scale" ? scalePcs() : quiz.pool === "natural" ? [0,2,4,5,7,9,11] : [0,1,2,3,4,5,6,7,8,9,10,11];
+    var pool = quiz.pool === "focus" ? quiz.focus : quiz.pool === "scale" ? scalePcs() : quiz.pool === "natural" ? [0,2,4,5,7,9,11] : [0,1,2,3,4,5,6,7,8,9,10,11];
     var last = quiz.pc;
     pool = pool.filter(function(pc){ return pc !== last; });   // never twice in a row
     quiz.pc = pool[Math.floor(Math.random() * pool.length)];
     quiz.string = quiz.where === "any" ? null :
       quiz.where === "random" ? Math.floor(Math.random() * state.count) : quiz.where;
     quiz.solved = quiz.shown = false;
+    quiz.missed = 0;
     quiz.askedAt = performance.now();
     quizEl.note.textContent = nameOf(quiz.pc);
     quizEl.where.textContent = quiz.string === null ? "anywhere on the neck" : "on the " + quizStringLabel(quiz.string);
@@ -2164,12 +2294,14 @@
   function quizAnswer(midiNote){
     if(!quiz.on || quiz.solved) return;
     if(midiNote % 12 !== quiz.pc){
+      quiz.missed++;
       quizFeedback("That's " + nameOf(midiNote) + ". Keep looking.");
       return;
     }
     if(quiz.string !== null){
       var fret = midiNote - stringMidis()[quiz.string];
       if(fret < 0 || fret > board.frets){
+        quiz.missed++;
         quizFeedback("Right note, but not on that string.");
         return;
       }
@@ -2177,11 +2309,44 @@
     var ms = performance.now() - quiz.askedAt;
     if(!quiz.shown){ quiz.found++; quiz.totalMs += ms; }   // looking it up doesn't score
     quiz.solved = true;
+    quizLog(quiz.shown ? "shown" : "found", ms);
     quizFeedback(quiz.shown ? "That's it." : "Yes! " + (ms/1000).toFixed(1) + "s", true);
     quizScore();
     quizPaintTargets();
     quiz.nextTimer = setTimeout(quizNext, 1500);
   }
+  // Every answer is kept (the last 1000), so progress can be reviewed later.
+  var QUIZ_LOG_KEY = "hendrix_quiz_log";
+  function readQuizLog(){
+    try{ var l = JSON.parse(localStorage.getItem(QUIZ_LOG_KEY) || "[]"); return Array.isArray(l) ? l : []; }
+    catch(e){ return []; }
+  }
+  function quizLog(outcome, ms){
+    var log = readQuizLog();
+    log.push({ at:Date.now(), pc:quiz.pc, string:quiz.string === null ? null : state.count - quiz.string,
+      outcome:outcome, ms:Math.round(ms), missed:quiz.missed });
+    try{ localStorage.setItem(QUIZ_LOG_KEY, JSON.stringify(log.slice(-1000))); }catch(e){}
+  }
+  function quizSkip(){
+    if(!quiz.solved) quizLog(quiz.shown ? "shown" : "skipped", performance.now() - quiz.askedAt);
+    quizNext();
+  }
+  function quizReveal(){
+    if(quiz.solved) return;
+    quiz.shown = true;
+    quizFeedback("Here it is. Play it to continue.");
+    quizPaintTargets();
+  }
+  function setQuizPool(pool, focus){
+    quiz.pool = pool;
+    if(focus) quiz.focus = focus;
+    var o = document.getElementById("quizFocus");
+    o.hidden = !quiz.focus;
+    if(quiz.focus) o.textContent = "Focus: " + quiz.focus.map(nameOf).join(" ");
+    quizEl.pool.value = pool;
+    saveQuiz();
+  }
+
   // The key, scale or tuning changed under the current question.
   function quizBoardChanged(){
     if(!quiz.on) return;
@@ -2208,17 +2373,12 @@
     quizPaintTargets();
   }
   function saveQuiz(){
-    try{ localStorage.setItem(QUIZ_KEY, JSON.stringify({ pool:quiz.pool, where:quiz.where })); }catch(e){}
+    try{ localStorage.setItem(QUIZ_KEY, JSON.stringify({ pool:quiz.pool === "focus" ? "all" : quiz.pool, where:quiz.where })); }catch(e){}
   }
   quizEl.toggle.addEventListener("click", function(){ setQuiz(!quiz.on); });
-  quizEl.skip.addEventListener("click", quizNext);
-  quizEl.show.addEventListener("click", function(){
-    if(quiz.solved) return;
-    quiz.shown = true;
-    quizFeedback("Here it is. Play it to continue.");
-    quizPaintTargets();
-  });
-  quizEl.pool.addEventListener("change", function(){ quiz.pool = quizEl.pool.value; saveQuiz(); quizNext(); });
+  quizEl.skip.addEventListener("click", quizSkip);
+  quizEl.show.addEventListener("click", quizReveal);
+  quizEl.pool.addEventListener("change", function(){ setQuizPool(quizEl.pool.value); quizNext(); });
   quizEl.string.addEventListener("change", function(){
     var v = quizEl.string.value;
     quiz.where = v === "any" || v === "random" ? v : +v;
@@ -2239,6 +2399,270 @@
   (async function autoStart(){
     if(!detPrefs.off && !detEl.toggle.disabled) await startDetect();
     if(vizPrefs.on && !vizEl.toggle.disabled) startViz();
+  })();
+
+  // ---------- Claude (MCP) ----------
+  // server.js passes on tool calls from Claude; each function below handles one
+  // and returns what Claude sees. Throwing an Error reports it back as a
+  // message, so every check happens before anything changes.
+  function parseNote(text){
+    var m = /^\s*([A-Ga-g])\s*(#|♯|sharp|b|♭|flat)?\s*$/i.exec(String(text));
+    if(!m) throw new Error('"' + text + '" isn\'t a note name. Use names like E, F# or Bb.');
+    var acc = !m[2] ? "" : /^(#|♯|sharp)$/i.test(m[2]) ? "♯" : "♭";
+    var pc = { C:0, D:2, E:4, F:5, G:7, A:9, B:11 }[m[1].toUpperCase()] + (acc === "♯" ? 1 : acc ? -1 : 0);
+    return { name:m[1].toUpperCase() + acc, pc:(pc + 12) % 12 };
+  }
+  function plain(text){
+    return String(text).replace(/\([^)]*\)/g, "").replace(/♯/g, "#").replace(/♭/g, "b").trim().toLowerCase();
+  }
+  function pitchName(midiNote){ return nameOf(midiNote) + (Math.floor(midiNote/12) - 1); }
+  function checkInt(value, lo, hi, what){
+    if(!Number.isInteger(value) || value < lo || value > hi) throw new Error(what + " must be a whole number from " + lo + " to " + hi + ".");
+    return value;
+  }
+
+  function agentState(){
+    var highlighted = chords().filter(function(c){ return c.id === state.chord; })[0];
+    var open = stringMidis(), presets = {};
+    [4,5,6,7,8].forEach(function(n){ presets[n + "-string"] = TUNINGS[n].map(function(t){ return t.n; }); });
+    return {
+      strings:state.count,
+      tuning:state.presetIdx === null ? "Custom" : TUNINGS[state.count][state.presetIdx].n,
+      open_strings:open.map(function(m, i){ return { string:state.count - i, note:pitchName(m) }; }).reverse(),
+      frets:state.frets,
+      root:root().name, scale:scale().name,
+      scale_notes:scalePcs().map(nameOf), scale_degrees:scale().deg,
+      chords_in_key:chords().map(function(c){ return c.label; }),
+      highlighted_chord:highlighted ? highlighted.label : null,
+      position:state.position === "none" ? "full" : state.position,
+      markers:state.label === "name" ? "names" : "degrees",
+      metronome:{ running:metro.running, tempo:metro.bpm, beats:metro.beatsPerMeasure, accent:metro.accentFirst },
+      note_detection:det.on,
+      playing_now:playingMidi === null ? null : pitchName(playingMidi),
+      recently_played:played.slice(-32).map(function(p){
+        return { note:pitchName(p.midi), seconds_ago:Math.round((Date.now() - p.at) / 100) / 10 };
+      }),
+      showing_notes:shown ? shown.title || "untitled" : null,
+      practice:quiz.on ? { asking_for:nameOf(quiz.pc), string:quiz.string === null ? "anywhere" : state.count - quiz.string,
+        found:quiz.found, average_seconds:quiz.found ? Math.round(quiz.totalMs / quiz.found / 100) / 10 : null } : null,
+      tuning_presets:presets
+    };
+  }
+
+  // Works out a whole update without touching anything, then applies it.
+  function agentUpdate(a){
+    var count = state.count, preset = state.presetIdx, tuning = state.tuning.slice(), ri = state.rootIdx, si = state.scaleIdx;
+    if(a.strings !== undefined){
+      checkInt(a.strings, 4, 8, "strings");
+      if(a.strings !== count){
+        count = a.strings;
+        preset = defaultPresetIdx(count);
+        tuning = TUNINGS[count][preset].p.slice();
+      }
+    }
+    if(Array.isArray(a.tuning)){
+      if(a.tuning.length !== count) throw new Error("A custom tuning needs " + count + " notes, lowest string first.");
+      tuning = a.tuning.map(function(n){ return parseNote(n).pc; });
+      preset = null;
+    } else if(a.tuning !== undefined){
+      var want = plain(a.tuning), list = TUNINGS[count];
+      preset = list.findIndex(function(t){ return plain(t.n) === want; });
+      if(preset < 0) throw new Error('No "' + a.tuning + '" tuning for ' + count + " strings. Available: " +
+        list.map(function(t){ return t.n; }).join(", ") + ". Or pass the notes as an array.");
+      tuning = list[preset].p.slice();
+    }
+    var retune = count !== state.count || tuning.join() !== state.tuning.join() || preset !== state.presetIdx;
+    if(retune) ri = naturalRootIdx(count, preset, tuning);
+    if(a.root !== undefined){
+      var note = parseNote(a.root);
+      ri = indexBy(ROOTS, "name", note.name);
+      if(ri < 0) ri = rootIdxForPc(note.pc);
+    }
+    if(a.scale !== undefined){
+      si = SCALES.findIndex(function(x){ return plain(x.name) === plain(a.scale); });
+      if(si < 0) throw new Error('Unknown scale "' + a.scale + '".');
+    }
+    var chordId;
+    if(a.chord !== undefined){
+      // Chords depend on the key, so look them up as if the change had been made.
+      var was = [state.rootIdx, state.scaleIdx], list2;
+      state.rootIdx = ri; state.scaleIdx = si;
+      list2 = chords();
+      state.rootIdx = was[0]; state.scaleIdx = was[1];
+      chordId = agentChord(a.chord, list2);
+    }
+    var position;
+    if(a.position !== undefined) position = a.position === "full" ? "none" : checkInt(a.position, 1, 21, "position");
+    if(a.markers !== undefined && a.markers !== "names" && a.markers !== "degrees") throw new Error('markers must be "names" or "degrees".');
+    if(a.tempo !== undefined) checkInt(a.tempo, 30, 300, "tempo");
+    if(a.beats !== undefined) checkInt(a.beats, 1, 8, "beats");
+    ["accent","metronome","note_detection","visualizer","wake_interface"].forEach(function(k){
+      if(a[k] !== undefined && typeof a[k] !== "boolean") throw new Error(k + " must be true or false.");
+    });
+
+    if(retune){
+      state.count = count; state.presetIdx = preset; state.tuning = tuning;
+      el.strCount.value = String(count);
+      fillPresets();
+    }
+    if(retune || ri !== state.rootIdx) setRoot(ri);
+    setScale(si);
+    if(chordId !== undefined) setChord(chordId);
+    if(position !== undefined) setPosition(position);
+    if(a.markers) setLabel(a.markers === "names" ? "name" : "degree");
+    if(a.tempo !== undefined) setBpm(a.tempo);
+    if(a.beats !== undefined) setBeats(a.beats);
+    if(a.accent !== undefined) setAccent(a.accent);
+    if(a.metronome === true) startMetro();
+    if(a.metronome === false) stopMetro();
+    if(a.wake_interface === true) startWake();
+    if(a.wake_interface === false) stopWake();
+    if(a.note_detection !== undefined && a.note_detection !== (det.on || det.starting)) detEl.toggle.click();
+    if(a.visualizer !== undefined && a.visualizer !== (viz.running || viz.starting)) vizEl.toggle.click();
+
+    var now = agentState(), out = {};
+    ["strings","tuning","root","scale","scale_notes","chords_in_key","highlighted_chord","position","markers","metronome"]
+      .forEach(function(k){ out[k] = now[k]; });
+    return agentAudioNote(out, a.metronome || a.wake_interface);
+  }
+  function agentChord(text, list){
+    if(plain(text) === "none") return "none";
+    if(!list.length) throw new Error("Chord highlighting needs a seven-note scale.");
+    if(/^[1-7]$/.test(String(text).trim())) return list[text - 1].id;
+    var m = /^([A-Ga-g](?:#|♯|b(?!dim)|♭)?)\s*(.*)$/.exec(String(text).trim()), q = m ? m[2].trim() : "";
+    var suffix = /^(maj|major)?$/i.test(q) ? "" : /^(m|min|minor|-)$/.test(q) ? "m" :
+      /^(dim|diminished|°|o)$/i.test(q) ? "°" : /^(aug|augmented|\+)$/i.test(q) ? "+" : null;
+    var found = m && suffix !== null && list.filter(function(c){
+      return c.root === parseNote(m[1]).pc && c.label === c.label.replace(/[m°+?]$/, "") + suffix;
+    })[0];
+    if(!found) throw new Error('"' + text + "\" isn't a chord in this key. It has: " + list.map(function(c){ return c.label; }).join(", ") +
+      ". To show a chord from outside the key, use show_notes.");
+    return found.id;
+  }
+  function agentAudioNote(out, needsSound){
+    if(needsSound && metro.audioCtx && metro.audioCtx.state !== "running"){
+      out.warning = "The browser may be blocking sound until the user clicks on the Hendrix page once.";
+    }
+    return out;
+  }
+
+  function agentShow(a){
+    var notes = [], open = stringMidis().reverse();   // row 0 is string 1
+    var lo = a.min_fret === undefined ? 0 : checkInt(a.min_fret, 0, state.frets, "min_fret");
+    var hi = a.max_fret === undefined ? state.frets : checkInt(a.max_fret, 0, state.frets, "max_fret");
+    (a.names || []).forEach(function(name, i){
+      var pc = parseNote(name).pc;
+      open.forEach(function(m, row){
+        for(var f=lo; f<=hi; f++) if((m + f) % 12 === pc) notes.push({ row:row, fret:f, emphasis:i === 0 });
+      });
+    });
+    (a.notes || []).forEach(function(n){
+      checkInt(n.string, 1, state.count, "string");
+      checkInt(n.fret, 0, state.frets, "fret");
+      var spot = { row:n.string - 1, fret:n.fret, label:n.label ? String(n.label).slice(0, 3) : "", emphasis:!!n.emphasis };
+      var same = notes.filter(function(x){ return x.row === spot.row && x.fret === spot.fret; })[0];
+      if(!same) notes.push(spot);
+      else {   // a lick can return to a place it has already used
+        if(spot.label) same.label = same.label ? (same.label + "," + spot.label) : spot.label;
+        same.emphasis = same.emphasis || spot.emphasis;
+      }
+    });
+    if(!notes.length) throw new Error("Nothing to show: give notes, or names that occur in that fret range.");
+    if(quiz.on) setQuiz(false);
+    setShown({ title:a.title ? String(a.title) : "", notes:notes, hideScale:!!a.hide_scale, tuning:state.tuning.join() });
+    // Echo the pitches so a wrong fret is easy to notice.
+    return { showing:(a.notes || []).map(function(n){
+      return { string:n.string, fret:n.fret, note:pitchName(open[n.string - 1] + n.fret) };
+    }), marked:notes.length };
+  }
+
+  function agentPractice(a){
+    if(a.action === "stop"){ if(quiz.on) setQuiz(false); return { practice:null }; }
+    if(a.action === "start"){
+      var focus = a.notes && a.notes.map(function(n){ return parseNote(n).pc; })
+        .filter(function(pc, i, all){ return all.indexOf(pc) === i; });
+      if(focus && focus.length < 2) throw new Error("Give at least two different notes.");
+      var where = a.where === undefined ? null : a.where === "anywhere" ? "any" : a.where === "random" ? "random" :
+        state.count - checkInt(a.where, 1, state.count, "where");
+      if(focus) setQuizPool("focus", focus);
+      else if(a.pool) setQuizPool(a.pool === "naturals" ? "natural" : a.pool);
+      if(where !== null){ quiz.where = where; saveQuiz(); }
+      setQuiz(true);
+    } else if(!quiz.on) throw new Error("Practice isn't running. Start it first.");
+    else if(a.action === "skip") quizSkip();
+    else if(a.action === "reveal") quizReveal();
+    else throw new Error("Unknown action.");
+    var out = { practice:agentState().practice };
+    if(!det.on && !det.starting) out.warning = "Note detection isn't running, so answers won't be heard.";
+    return out;
+  }
+
+  function agentReport(a){
+    var since = Date.now() - (a.days || 30) * 86400000;
+    var log = readQuizLog().filter(function(x){ return x.at >= since; });
+    function summarize(key, label){
+      var groups = {};
+      log.forEach(function(x){
+        if(x[key] === null) return;
+        var g = groups[x[key]] = groups[x[key]] || { asked:0, found:0, ms:0, wrong_answers:0, gave_up:0 };
+        g.asked++; g.wrong_answers += x.missed;
+        if(x.outcome === "found"){ g.found++; g.ms += x.ms; } else g.gave_up++;
+      });
+      return Object.keys(groups).map(function(k){
+        var g = groups[k], out = {};
+        out[key === "pc" ? "note" : "string"] = label(+k);
+        out.asked = g.asked;
+        out.average_seconds = g.found ? Math.round(g.ms / g.found / 100) / 10 : null;
+        out.wrong_answers = g.wrong_answers; out.gave_up = g.gave_up;
+        return out;
+      }).sort(function(x, y){
+        return (y.average_seconds === null ? Infinity : y.average_seconds) > (x.average_seconds === null ? Infinity : x.average_seconds) ? 1 : -1;
+      });
+    }
+    return { days:a.days || 30, answers:log.length, notes_slowest_first:summarize("pc", nameOf),
+      strings_slowest_first:summarize("string", function(n){ return n; }) };
+  }
+
+  var AGENT_TOOLS = {
+    get_state:agentState,
+    update:agentUpdate,
+    show_notes:agentShow,
+    clear_notes:function(){ setShown(null); return { showing:null }; },
+    practice:agentPractice,
+    practice_report:agentReport
+  };
+
+  // The server holds one event stream per open tab and uses the tab that was
+  // looked at last. Under any other web server this simply never connects.
+  (function connectAgent(){
+    if(!window.EventSource || !/^http/.test(location.protocol)) return;
+    var status = document.getElementById("agentStatus");
+    var tab = Math.random().toString(36).slice(2) + Date.now().toString(36);
+    var stream = null, everConnected = false;
+    function post(path, body){
+      return fetch(path, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) }).catch(function(){});
+    }
+    function connect(){
+      stream = new EventSource("/bridge/events?tab=" + tab + "&visible=" + (document.hidden ? 0 : 1));
+      stream.onopen = function(){ everConnected = true; status.textContent = "Ready. Claude can see and control this page."; };
+      stream.onerror = function(){
+        if(everConnected) status.textContent = "Connection lost, retrying…";
+        // The browser retries by itself unless it has given up entirely.
+        if(everConnected && stream.readyState === EventSource.CLOSED) setTimeout(connect, 3000);
+      };
+      stream.onmessage = function(e){
+        var call = JSON.parse(e.data), reply = { id:call.id };
+        try{
+          if(!AGENT_TOOLS.hasOwnProperty(call.name)) throw new Error("This page doesn't know " + call.name + ". Reload it.");
+          reply.result = AGENT_TOOLS[call.name](call.args || {});
+        }catch(err){ reply.error = err.message; }
+        post("/bridge/reply", reply);
+      };
+    }
+    connect();
+    function active(){ if(everConnected && !document.hidden) post("/bridge/active", { tab:tab }); }
+    window.addEventListener("focus", active);
+    document.addEventListener("visibilitychange", active);
   })();
 
   // ---------- voice control ("Hey Hendrix") ----------

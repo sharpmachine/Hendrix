@@ -30,6 +30,7 @@ It's one HTML page. No install, no build step, no account, no framework.
 - **Chord highlighting:** click any diatonic triad (Cm, D°, E♭…) and watch its tones light up everywhere on the neck, with the chord's root ringed.
 - **Positions:** pick 1st through 21st position and everything outside that four-fret box fades back, so you can drill one shape at a time.
 - **Note detection:** plug in and play, and the note you're playing lights up everywhere it exists on the neck, including notes outside the scale. It hears one note at a time, not chords.
+- **Helix DI:** on a Mac with a Line 6 Helix, note detection can listen to your dry guitar signal instead of the processed tone, so distortion and delay don't confuse it. See [Helix DI](#helix-di).
 - **Find the Note:** a practice mode for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere or on one string.
 - **Tuning-aware key:** picking a tuning sets the root to match it — Drop G starts in G, Drop E in E.
 - **Remembers your setup:** tuning, key, scale, position, chord, and metronome settings survive a reload.
@@ -70,19 +71,44 @@ Nearly every control can be driven from a MIDI keyboard or pad controller (built
 - **Root Keys:** flip it on and just play a note — any C on the keyboard sets the root to C, any F♯ to F♯. No per-key mapping.
 - **Listen to:** by default Hendrix ignores the virtual MIDI ports DAWs create (Logic's control-surface messages use the same numbers as many pads). Pick a specific port, or all of them, in Settings.
 
+### Claude
+Hendrix includes an MCP server, so [Claude](https://claude.com/claude-code) can see and control the page. On a voice call that means asking for things in your own words: *"put me in Drop E, E Phrygian, 140 BPM"*, *"show me an Em arpeggio near the fifth fret"*, *"drill me on the notes I'm slowest at"*.
+
+It can read what's on screen and the notes you've just played, change any setting, mark its own notes on the neck, and run Find the Note and review your results.
+
+With Hendrix running (see below), connect it to Claude Code once:
+
+```bash
+claude mcp add --scope user --transport http hendrix http://localhost:8080/mcp
+```
+
+New Claude sessions will have it. The server only accepts connections from your own computer.
+
 ## Quick start
 
 ```bash
 git clone https://github.com/sharpmachine/Hendrix.git
 cd Hendrix
-npx live-server --port=8080
+node server.js
 ```
 
 Then open **http://localhost:8080** in Chrome, Edge, Arc, or another Chromium browser.
 
-No Node? `python3 -m http.server 8080` works too.
+No Node? `python3 -m http.server 8080` works too, without the Claude connection.
 
 > **Why a server instead of double-clicking the file?** Browsers only grant microphone access — needed for voice control and the visualizer — to pages served over `http://localhost` or HTTPS. Opened straight from disk, the fretboard still works, but voice and the visualizer won't.
+
+## Helix DI
+
+The Helix sends its dry guitar signal over USB channels 7 and 8, but browsers only pass on an interface's first two. A small Mac helper app, Hendrix Audio, reads channel 7 and `server.js` streams it to the page. Build it once (needs Apple's command line tools and Node):
+
+```bash
+scripts/build-audio.sh
+```
+
+Then choose **Settings → Note detection listens to → Helix DI** and allow the microphone when macOS asks. The visualizer stays on the normal input. The helper only runs while a page is listening, and Hendrix reconnects by itself if the Helix is unplugged or restarted.
+
+For another interface, change the device name and channel in `DI` in [`server.js`](server.js).
 
 ## Good to know
 
@@ -94,7 +120,7 @@ No Node? `python3 -m http.server 8080` works too.
 
 ## Under the hood
 
-Nearly everything lives in [`index.html`](index.html), with note detection (the YIN pitch algorithm) in [`pitch.js`](pitch.js) and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
+Nearly everything lives in [`index.html`](index.html), with note detection (the YIN pitch algorithm) in [`pitch.js`](pitch.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the DI helper in [`native/HendrixAudio.swift`](native/HendrixAudio.swift), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
 
 ---
 

@@ -1,20 +1,15 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- Serves Hendrix at http://localhost:8080 from login onward. -->
+<!-- Serves Hendrix at http://localhost:8080 from login onward, and lets Claude control it (MCP at /mcp). -->
 <plist version="1.0">
 <dict>
   <key>Label</key>
   <string>com.sharpmachine.hendrix</string>
   <key>ProgramArguments</key>
   <array>
-    <string>/Library/Frameworks/Python.framework/Versions/3.11/bin/python3</string>
-    <string>-m</string>
-    <string>http.server</string>
+    <string>/opt/homebrew/bin/node</string>
+    <string>/Users/jessekuntz/Documents/GtrScaler/server.js</string>
     <string>8080</string>
-    <string>--bind</string>
-    <string>127.0.0.1</string>
-    <string>--directory</string>
-    <string>/Users/jessekuntz/Documents/GtrScaler</string>
   </array>
   <key>RunAtLoad</key>
   <true/>
