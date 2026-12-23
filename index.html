@@ -108,24 +108,6 @@
   .checkbox-row input{accent-color:var(--brass);cursor:pointer;}
   .midi-status{font-size:11px;color:var(--muted);line-height:1.5;}
   .midi-hint{font-size:11px;color:var(--muted);opacity:.75;font-style:italic;}
-  .section-toggle{
-    display:flex;align-items:center;gap:7px;
-    background:transparent;border:1px solid transparent;padding:5px 2px;
-    font-size:9.5px;letter-spacing:.18em;text-transform:uppercase;color:var(--muted);
-  }
-  .section-toggle:hover{color:var(--text);}
-  .section-toggle .chevron{display:inline-block;font-size:10px;transition:transform .15s;color:var(--brass);}
-  .section-toggle[aria-expanded="true"] .chevron{transform:rotate(90deg);}
-  .midi-body{
-    display:flex;flex-direction:column;gap:12px;flex:1 1 100%;
-    padding-top:10px;margin-top:2px;border-top:1px solid var(--line);
-  }
-  .midi-grid{
-    display:grid;
-    grid-template-columns:repeat(2, minmax(230px, 1fr));
-    grid-auto-flow:column;
-    gap:0 28px;
-  }
   .midi-row{
     display:flex;align-items:center;gap:10px;
     padding:6px 0;border-bottom:1px solid var(--line);
@@ -136,15 +118,40 @@
     min-width:58px;
   }
   .midi-row button{font-size:11px;padding:4px 11px;white-space:nowrap;}
-  .midi-keyboard-row{display:flex;align-items:center;gap:10px;}
-  .midi-clear-btn{align-self:flex-start;border-color:var(--muted);font-size:11px;padding:5px 11px;}
-  @media (max-width:600px){
-    .midi-grid{grid-template-columns:1fr;grid-auto-flow:row;grid-template-rows:none;}
+
+  /* ---- settings panel ---- */
+  .gear{display:flex;padding:5px;margin-left:6px;}
+  .settings{
+    position:fixed;top:0;right:0;bottom:0;z-index:30;
+    width:min(400px,100vw);overflow-y:auto;padding:0 18px 24px;
+    background:var(--panel);border-left:1px solid var(--line);box-shadow:-18px 0 40px rgba(0,0,0,.45);
   }
+  .settings-head{
+    position:sticky;top:0;z-index:1;background:var(--panel);
+    display:flex;align-items:center;justify-content:space-between;
+    padding:14px 0 11px;border-bottom:1px solid var(--line);
+  }
+  .settings h2,.settings h3{font-family:"Barlow Condensed",sans-serif;text-transform:uppercase;margin:0;}
+  .settings h2{font-size:24px;line-height:1;color:var(--bone);}
+  .settings h3{font-size:15px;font-weight:600;letter-spacing:.08em;color:var(--brass);}
+  .settings section{display:flex;flex-direction:column;gap:11px;padding:15px 0;border-bottom:1px solid var(--line);}
+  .settings section:last-child{border-bottom:0;}
+  .settings-row{display:flex;flex-wrap:wrap;gap:11px 18px;}
+  .settings select{max-width:100%;}
+
+  /* ---- find the note ---- */
+  .quiz{align-items:center;}
+  .quiz-prompt{display:flex;align-items:baseline;gap:10px;min-width:190px;}
+  .quiz-note{font-family:"Barlow Condensed",sans-serif;font-weight:700;font-size:46px;line-height:1;color:var(--bone);}
+  .quiz-where{font-size:13px;color:var(--text);}
+  .quiz-feedback{flex:1;min-width:170px;font-size:13px;color:var(--muted);}
+  .quiz-feedback.right{color:#4FD8C4;font-weight:600;}
+  .quiz-score{font-size:12px;color:var(--muted);}
+  .quizzing .note:not(.playing):not(.target){visibility:hidden;}
+  .note.target{background:var(--brass);color:#17120C;border-color:#E0A55E;font-weight:700;opacity:1;}
 
   .viz{flex-direction:column;align-items:stretch;margin-top:14px;}
   .viz-controls{display:flex;flex-wrap:wrap;gap:9px 18px;align-items:flex-end;}
-  #vizInput{max-width:280px;}
   .viz-source{font-size:11px;color:var(--muted);padding-bottom:7px;}
   #vizSmooth{width:130px;height:29px;accent-color:var(--brass);cursor:pointer;}
   .viz-stage{
@@ -222,8 +229,7 @@
   .detect-meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:#4FD8C4;}
   .detect-meter b{position:absolute;top:-3px;bottom:-3px;width:2px;background:var(--bone);}
   #detectSens{width:120px;height:29px;accent-color:var(--brass);cursor:pointer;}
-  #detectInput{max-width:240px;}
-  .detect-status{font-size:11px;color:var(--muted);padding-bottom:7px;flex:1;min-width:180px;}
+  .detect-status{font-size:11px;color:var(--muted);padding-bottom:7px;flex:1;min-width:150px;}
   .chip.teal{background:#4FD8C4;}
   .chip.teal-out{border:1px dashed #4FD8C4;}
 
@@ -255,9 +261,10 @@
     .bar{display:none !important;}
     #voiceBar{display:none !important;}
     #metroBar{display:none !important;}
-    #midiBar{display:none !important;}
+    #settings,.note.target.temp{display:none !important;}
+    .quizzing .note{visibility:visible !important;}
     #vizBar{display:none !important;}
-    #detectBar,.note.outside,.swatch.live{display:none !important;}
+    .note.outside,.swatch.live{display:none !important;}
     .print-state{display:inline;font-size:11px;color:#000;}
     header{border-bottom:1px solid #000;padding-bottom:6px;margin-bottom:10px;}
     h1,h1 em{color:#000;font-size:26px;}
@@ -306,6 +313,9 @@
       <button id="voiceToggle" type="button" aria-pressed="false">Voice: Off</button>
       <span class="voice-dot" id="voiceDot"></span>
       <span class="voice-status" id="voiceStatus">Click to enable, then say "Hey Hendrix"</span>
+      <button id="settingsBtn" type="button" class="gear" aria-label="Settings" title="Settings" aria-expanded="false" aria-controls="settings">
+        <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="3.2"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.9l.1.1a2 2 0 1 1-2.9 2.9l-.1-.1a1.7 1.7 0 0 0-2.8 1.2v.1a2 2 0 1 1-4 0V21a1.7 1.7 0 0 0-2.9-1.2l-.1.1a2 2 0 1 1-2.8-2.9l.1-.1A1.7 1.7 0 0 0 3 14h-.1a2 2 0 1 1 0-4H3a1.7 1.7 0 0 0 1.2-2.9l-.1-.1A2 2 0 1 1 7 4.200l.1.1A1.7 1.7 0 0 0 10 3v-.1a2 2 0 1 1 4 0V3a1.7 1.7 0 0 0 2.900 1.200l.1-.1A2 2 0 1 1 19.800 7l-.1.1A1.7 1.7 0 0 0 21 10h.1a2 2 0 1 1 0 4H21a1.7 1.7 0 0 0-1.600 1z"/></svg>
+      </button>
     </div>
   </header>
 
@@ -323,6 +333,15 @@
       <label>Custom tuning (low → high)</label>
       <div class="tuning-row" id="tuningRow"></div>
     </div>
+    <div class="field">
+      <span class="group-label">Note detection</span>
+      <div class="btns">
+        <button id="detectToggle" type="button" aria-pressed="false">Off</button>
+        <button id="quizToggle" type="button" aria-pressed="false" title="Practice: Hendrix names a note, you find it on the neck">Find the Note</button>
+      </div>
+    </div>
+    <div class="detect-readout" id="detectReadout">–</div>
+    <span class="detect-status" id="detectAlert"></span>
   </div>
 
   <!-- scale + display -->
@@ -394,44 +413,30 @@
     </div>
   </div>
 
-  <div class="bar" id="midiBar">
-    <button id="midiSectionToggle" type="button" class="section-toggle" aria-expanded="false" aria-controls="midiBody">
-      <span class="chevron">▸</span> MIDI controller
-    </button>
-    <div class="midi-body" id="midiBody" hidden>
-      <div class="midi-grid" id="midiGrid"></div>
-      <div class="midi-keyboard-row">
-        <span class="group-label">Keyboard</span>
-        <button id="midiRootKeys" type="button" aria-pressed="false" title="Any key you press sets the root to its pitch — no per-key mapping needed">Root Keys: Off</button>
-        <label class="group-label" for="midiDevice">Listen to</label>
-        <select id="midiDevice" autocomplete="off"></select>
-      </div>
-      <div class="midi-status" id="midiStatus"></div>
-      <div class="midi-status" id="midiLast">Last message: none yet</div>
-      <div class="midi-hint">Click or type anywhere on the page once per visit before using MIDI pads — browsers block audio from starting until you do, even from hardware.</div>
-      <button id="midiClear" type="button" class="midi-clear-btn">Clear all mappings</button>
+  <div class="bar quiz" id="quizBar" hidden>
+    <div class="quiz-prompt">
+      <span class="group-label" id="quizLead">Find</span>
+      <span class="quiz-note" id="quizNote" aria-live="polite">–</span>
+      <span class="quiz-where" id="quizWhere"></span>
     </div>
-  </div>
-
-  <div class="bar" id="detectBar">
+    <span class="quiz-feedback" id="quizFeedback" aria-live="polite"></span>
     <div class="field">
-      <span class="group-label">Note detection</span>
-      <button id="detectToggle" type="button" aria-pressed="false">Start</button>
+      <label for="quizPool">Notes</label>
+      <select id="quizPool" autocomplete="off">
+        <option value="all">All 12 notes</option>
+        <option value="natural">Naturals only</option>
+        <option value="scale">Current scale</option>
+      </select>
     </div>
     <div class="field">
-      <label for="detectInput">Input</label>
-      <select id="detectInput" autocomplete="off"><option value="">System default</option></select>
+      <label for="quizString">Where</label>
+      <select id="quizString" autocomplete="off"></select>
     </div>
-    <div class="field">
-      <label for="detectSens">Sensitivity</label>
-      <input id="detectSens" type="range" min="0" max="1" step="0.05" autocomplete="off">
+    <div class="btns">
+      <button id="quizShow" type="button">Show me</button>
+      <button id="quizSkip" type="button">Skip</button>
     </div>
-    <div class="field">
-      <span class="group-label">Level</span>
-      <div class="detect-meter"><i id="detectLevel"></i><b id="detectGate"></b></div>
-    </div>
-    <div class="detect-readout" id="detectReadout">–</div>
-    <span class="detect-status" id="detectStatus">Press Start and play single notes to see them on the neck.</span>
+    <span class="quiz-score" id="quizScore"></span>
   </div>
 
   <div class="scroller">
@@ -464,9 +469,54 @@
   <section class="bar viz" id="vizBar">
     <div class="viz-controls">
       <div class="field">
-        <label for="vizInput">Visualizer input</label>
-        <select id="vizInput" autocomplete="off"><option value="">System default</option></select>
+        <span class="group-label">Visualizer</span>
+        <div class="btns">
+          <button id="vizToggle" type="button" aria-pressed="false">Start</button>
+          <button id="vizFullscreen" type="button" title="Fullscreen (or double-click the visualizer) — Esc to exit">Fullscreen</button>
+        </div>
       </div>
+      <span class="viz-source" id="vizSource"></span>
+    </div>
+    <div class="viz-stage" id="vizStage">
+      <div class="viz-placeholder" id="vizPlaceholder">Press Start to see what you're playing. The input is chosen in Settings.</div>
+    </div>
+  </section>
+
+</div>
+
+<aside class="settings" id="settings" role="dialog" aria-label="Settings" hidden>
+  <div class="settings-head">
+    <h2>Settings</h2>
+    <button id="settingsClose" type="button" aria-label="Close settings">✕</button>
+  </div>
+
+  <section>
+    <h3>Audio input</h3>
+    <div class="field">
+      <label for="audioInput">Used by note detection and the visualizer</label>
+      <select id="audioInput" autocomplete="off"><option value="">System default</option></select>
+    </div>
+    <div class="midi-status" id="detectStatus">Note detection is off.</div>
+  </section>
+
+  <section>
+    <h3>Note detection</h3>
+    <div class="settings-row">
+      <div class="field">
+        <label for="detectSens">Sensitivity</label>
+        <input id="detectSens" type="range" min="0" max="1" step="0.05" autocomplete="off">
+      </div>
+      <div class="field">
+        <span class="group-label">Level</span>
+        <div class="detect-meter"><i id="detectLevel"></i><b id="detectGate"></b></div>
+      </div>
+    </div>
+    <div class="midi-hint">Notes register when the level passes the white line.</div>
+  </section>
+
+  <section>
+    <h3>Visualizer</h3>
+    <div class="settings-row">
       <div class="field">
         <label for="vizStyle">Style</label>
         <select id="vizStyle">
@@ -488,21 +538,25 @@
         <label for="vizSmooth">Smoothing <span id="vizSmoothVal"></span></label>
         <input id="vizSmooth" type="range" min="0" max="0.95" step="0.05">
       </div>
-      <div class="field">
-        <span class="group-label">&nbsp;</span>
-        <div class="btns">
-          <button id="vizToggle" type="button" aria-pressed="false">Start</button>
-          <button id="vizFullscreen" type="button" title="Fullscreen (or double-click the visualizer) — Esc to exit">Fullscreen</button>
-        </div>
-      </div>
-      <span class="viz-source" id="vizSource"></span>
-    </div>
-    <div class="viz-stage" id="vizStage">
-      <div class="viz-placeholder" id="vizPlaceholder">Choose your interface input and press Start to see what you're playing.</div>
     </div>
   </section>
 
-</div>
+  <section>
+    <h3>MIDI controller</h3>
+    <div class="field">
+      <label for="midiDevice">Listen to</label>
+      <select id="midiDevice" autocomplete="off"></select>
+    </div>
+    <div class="midi-status" id="midiStatus"></div>
+    <div class="midi-status" id="midiLast">Last message: none yet</div>
+    <div class="midi-grid" id="midiGrid"></div>
+    <div class="btns">
+      <button id="midiRootKeys" type="button" aria-pressed="false" title="Any key you press sets the root to its pitch — no per-key mapping needed">Root Keys: Off</button>
+      <button id="midiClear" type="button">Clear all mappings</button>
+    </div>
+    <div class="midi-hint">Click or type anywhere on the page once per visit before using MIDI pads — browsers block audio from starting until you do, even from hardware.</div>
+  </section>
+</aside>
 
 <script src="https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/audiomotion-analyzer@4.5.4"></script>
@@ -511,6 +565,16 @@
 <script>
 (function(){
   "use strict";
+
+  // Settings were stored under the project's old name; carry them over once.
+  try{
+    Object.keys(localStorage).forEach(function(k){
+      if(k.indexOf("gtrscaler_") !== 0) return;
+      var renamed = k.replace("gtrscaler_", "hendrix_");
+      if(localStorage.getItem(renamed) === null) localStorage.setItem(renamed, localStorage.getItem(k));
+      localStorage.removeItem(k);
+    });
+  }catch(e){}
 
   var SHARP = ["C","C♯","D","D♯","E","F","F♯","G","G♯","A","A♯","B"];
   var FLAT  = ["C","D♭","D","E♭","E","F","G♭","G","A♭","A","B♭","B"];
@@ -630,7 +694,7 @@
   // ---------- remembered settings ----------
   // Everything on screen is saved as it changes and restored on load. Items are
   // stored by name so editing the lists above can't shift them.
-  var STATE_KEY = "gtrscaler_state";
+  var STATE_KEY = "hendrix_state";
   var saved = null;
   try{ saved = JSON.parse(localStorage.getItem(STATE_KEY) || "null"); }catch(e){}
   if(!saved || typeof saved !== "object") saved = {};
@@ -897,6 +961,31 @@
     paint();
   }
 
+  // State for the practice mode further down; the board painting needs it too.
+  var QUIZ_KEY = "hendrix_quiz";
+  var quizEl = {};
+  ["Bar","Note","Where","Feedback","Pool","String","Show","Skip","Score","Toggle"].forEach(function(k){
+    quizEl[k.toLowerCase()] = document.getElementById("quiz" + k);
+  });
+  var quiz = { on:false, pool:"all", where:"any", pc:null, string:null, solved:false, shown:false,
+    askedAt:0, found:0, totalMs:0, holdTimer:null, nextTimer:null, layout:null };
+  try{
+    var savedQuiz = JSON.parse(localStorage.getItem(QUIZ_KEY) || "null") || {};
+    if(["all","natural","scale"].indexOf(savedQuiz.pool) > -1) quiz.pool = savedQuiz.pool;
+    if(savedQuiz.where === "random" || Number.isInteger(savedQuiz.where)) quiz.where = savedQuiz.where;
+  }catch(e){}
+
+  // Adds a marker where the scale has none.
+  function placeMarker(row, fret, cls, text){
+    var n = document.createElement("div");
+    n.className = "note " + cls + (fret === 0 ? " open-note" : "");
+    n.style.top = board.y(row) + "px";
+    if(fret > 0) n.style.left = board.mid(fret) + "%";
+    n.textContent = text;
+    (fret === 0 ? el.openCol : el.noteLayer).appendChild(n);
+    return n;
+  }
+
   // ---------- note being played ----------
   // Lights up every place on the neck that produces the detected pitch (the
   // same note usually exists on several strings). Notes outside the current
@@ -906,6 +995,7 @@
     if(midiNote === playingMidi) return;
     playingMidi = midiNote;
     paintPlaying();
+    quizHeard(midiNote);
   }
   function inPosition(fret){
     var lo = state.position;
@@ -920,13 +1010,7 @@
       if(fret < 0 || fret > board.frets) return;
       var n = board.at[row + ":" + fret];
       if(n){ n.classList.add("playing"); return; }
-      n = document.createElement("div");
-      n.className = "note playing outside" + (fret === 0 ? " open-note" : "");
-      n.classList.toggle("faded", !inPosition(fret));
-      n.style.top = board.y(row) + "px";
-      if(fret > 0) n.style.left = board.mid(fret) + "%";
-      n.textContent = nameOf(playingMidi);
-      (fret === 0 ? el.openCol : el.noteLayer).appendChild(n);
+      placeMarker(row, fret, "playing outside", nameOf(playingMidi)).classList.toggle("faded", !inPosition(fret));
     });
   }
 
@@ -944,7 +1028,7 @@
 
     allNotes.forEach(function(n){
       var pc = +n.dataset.pc;
-      n.textContent = state.label === "name" ? nameOf(pc) : degreeFor(pc);
+      n.textContent = state.label === "name" || quiz.on ? nameOf(pc) : degreeFor(pc);
       n.className = n.className.replace(/\s*(root|on|dim|chordroot)\b/g,"");
       if(!c){
         if(pc === root().pc) n.className += " root";
@@ -958,6 +1042,7 @@
       n.classList.toggle("faded", !inPosition(+n.dataset.fret));
     });
     paintPlaying();
+    quizBoardChanged();
     saveState();
 
     var tuneStr = state.tuning.map(nameOf).join(" ");
@@ -1304,7 +1389,7 @@
   // mapping in MPK MIDI Editor), so rather than guessing CC/note numbers we
   // use a "MIDI learn" flow: click Learn, move the knob or hit the pad, and
   // whatever message arrives gets bound. Mappings persist in localStorage.
-  var MIDI_MAP_KEY = "gtrscaler_midi_map";
+  var MIDI_MAP_KEY = "hendrix_midi_map";
 
   // Knob-style controls (continuous 0-127 CC value, scaled across however
   // many options that control has) and pad-style controls (a single note-on
@@ -1330,14 +1415,10 @@
   var ALL_SLOTS = CC_SLOTS.concat(NOTE_SLOTS);
 
   // Build the mapping table as one row per slot — name, current binding,
-  // Learn button — laid out in 2 columns of 5 via CSS grid (.midi-grid).
+  // Learn button.
   // e.g. btn "learnTempo" -> element id "midiLearnTempo".
   (function buildMidiGrid(){
     var grid = document.getElementById("midiGrid");
-    // Column-major 2-column layout: needs an explicit row count matching
-    // however many slots exist so items fill column 1 top-to-bottom, then
-    // column 2, rather than CSS Grid guessing (and mis-sizing) a 3rd column.
-    grid.style.gridTemplateRows = "repeat(" + Math.ceil(ALL_SLOTS.length / 2) + ", auto)";
     ALL_SLOTS.forEach(function(s){
       var id = "midi" + s.btn.charAt(0).toUpperCase() + s.btn.slice(1);
       var row = document.createElement("div");
@@ -1358,15 +1439,13 @@
   midiEl.status        = document.getElementById("midiStatus");
   midiEl.last          = document.getElementById("midiLast");
   midiEl.device        = document.getElementById("midiDevice");
-  midiEl.sectionToggle = document.getElementById("midiSectionToggle");
-  midiEl.body          = document.getElementById("midiBody");
 
   function emptyMidiMap(){
     var m = { rootKeys:false };
     ALL_SLOTS.forEach(function(s){ m[s.key] = null; });
     return m;
   }
-  var MIDI_DEVICE_KEY = "gtrscaler_midi_device";
+  var MIDI_DEVICE_KEY = "hendrix_midi_device";
   var midi = {
     learning:null, learnTimer:null, map:emptyMidiMap(), deviceNames:[],
     access:null,          // kept so the browser can't garbage-collect the connection
@@ -1374,17 +1453,22 @@
     device:localStorage.getItem(MIDI_DEVICE_KEY) || "auto"
   };
 
-  var MIDI_PANEL_KEY = "gtrscaler_midi_panel_open";
-  var midiPanelOpen = localStorage.getItem(MIDI_PANEL_KEY) === "1";
-  midiEl.body.hidden = !midiPanelOpen;
-  midiEl.sectionToggle.setAttribute("aria-expanded", String(midiPanelOpen));
-  midiEl.sectionToggle.addEventListener("click", function(){
-    midiPanelOpen = midiEl.body.hidden;
-    if(!midiPanelOpen && midi.learning) setLearning(null);
-    midiEl.body.hidden = !midiPanelOpen;
-    midiEl.sectionToggle.setAttribute("aria-expanded", String(midiPanelOpen));
-    try{ localStorage.setItem(MIDI_PANEL_KEY, midiPanelOpen ? "1" : "0"); }catch(e){}
-  });
+  // Not modal: the board stays visible and usable while adjusting things.
+  var settingsEl = document.getElementById("settings");
+  var settingsBtn = document.getElementById("settingsBtn");
+  function openSettings(open){
+    if(open === !settingsEl.hidden) return;
+    settingsEl.hidden = !open;
+    settingsBtn.setAttribute("aria-expanded", String(open));
+    if(open) document.getElementById("settingsClose").focus();
+    else {
+      if(midi.learning){ setLearning(null); refreshMidiStatus(); }
+      settingsBtn.focus();
+    }
+  }
+  settingsBtn.addEventListener("click", function(){ openSettings(settingsEl.hidden); });
+  document.getElementById("settingsClose").addEventListener("click", function(){ openSettings(false); });
+  document.addEventListener("keydown", function(e){ if(e.key === "Escape") openSettings(false); });
 
   function loadMidiMap(){
     try{
@@ -1669,9 +1753,9 @@
   // Analyzes a live input (e.g. guitar through the audio interface). The input
   // is never routed to the speakers, so there's no feedback loop, and the
   // browser's voice processing is turned off since it mangles instruments.
-  var VIZ_KEY = "gtrscaler_viz";
+  var VIZ_KEY = "hendrix_viz";
   var vizEl = {
-    input:       document.getElementById("vizInput"),
+    input:       document.getElementById("audioInput"),   // shared with note detection
     style:       document.getElementById("vizStyle"),
     sens:        document.getElementById("vizSens"),
     smooth:      document.getElementById("vizSmooth"),
@@ -1686,7 +1770,7 @@
 
   var detEl = {
     toggle:  document.getElementById("detectToggle"),
-    input:   document.getElementById("detectInput"),
+    alert:   document.getElementById("detectAlert"),
     sens:    document.getElementById("detectSens"),
     level:   document.getElementById("detectLevel"),
     gate:    document.getElementById("detectGate"),
@@ -1728,7 +1812,7 @@
     radial: { mode:2,  ledBars:false, radial:true,  showScaleX:false }
   };
 
-  var vizPrefs = { deviceId:"", style:"bars", sensitivity:"high", smoothing:.7 };
+  var vizPrefs = { deviceId:"", style:"bars", sensitivity:"high", smoothing:.7, on:true };
   try{
     var savedViz = JSON.parse(localStorage.getItem(VIZ_KEY) || "null");
     if(savedViz) vizPrefs = Object.assign(vizPrefs, savedViz);
@@ -1748,7 +1832,7 @@
   function setAudioInput(id){
     vizPrefs.deviceId = id;
     saveVizPrefs();
-    vizEl.input.value = detEl.input.value = id;
+    vizEl.input.value = id;
     if(viz.running){ stopViz(); startViz(); }
     if(det.stream || det.starting){ stopDetect(); startDetect(); }
   }
@@ -1757,16 +1841,15 @@
   function refreshVizInputs(){
     if(!navigator.mediaDevices || !navigator.mediaDevices.enumerateDevices) return Promise.resolve();
     return navigator.mediaDevices.enumerateDevices().then(function(devices){
-      [vizEl.input, detEl.input].forEach(function(sel){
-        sel.innerHTML = "";
-        sel.appendChild(opt("", "System default"));
-        devices.forEach(function(d){
-          if(d.kind !== "audioinput" || !d.deviceId || d.deviceId === "default" || d.deviceId === "communications") return;
-          sel.appendChild(opt(d.deviceId, d.label || ("Input " + sel.options.length)));
-        });
-        sel.value = vizPrefs.deviceId;
-        if(sel.value !== vizPrefs.deviceId) sel.value = "";
+      var sel = vizEl.input;
+      sel.innerHTML = "";
+      sel.appendChild(opt("", "System default"));
+      devices.forEach(function(d){
+        if(d.kind !== "audioinput" || !d.deviceId || d.deviceId === "default" || d.deviceId === "communications") return;
+        sel.appendChild(opt(d.deviceId, d.label || ("Input " + sel.options.length)));
       });
+      sel.value = vizPrefs.deviceId;
+      if(sel.value !== vizPrefs.deviceId) sel.value = "";
     });
   }
 
@@ -1776,11 +1859,8 @@
   // Some browsers (e.g. Arc) grant the mic but still hide the device list.
   // "System default" then follows the Mac's own input setting.
   function showVizDeviceReport(){
-    vizEl.placeholder.hidden = false;
-    vizEl.placeholder.textContent = "This browser hides the list of audio inputs. Pick your interface in " +
-      "macOS System Settings → Sound → Input, keep \"System default\" here, and press Start — " +
-      "the name of the input being used will show next to the button.";
-    detEl.status.textContent = "This browser hides the input list. Pick your interface in macOS System Settings → Sound → Input.";
+    detEl.status.textContent = "This browser hides the list of audio inputs. Pick your interface in " +
+      "macOS System Settings → Sound → Input and keep \"System default\" here.";
     return Promise.resolve();
   }
 
@@ -1794,12 +1874,11 @@
       // expose them during capture, then release the mic.
       return refreshVizInputs().then(function(){
         stream.getTracks().forEach(function(t){ t.stop(); });
-        if(document.activeElement === vizEl.input || document.activeElement === detEl.input) document.activeElement.blur();
+        if(document.activeElement === vizEl.input) vizEl.input.blur();
         if(vizEl.input.options.length <= 1) return showVizDeviceReport();
       });
     }).catch(function(err){
-      vizEl.placeholder.hidden = false;
-      vizEl.placeholder.textContent = "Can't list inputs — microphone access was blocked (" +
+      detEl.status.textContent = "Can't list inputs — microphone access was blocked (" +
         (err && err.message ? err.message : err) + "). Allow the mic for this page and reload.";
     });
   }
@@ -1826,7 +1905,8 @@
       if(vizPrefs.deviceId) audio.deviceId = { exact: vizPrefs.deviceId };
       var stream = await navigator.mediaDevices.getUserMedia({ audio:audio, video:false });
       if(!viz.analyzer) viz.analyzer = createAnalyzer();
-      if(viz.analyzer.audioCtx.state === "suspended") await viz.analyzer.audioCtx.resume();
+      // Not awaited: before the first click this stays pending (see resumeListening).
+      viz.analyzer.audioCtx.resume().catch(function(){});
       viz.analyzer.connectInput(viz.analyzer.audioCtx.createMediaStreamSource(stream));
       viz.analyzer.toggleAnalyzer(true);
       viz.running = true;
@@ -1860,13 +1940,10 @@
     vizEl.toggle.disabled = true;
     vizEl.placeholder.textContent = "The visualizer isn't available in this browser.";
   } else {
-    vizEl.input.addEventListener("pointerdown", unlockVizInputs);
-    vizEl.input.addEventListener("focus", unlockVizInputs);
     vizEl.toggle.addEventListener("click", function(){
+      vizPrefs.on = !viz.running;
+      saveVizPrefs();
       if(viz.running) stopViz(); else startViz();
-    });
-    vizEl.input.addEventListener("change", function(){
-      setAudioInput(vizEl.input.value);
     });
     vizEl.style.addEventListener("change", function(){
       vizPrefs.style = vizEl.style.value;
@@ -1892,9 +1969,11 @@
   // Listens to the chosen input (never routed to the speakers) and lights up
   // the note being played. One note at a time: chords have no single pitch.
   // The pitch maths is in pitch.js.
-  var DETECT_KEY = "gtrscaler_detect";
-  var detPrefs = { on:false, sensitivity:.7 };
+  var DETECT_KEY = "hendrix_detect";
+  // "off" is only stored when it's switched off by hand; listening is the default.
+  var detPrefs = { off:false, sensitivity:.7 };
   try{ Object.assign(detPrefs, JSON.parse(localStorage.getItem(DETECT_KEY) || "null")); }catch(e){}
+  delete detPrefs.on;
   detPrefs.sensitivity = Math.min(1, Math.max(0, +detPrefs.sensitivity || 0));
   function saveDetPrefs(){
     try{ localStorage.setItem(DETECT_KEY, JSON.stringify(detPrefs)); }catch(e){}
@@ -1916,22 +1995,28 @@
     if(html !== det.shown){ det.shown = html; detEl.readout.innerHTML = html; }
   }
 
+  // Everything is reported in Settings; only what needs attention shows on the page.
+  function setDetStatus(text, attention){
+    if(detEl.status.textContent !== text) detEl.status.textContent = text;
+    var alert = attention ? text : "";
+    if(detEl.alert.textContent !== alert) detEl.alert.textContent = alert;
+  }
+
   function detectTick(){
     if(det.ctx.state !== "running"){
-      detEl.status.textContent = "Click anywhere on the page to start listening.";
+      setDetStatus("Click anywhere on the page to start listening.", true);
       showDetected(null);
       return;
     }
     det.analyser.getFloatTimeDomainData(det.buf);
-    var level = HendrixPitch.rms(det.buf), db = 20 * Math.log10(level || 1e-9);
+    var level = HendrixPitch.level(det.buf), db = 20 * Math.log10(level || 1e-9);
     var gate = Math.pow(10, gateDb() / 20), now = performance.now();
     detEl.level.style.width = meterPct(db) + "%";
     if(level > 0) det.silentSince = now;
     // Real inputs always carry some noise, so pure digital zero means no signal at all.
-    var status = now - det.silentSince > 2000
-      ? "No signal at all from " + det.label + " — check the input and microphone permission."
-      : "Listening to: " + det.label;
-    if(detEl.status.textContent !== status) detEl.status.textContent = status;
+    if(now - det.silentSince > 2000){
+      setDetStatus("No signal at all from " + det.label + " — check the input in Settings and the microphone permission.", true);
+    } else setDetStatus("Listening to: " + det.label);
     var hz = level >= gate * 0.6 ? HendrixPitch.detect(det.buf, det.ctx.sampleRate) : null;
     showDetected(det.tracker.push(hz, level, gate, now), det.tracker.cents);
   }
@@ -1963,17 +2048,17 @@
       det.label = (track && track.label) || "the selected input";
       if(track) track.onended = function(){
         stopDetect();
-        detEl.status.textContent = "The input was disconnected. Press Start to listen again.";
+        setDetStatus("The audio input was disconnected.", true);
       };
       det.timer = setInterval(detectTick, 30);
       det.starting = false;
       detEl.toggle.setAttribute("aria-pressed", "true");
-      detEl.toggle.textContent = "Stop";
+      detEl.toggle.textContent = "On";
       refreshVizInputs();   // names are visible now that the mic is allowed
     }catch(err){
       if(session !== det.session) return;
       stopDetect();
-      detEl.status.textContent = "Couldn't start note detection: " + (err && err.message ? err.message : err);
+      setDetStatus("Couldn't start note detection: " + (err && err.message ? err.message : err), true);
     }
   }
 
@@ -1987,32 +2072,158 @@
     showDetected(null);
     detEl.level.style.width = "0";
     detEl.toggle.setAttribute("aria-pressed", "false");
-    detEl.toggle.textContent = "Start";
-    detEl.status.textContent = "Press Start and play single notes to see them on the neck.";
+    detEl.toggle.textContent = "Off";
+    setDetStatus("Note detection is off.");
   }
 
   if(!navigator.mediaDevices || !navigator.mediaDevices.getUserMedia){
     detEl.toggle.disabled = true;
-    detEl.status.textContent = "Audio input isn't available in this browser.";
+    setDetStatus("Audio input isn't available in this browser.", true);
   } else {
     refreshVizInputs();
     navigator.mediaDevices.addEventListener("devicechange", refreshVizInputs);
-    detEl.input.addEventListener("pointerdown", unlockVizInputs);
-    detEl.input.addEventListener("focus", unlockVizInputs);
-    detEl.input.addEventListener("change", function(){ setAudioInput(detEl.input.value); });
+    vizEl.input.addEventListener("pointerdown", unlockVizInputs);
+    vizEl.input.addEventListener("focus", unlockVizInputs);
+    vizEl.input.addEventListener("change", function(){ setAudioInput(vizEl.input.value); });
     detEl.sens.addEventListener("input", function(){ detPrefs.sensitivity = +detEl.sens.value; showGate(); });
     detEl.sens.addEventListener("change", saveDetPrefs);
     detEl.toggle.addEventListener("click", function(){
-      detPrefs.on = !(det.stream || det.starting);
+      detPrefs.off = !!(det.stream || det.starting);
       saveDetPrefs();
-      if(detPrefs.on) startDetect(); else stopDetect();
+      if(detPrefs.off) stopDetect(); else startDetect();
     });
-    var resumeDetect = function(){
-      if(det.ctx && det.ctx.state !== "running") det.ctx.resume().catch(function(){});
+    // Browsers hold audio processing until the first click or key press on a page.
+    var resumeListening = function(){
+      [det.ctx, viz.running && viz.analyzer.audioCtx].forEach(function(ctx){
+        if(ctx && ctx.state !== "running") ctx.resume().catch(function(){});
+      });
     };
-    document.addEventListener("pointerdown", resumeDetect);
-    document.addEventListener("keydown", resumeDetect);
+    document.addEventListener("pointerdown", resumeListening);
+    document.addEventListener("keydown", resumeListening);
   }
+
+  // ---------- find the note (practice mode) ----------
+  // Names a note; the player finds it on a neck with its markers hidden. A note
+  // has to be held briefly to count, so passing through one isn't an answer.
+  // Audio can't reveal which string was used, so with a string chosen any place
+  // that gives the same exact pitch is accepted.
+  quizEl.pool.value = quiz.pool;
+
+  function quizStringLabel(i){ return ordinal(state.count - i) + " string (" + nameOf(state.tuning[i]) + ")"; }
+  function quizFillStrings(){
+    quizEl.string.innerHTML = "";
+    quizEl.string.appendChild(opt("any", "Anywhere"));
+    quizEl.string.appendChild(opt("random", "Random string"));
+    state.tuning.forEach(function(pc, i){ quizEl.string.appendChild(opt(i, quizStringLabel(i))); });
+    if(quiz.where !== "any" && quiz.where !== "random" && !(quiz.where < state.count)) quiz.where = "any";
+    quizEl.string.value = String(quiz.where);
+  }
+  function quizFeedback(text, right){
+    quizEl.feedback.textContent = text;
+    quizEl.feedback.classList.toggle("right", !!right);
+  }
+  function quizScore(){
+    quizEl.score.textContent = quiz.found
+      ? quiz.found + " found · " + (quiz.totalMs / quiz.found / 1000).toFixed(1) + "s average" : "";
+  }
+  function quizNext(){
+    clearTimeout(quiz.nextTimer);
+    var pool = quiz.pool === "scale" ? scalePcs() : quiz.pool === "natural" ? [0,2,4,5,7,9,11] : [0,1,2,3,4,5,6,7,8,9,10,11];
+    var last = quiz.pc;
+    pool = pool.filter(function(pc){ return pc !== last; });   // never twice in a row
+    quiz.pc = pool[Math.floor(Math.random() * pool.length)];
+    quiz.string = quiz.where === "any" ? null :
+      quiz.where === "random" ? Math.floor(Math.random() * state.count) : quiz.where;
+    quiz.solved = quiz.shown = false;
+    quiz.askedAt = performance.now();
+    quizEl.note.textContent = nameOf(quiz.pc);
+    quizEl.where.textContent = quiz.string === null ? "anywhere on the neck" : "on the " + quizStringLabel(quiz.string);
+    quizFeedback("");
+    quizPaintTargets();
+  }
+  function quizPaintTargets(){
+    Array.prototype.forEach.call(document.querySelectorAll(".note.temp"), function(n){ n.remove(); });
+    allNotes.forEach(function(n){ n.classList.remove("target"); });
+    if(!quiz.on || !(quiz.solved || quiz.shown)) return;
+    board.open.forEach(function(open, row){
+      if(quiz.string !== null && row !== state.count - 1 - quiz.string) return;
+      for(var fret=0; fret<=board.frets; fret++){
+        if((open + fret) % 12 !== quiz.pc) continue;
+        var n = board.at[row + ":" + fret];
+        if(n) n.classList.add("target");
+        else placeMarker(row, fret, "target temp", nameOf(quiz.pc));
+      }
+    });
+  }
+  // Called whenever the detected note changes.
+  function quizHeard(midiNote){
+    clearTimeout(quiz.holdTimer);
+    if(!quiz.on || quiz.solved || midiNote === null) return;
+    quiz.holdTimer = setTimeout(function(){ quizAnswer(midiNote); }, 120);
+  }
+  function quizAnswer(midiNote){
+    if(!quiz.on || quiz.solved) return;
+    if(midiNote % 12 !== quiz.pc){
+      quizFeedback("That's " + nameOf(midiNote) + ". Keep looking.");
+      return;
+    }
+    if(quiz.string !== null){
+      var fret = midiNote - stringMidis()[quiz.string];
+      if(fret < 0 || fret > board.frets){
+        quizFeedback("Right note, but not on that string.");
+        return;
+      }
+    }
+    var ms = performance.now() - quiz.askedAt;
+    if(!quiz.shown){ quiz.found++; quiz.totalMs += ms; }   // looking it up doesn't score
+    quiz.solved = true;
+    quizFeedback(quiz.shown ? "That's it." : "Yes! " + (ms/1000).toFixed(1) + "s", true);
+    quizScore();
+    quizPaintTargets();
+    quiz.nextTimer = setTimeout(quizNext, 1500);
+  }
+  // The key, scale or tuning changed under the current question.
+  function quizBoardChanged(){
+    if(!quiz.on) return;
+    var layout = state.tuning.join() + names().join() + scalePcs().join();
+    if(layout !== quiz.layout){
+      quiz.layout = layout;
+      quizFillStrings();
+      quizNext();
+    } else quizPaintTargets();
+  }
+  function setQuiz(on){
+    quiz.on = on;
+    clearTimeout(quiz.nextTimer); clearTimeout(quiz.holdTimer);
+    quizEl.bar.hidden = !on;
+    quizEl.toggle.setAttribute("aria-pressed", String(on));
+    document.querySelector(".board-row").classList.toggle("quizzing", on);
+    quiz.layout = null;
+    if(on){
+      quiz.found = 0; quiz.totalMs = 0;
+      quizScore();
+      if(!detEl.toggle.disabled) startDetect();   // no effect if already listening
+    }
+    paint();
+    quizPaintTargets();
+  }
+  function saveQuiz(){
+    try{ localStorage.setItem(QUIZ_KEY, JSON.stringify({ pool:quiz.pool, where:quiz.where })); }catch(e){}
+  }
+  quizEl.toggle.addEventListener("click", function(){ setQuiz(!quiz.on); });
+  quizEl.skip.addEventListener("click", quizNext);
+  quizEl.show.addEventListener("click", function(){
+    if(quiz.solved) return;
+    quiz.shown = true;
+    quizFeedback("Here it is. Play it to continue.");
+    quizPaintTargets();
+  });
+  quizEl.pool.addEventListener("change", function(){ quiz.pool = quizEl.pool.value; saveQuiz(); quizNext(); });
+  quizEl.string.addEventListener("change", function(){
+    var v = quizEl.string.value;
+    quiz.where = v === "any" || v === "random" ? v : +v;
+    saveQuiz(); quizNext();
+  });
 
   // ---------- init ----------
   el.strCount.value = String(state.count);
@@ -2023,13 +2234,12 @@
   if(indexBy(chords(), "id", state.chord) === -1) state.chord = "none";
   fillPresets(); fillTuningRow(); fillChordBtns(); build();
 
-  // Pick up listening where the last visit left off, but only if that won't
-  // pop up a microphone prompt.
-  if(detPrefs.on && !detEl.toggle.disabled && navigator.permissions){
-    navigator.permissions.query({ name:"microphone" }).then(function(p){
-      if(p.state === "granted") startDetect();
-    }).catch(function(){});
-  }
+  // Listen from the start unless switched off. One after the other, so a first
+  // visit gets a single microphone prompt.
+  (async function autoStart(){
+    if(!detPrefs.off && !detEl.toggle.disabled) await startDetect();
+    if(vizPrefs.on && !vizEl.toggle.disabled) startViz();
+  })();
 
   // ---------- voice control ("Hey Hendrix") ----------
   // Runs entirely offline via Vosk (WebAssembly speech recognition) fed by a

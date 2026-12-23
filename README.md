@@ -29,13 +29,15 @@ It's one HTML page. No install, no build step, no account, no framework.
 - **16 scales:** major and natural minor, all seven modes, harmonic and melodic minor, Phrygian dominant, major and minor pentatonic, blues, whole tone, diminished, and chromatic — in all 12 keys.
 - **Chord highlighting:** click any diatonic triad (Cm, D°, E♭…) and watch its tones light up everywhere on the neck, with the chord's root ringed.
 - **Positions:** pick 1st through 21st position and everything outside that four-fret box fades back, so you can drill one shape at a time.
-- **Note detection:** plug in, press Start, and the note you're playing lights up everywhere it exists on the neck, including notes outside the scale. It hears one note at a time, not chords.
+- **Note detection:** plug in and play, and the note you're playing lights up everywhere it exists on the neck, including notes outside the scale. It hears one note at a time, not chords.
+- **Find the Note:** a practice mode for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere or on one string.
 - **Tuning-aware key:** picking a tuning sets the root to match it — Drop G starts in G, Drop E in E.
 - **Remembers your setup:** tuning, key, scale, position, chord, and metronome settings survive a reload.
 - **Names or degrees:** label every dot as a note name or as a scale degree (1, ♭3, 5…).
 - **Print it:** a clean, ink-friendly landscape sheet for the music stand.
 
 ### Practice tools
+- **Settings:** the gear icon at the top right holds the audio input, note detection, visualizer, and MIDI options.
 - **Metronome** from 30–300 BPM with tap tempo, 1–8 beats per measure, an optional accented downbeat, and a look-ahead Web Audio scheduler that stays locked in time.
 - **Live visualizer** powered by [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer). Plug your guitar into your interface and watch your playing as rainbow bars, one per semitone, labeled with note names. Four styles, adjustable sensitivity and smoothing, and a fullscreen mode.
 
@@ -66,7 +68,7 @@ Nearly every control can be driven from a MIDI keyboard or pad controller (built
 - **Knobs:** tempo, string count, tuning, scale, position, beats per measure, highlighted chord.
 - **Pads:** metronome start/stop, tap tempo, wake interface, accent on/off, names/degrees.
 - **Root Keys:** flip it on and just play a note — any C on the keyboard sets the root to C, any F♯ to F♯. No per-key mapping.
-- **Listen to:** by default Hendrix ignores the virtual MIDI ports DAWs create (Logic's control-surface messages use the same numbers as many pads). Pick a specific port, or all of them, in the MIDI panel.
+- **Listen to:** by default Hendrix ignores the virtual MIDI ports DAWs create (Logic's control-surface messages use the same numbers as many pads). Pick a specific port, or all of them, in Settings.
 
 ## Quick start
 
@@ -85,8 +87,9 @@ No Node? `python3 -m http.server 8080` works too.
 ## Good to know
 
 - **Browser:** Web MIDI and the voice engine need a Chromium-based browser (Chrome, Edge, Arc, Brave). The fretboard itself works anywhere.
-- **Picking your interface in Arc:** Arc hides the list of audio inputs from web pages, so the input dropdowns only offer "System default". Choose your interface in **macOS System Settings → Sound → Input** instead — Hendrix shows the name of the input it's hearing next to the Start button.
+- **Picking your interface in Arc:** Arc hides the list of audio inputs from web pages, so the input dropdown only offers "System default". Choose your interface in **macOS System Settings → Sound → Input** instead — Hendrix shows the name of the input it's hearing in Settings.
 - **First load:** the voice model (~40 MB) ships in this repo, so recognition stays local. The page pulls its speech and visualizer libraries and its fonts from a CDN, so the first load needs an internet connection.
+- **Listening starts by itself:** note detection and the visualizer turn on when the page opens, unless you've switched them off. The browser asks for the microphone the first time, and may need one click on the page before audio flows.
 - **Audio from MIDI pads:** browsers won't start audio until you've clicked or typed on the page once. Do that first and the metronome will start from a pad every time.
 
 ## Under the hood

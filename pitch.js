@@ -1,14 +1,41 @@
 // Single-note pitch detection for the "Note detection" feature.
-// YIN (de Cheveigné & Kawahara) on roughly 85 ms of audio, reduced to ~24 kHz:
-// long enough for the lowest strings of an 8-string, cheap enough to run live.
+// YIN (de Cheveigné & Kawahara), in two passes:
+//  1. The latest ~85 ms at ~24 kHz. Quick to respond, and enough for most notes.
+//  2. Only if that finds nothing: ~170 ms with everything above ~800 Hz filtered
+//     out. Mics, amp sims and small speakers strip a low string's fundamental
+//     and leave noisy, slightly out-of-tune overtones, which the first pass
+//     rejects as "no clear pitch".
 (function(global){
   "use strict";
 
   var MIN_HZ = 25, MAX_HZ = 1500, THRESHOLD = 0.15;
 
+  var LOW_MAX_HZ = 500, LOW_THRESHOLD = 0.4;
+
   // How many samples detect() wants at a given sample rate (a power of two,
   // so it can be used directly as an AnalyserNode fftSize).
-  function windowSize(sampleRate){ return sampleRate > 50000 ? 8192 : 4096; }
+  function windowSize(sampleRate){ return sampleRate > 50000 ? 16384 : 8192; }
+  function recent(x){ return x.subarray(x.length >> 1); }
+
+  // The level of the most recent half, so it reacts as fast as the first pass.
+  function level(x){ return rms(recent(x)); }
+
+  // Cumulative-mean-normalised difference for lags 0..maxTau.
+  function cmnd(x, maxTau){
+    var half = x.length >> 1, d = new Float32Array(maxTau + 1), running = 0;
+    d[0] = 1;
+    for(var tau=1;tau<=maxTau;tau++){
+      var s = 0;
+      for(var i=0;i<half;i++){ var diff = x[i] - x[i+tau]; s += diff*diff; }
+      running += s;
+      d[tau] = running > 0 ? s * tau / running : 1;
+    }
+    return d;
+  }
+  function refine(d, tau){   // parabolic interpolation around a dip
+    var a = d[tau-1], b = d[tau], c = d[tau+1], den = a + c - 2*b;
+    return tau + (Math.abs(den) > 1e-9 ? 0.5*(a-c)/den : 0);
+  }
 
   function rms(x){
     var s = 0;
@@ -18,6 +45,32 @@
 
   // Returns the fundamental in Hz, or null when there's no clear single pitch.
   function detect(input, sampleRate){
+    return detectFast(recent(input), sampleRate) || detectLow(input, sampleRate);
+  }
+
+  function detectLow(input, sampleRate){
+    var step = Math.max(1, Math.round(sampleRate / 6000));
+    var sr = sampleRate / step, n = Math.floor(input.length / step);
+    var x = new Float32Array(n), k = 1 - Math.exp(-2 * Math.PI * 800 / sampleRate);
+    var a = 0, b = 0, c = 0;
+    for(var i=0;i<n*step;i++){          // three gentle low-passes in a row
+      a += k * (input[i] - a); b += k * (a - b); c += k * (b - c);
+      if(i % step === step - 1) x[(i / step) | 0] = c;
+    }
+    var maxTau = Math.min(Math.floor(sr / MIN_HZ), (n >> 1) - 2);
+    var d = cmnd(x, maxTau), minTau = Math.floor(sr / LOW_MAX_HZ), best = minTau, tau;
+    for(tau=minTau;tau<maxTau;tau++) if(d[tau] < d[best]) best = tau;
+    if(d[best] > LOW_THRESHOLD) return null;
+    // Twice the period matches about as well as the period itself, so take the
+    // shortest lag that's nearly as good as the best one.
+    for(tau=minTau;tau<best;tau++){
+      if(d[tau] < d[best] + 0.06 && d[tau] <= d[tau-1] && d[tau] <= d[tau+1]){ best = tau; break; }
+    }
+    if(best <= minTau || best >= maxTau - 1) return null;   // edge of the range, not a dip
+    return sr / refine(d, best);
+  }
+
+  function detectFast(input, sampleRate){
     var step = Math.max(1, Math.round(sampleRate / 24000));
     var sr = sampleRate / step, n = Math.floor(input.length / step);
     var x = new Float32Array(n), i, tau;
@@ -27,18 +80,9 @@
       x[i] = sum / step;
     }
 
-    var half = n >> 1;
     var minTau = Math.max(2, Math.floor(sr / MAX_HZ));
-    var maxTau = Math.min(Math.floor(sr / MIN_HZ), half - 1);
-    var d = new Float32Array(maxTau + 1);   // cumulative-mean-normalised difference
-    var running = 0;
-    d[0] = 1;
-    for(tau=1;tau<=maxTau;tau++){
-      var s = 0;
-      for(i=0;i<half;i++){ var diff = x[i] - x[i+tau]; s += diff*diff; }
-      running += s;
-      d[tau] = running > 0 ? s * tau / running : 1;
-    }
+    var maxTau = Math.min(Math.floor(sr / MIN_HZ), (n >> 1) - 1);
+    var d = cmnd(x, maxTau);
 
     function dipFrom(t){
       while(t + 1 < maxTau && d[t+1] < d[t]) t++;
@@ -56,8 +100,7 @@
         for(var t=best;t<=tau*2+3;t++) if(d[t] < d[best]) best = t;
         if(d[best] < d[tau] * 0.3) tau = best;
       }
-      var a = d[tau-1], b = d[tau], c = d[tau+1], den = a + c - 2*b;
-      return sr / (tau + (Math.abs(den) > 1e-9 ? 0.5*(a-c)/den : 0));
+      return sr / refine(d, tau);
     }
     return null;
   }
@@ -90,5 +133,5 @@
     return this.note;
   };
 
-  global.HendrixPitch = { detect:detect, rms:rms, windowSize:windowSize, Tracker:Tracker };
+  global.HendrixPitch = { detect:detect, level:level, windowSize:windowSize, Tracker:Tracker };
 })(typeof window !== "undefined" ? window : globalThis);

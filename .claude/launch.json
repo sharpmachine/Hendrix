@@ -2,7 +2,7 @@
   "version": "0.0.1",
   "configurations": [
     {
-      "name": "gtrscaler",
+      "name": "hendrix",
       "runtimeExecutable": "npx",
       "runtimeArgs": ["--yes", "live-server", "--port=8081", "--no-browser", "--entry-file=index.html"],
       "port": 8081
