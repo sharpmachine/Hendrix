@@ -436,5 +436,56 @@
     return rows.join("\n\n");
   }
 
-  global.HendrixTab = { transcribe:transcribe, findTempo:findTempo, finger:finger, options:options, layout:layout, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
+  // ---------- export ----------
+  // The whole bars an export covers, in seconds: the loop, with one bar before it so
+  // the first stroke isn't cut off. It can start before the recording does.
+  function span(tab, open, from, to){
+    var plan = layout(tab, open, tab.beats, from, to), bar = plan.perBar*plan.step;
+    if(!plan.bars.length) return null;
+    var start = plan.bars[0].t - bar;
+    return { from:start, to:start + Math.ceil((to - start)/bar - .02)*bar };
+  }
+  // How Solemn Tones' Odin III reads MIDI. It sounds an octave below the notes it is
+  // sent, its lowest is F#, and velocity picks the technique: 127 is a pinch harmonic,
+  // 35-126 normal picking, 25-34 a palm mute, 15-24 a tighter one, 14 and under a dead mute.
+  var ODIN = { up:12, low:42, soft:50, hard:120, dead:10, hammer:13, pull:14 };
+  // Notes below Odin's range would be silent, so the whole stroke goes up another octave.
+  function odinNotes(midis){
+    var up = ODIN.up, low = Math.min.apply(null, midis);
+    while(low + up < ODIN.low) up += 12;
+    return midis.map(function(m){ return m + up; });
+  }
+  function exported(tab, from, to){ return tab.notes.filter(function(n){ return !n.gone && n.t >= from - .03 && n.t < to; }); }
+  function tooLow(tab, from, to){ return exported(tab, from, to).filter(function(n){ return n.midis.some(function(m){ return m + ODIN.up < ODIN.low; }); }).length; }
+  // A standard MIDI file for Odin, with the notes at the times they were played.
+  function midi(tab, open, name, from, to, span){
+    var PPQ = 960, tick = function(t){ return Math.max(0, Math.round((t - span.from)*tab.tempo/60*PPQ)); }, events = [];
+    var notes = exported(tab, from, to);
+    notes.forEach(function(n, i){
+      var end = Math.min(n.t + Math.max(.05, n.d), notes[i+1] ? notes[i+1].t : span.to), on = tick(n.t), off = Math.max(on + 30, tick(end));
+      var hit = Math.round(ODIN.soft + (ODIN.hard - ODIN.soft)*Math.max(0, Math.min(1, n.w === undefined ? .6 : n.w)));
+      if(!n.midis.length) hit = ODIN.dead;       // a muted stroke: an x in the tab
+      var last = notes[i-1];
+      if(n.slur && last && last.midis.length && n.midis.length){     // held under the note, it makes Odin hammer on or pull off
+        var key = n.midis[0] > last.midis[0] ? ODIN.hammer : ODIN.pull;
+        events.push([Math.max(0, on - 10), 1, 0x90, key, 100], [off, 0, 0x80, key, 0]);
+      }
+      odinNotes(n.midis.length ? n.midis : [open[0]]).forEach(function(m){ events.push([on, 1, 0x90, m, hit], [off, 0, 0x80, m, 0]); });
+    });
+    events.sort(function(a, b){ return a[0] - b[0] || a[1] - b[1]; });       // ends before starts
+    var out = [], now = 0, label = Array.from(new TextEncoder().encode(name)).slice(0, 120), beat = Math.round(6e7/tab.tempo);
+    function wait(ticks){
+      var parts = [ticks & 127];
+      while(ticks >>= 7) parts.unshift(ticks & 127 | 128);
+      parts.forEach(function(b){ out.push(b); });
+    }
+    out.push(0, 0xFF, 3, label.length); label.forEach(function(b){ out.push(b); });
+    out.push(0, 0xFF, 0x58, 4, tab.beats, 2, 24, 8, 0, 0xFF, 0x51, 3, beat >> 16, beat >> 8 & 255, beat & 255);
+    events.forEach(function(e){ wait(e[0] - now); now = e[0]; out.push(e[2], e[3], e[4]); });
+    wait(Math.max(0, tick(span.to) - now)); out.push(0xFF, 0x2F, 0);
+    var n = out.length;
+    return new Uint8Array([77,84,104,100, 0,0,0,6, 0,0, 0,1, PPQ >> 8, PPQ & 255, 77,84,114,107, n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255].concat(out));
+  }
+
+  global.HendrixTab = { span:span, midi:midi, tooLow:tooLow, transcribe:transcribe, findTempo:findTempo, finger:finger, options:options, layout:layout, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
 })(typeof window !== "undefined" ? window : globalThis);

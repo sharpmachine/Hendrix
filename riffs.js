@@ -177,5 +177,21 @@
     return name + " " + i;
   }
 
-  global.HendrixRiffs = { title:title, playedSpan:playedSpan, lastPhrase:lastPhrase, RollingRecorder:RollingRecorder, SampleRing:SampleRing, wav:wav, lag:lag, PERIOD:PERIOD };
+  // Cuts [from, to] seconds out of a decoded recording as a 24-bit WAV, with silence
+  // where that's outside the recording.
+  function cut(channels, rate, from, to){
+    var n = Math.round((to - from)*rate), first = Math.round(from*rate), count = channels.length, size = n*count*3;
+    var bytes = new Uint8Array(44 + size), view = new DataView(bytes.buffer), at = 44;
+    function word(p, s){ for(var i=0;i<4;i++) bytes[p+i] = s.charCodeAt(i); }
+    word(0, "RIFF"); view.setUint32(4, 36 + size, true); word(8, "WAVE"); word(12, "fmt "); view.setUint32(16, 16, true);
+    view.setUint16(20, 1, true); view.setUint16(22, count, true); view.setUint32(24, rate, true); view.setUint32(28, rate*count*3, true);
+    view.setUint16(32, count*3, true); view.setUint16(34, 24, true); word(36, "data"); view.setUint32(40, size, true);
+    for(var i=0;i<n;i++) for(var c=0;c<count;c++){
+      var v = Math.round(Math.max(-1, Math.min(1, channels[c][first + i] || 0))*8388607);
+      bytes[at++] = v & 255; bytes[at++] = v >> 8 & 255; bytes[at++] = v >> 16 & 255;
+    }
+    return bytes;
+  }
+
+  global.HendrixRiffs = { cut:cut, title:title, playedSpan:playedSpan, lastPhrase:lastPhrase, RollingRecorder:RollingRecorder, SampleRing:SampleRing, wav:wav, lag:lag, PERIOD:PERIOD };
 })(typeof window !== "undefined" ? window : globalThis);

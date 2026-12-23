@@ -434,6 +434,55 @@ function serveMedia(req, res, id, name){
     res.on("close", () => stream.destroy());
   });
 }
+// Files for Logic or any other DAW, made by the page, in a folder beside the riff.
+const EXPORTS = { "di.wav":" DI.wav", "amp.wav":" Amp.wav", "riff.mid":" MIDI.mid" };
+const fileName = (riff) => riff.name.replace(/[\/:\\\0-\x1f]/g, "-").replace(/^\.+/, "").trim().slice(0, 80) || "Riff";
+async function exportFile(req, id, kind){
+  const riff = await readRiff(id), dir = path.join(riffDir(id), "For Logic"), name = fileName(riff);
+  await fsp.mkdir(dir, { recursive:true });
+  const temp = path.join(dir, ".part-" + kind);
+  try{
+    await pipeline(req, fs.createWriteStream(temp));
+    for(const old of await fsp.readdir(dir)) if(!old.startsWith(".") && old.endsWith(EXPORTS[kind])) await fsp.rm(path.join(dir, old));     // from before a rename
+    await fsp.rename(temp, path.join(dir, name + EXPORTS[kind]));
+  }catch(err){ await fsp.rm(temp, { force:true }); throw err; }
+  return { saved:name + EXPORTS[kind] };
+}
+// A new Logic project from a cleaned copy of the user's template, with the exported
+// files put on its tracks by the Hendrix Logic app (native/HendrixLogic.swift).
+const SUPPORT = path.join(os.homedir(), "Library/Application Support/Hendrix");
+const LOGIC_APP = path.join(SUPPORT, "Hendrix Logic.app"), TEMPLATE = path.join(SUPPORT, "Riff Template.logicx");
+const PROJECTS = process.env.HENDRIX_PROJECTS || path.join(os.homedir(), "Music/Logic");
+const TRACKS = [["riff.mid", "Odin Gtrs"], ["di.wav", "Gtr Tracking"], ["amp.wav", "Helix Amp"]];     // the MIDI sets the tempo, so it's first
+let logicBusy = false;
+async function logicProject(id){
+  if(!fs.existsSync(TEMPLATE)) throw Object.assign(new Error("There's no Riff Template.logicx in " + SUPPORT), { status:503 });
+  if(!fs.existsSync(LOGIC_APP)) throw Object.assign(new Error("The Hendrix Logic helper isn't installed. Run scripts/build-logic.sh"), { status:503 });
+  if(logicBusy) throw Object.assign(new Error("Hendrix is already setting up a project"), { status:409 });
+  logicBusy = true;
+  const temp = await fsp.mkdtemp(path.join(os.tmpdir(), "hendrix-logic-"));
+  try{
+    const name = fileName(await readRiff(id)), from = path.join(riffDir(id), "For Logic"), jobs = [];
+    for(const [kind, track] of TRACKS){
+      const file = path.join(from, name + EXPORTS[kind]);
+      if(fs.existsSync(file)) jobs.push(file, track);
+    }
+    if(!jobs.length) throw Object.assign(new Error("Export the riff first"), { status:409 });
+    let project = path.join(PROJECTS, name + ".logicx");
+    for(let n = 2; fs.existsSync(project); n++) project = path.join(PROJECTS, `${name} ${n}.logicx`);
+    await fsp.mkdir(PROJECTS, { recursive:true });
+    // cp -p keeps the hidden file extension, which Logic otherwise shows in the window's title.
+    await new Promise((resolve, reject) => execFile("/bin/cp", ["-Rp", TEMPLATE, project], (err) => err ? reject(new Error("Couldn't copy the template")) : resolve()));
+    const report = path.join(temp, "result.json");
+    await new Promise((resolve) => execFile("/usr/bin/open", ["-n", "-W", LOGIC_APP, "--args", report, project, ...jobs], { timeout:300000 }, resolve));
+    let result;
+    try{ result = JSON.parse(await fsp.readFile(report, "utf8")); }catch(err){ result = { error:"The Hendrix Logic helper stopped" }; }
+    if(result.seen){ console.error("Logic:", result.error + "\n" + result.seen.join("\n")); delete result.seen; }
+    if(result.error) execFile("/usr/bin/open", [from], () => {});                                     // the rest can be dragged in
+    if(result.code === "permission") execFile("/usr/bin/open", ["-a", "Logic Pro", project], () => {});
+    return { ...result, project };
+  }finally{ logicBusy = false; await fsp.rm(temp, { recursive:true, force:true }); }
+}
 async function handleRiffs(req, res, pathname){
   let parts;
   try{ parts = pathname.split("/").slice(2).map(decodeURIComponent); }catch(err){ return send(res, 400, "Bad address"); }
@@ -449,6 +498,14 @@ async function handleRiffs(req, res, pathname){
     return send(res, 200, { deleted:id });
   }
   if(parts.length === 2 && name === "trim" && req.method === "POST") return send(res, 200, await trimRiff(id, await readJson(req)));
+  if(parts.length === 3 && name === "export" && Object.hasOwn(EXPORTS, parts[2]) && req.method === "PUT") return send(res, 200, await exportFile(req, id, parts[2]));
+  if(parts.length === 2 && name === "logic" && req.method === "POST") return send(res, 200, await logicProject(id));
+  if(parts.length === 2 && name === "export" && req.method === "POST"){
+    const dir = path.join(riffDir(id), "For Logic");
+    await fsp.access(dir);
+    if(!process.env.HENDRIX_RIFFS) execFile("/usr/bin/open", [dir], () => {});      // not while testing
+    return send(res, 200, { folder:dir });
+  }
   if(parts.length === 2 && Object.hasOwn(MEDIA, name)){
     if(read) return serveMedia(req, res, id, name);
     if(req.method === "PUT"){ await receiveMedia(req, id, name); return send(res, 200, { saved:name }); }

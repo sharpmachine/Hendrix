@@ -552,6 +552,8 @@
             <div class="field"><label for="riffFeel">Feel</label><select id="riffFeel" autocomplete="off"><option value="4">Straight</option><option value="3">Triplet</option></select></div>
             <button id="riffOne" type="button" title="Start a bar at the selected note, or where the video is now">Bar starts here</button>
             <button id="riffCopy" type="button">Copy tab</button>
+            <button id="riffExport" type="button" title="Audio and MIDI of the looped part, ready to drag into Logic">Export audio + MIDI</button>
+            <button id="riffLogic" type="button" title="Starts a Logic project from your template, named after the riff and at its tempo, with the MIDI, DI and amp sound on their tracks">New Logic project</button>
             <span class="riff-info" id="riffTabInfo" role="status"></span>
           </div>
           <div class="riff-tools" id="riffKey" title="Worked out from the notes in the loop. Click one to see it on the neck."></div>
@@ -2440,7 +2442,7 @@
   // two, so a riff can be saved after playing it. server.js stores saved riffs as
   // ordinary files. The recorder itself is in riffs.js.
   var riffEl = {};
-  ["Capture","Save","Show","Status","Retry","Main","Live","LiveVideo","Trim","Tempo","Key","Half","Double","Beats","Feel","One","Copy","TabInfo","Fix","Picked","Move","Down","Up","Auto","Gone","Tab","Player","Name","Video","Timeline","Play","Loop","All","Speeds",
+  ["Capture","Save","Show","Status","Retry","Main","Live","LiveVideo","Trim","Tempo","Key","Half","Double","Beats","Feel","One","Copy","Export","Logic","TabInfo","Fix","Picked","Move","Down","Up","Auto","Gone","Tab","Player","Name","Video","Timeline","Play","Loop","All","Speeds",
    "Time","Notes","Info","Delete","Close","List","Camera"].forEach(function(k){ riffEl[k] = document.getElementById("riff" + k); });
   var RIFF_KEY = "hendrix_riffs", SPEEDS = [.25, .5, .75, 1];
   var riffPrefs = { on:false, camera:"default" };     // camera: "default", "none" or a device id
@@ -3014,6 +3016,48 @@
       HendrixTab.text(r.tab, r.open_midi, r.tuning_notes, r.tab.beats, r.loop[0], r.loop[1]) + "\n";
     try{ await navigator.clipboard.writeText(body); riffEl.Copy.textContent = "Copied"; }catch(e){ riffEl.Copy.textContent = "Couldn't copy"; }
     setTimeout(function(){ riffEl.Copy.textContent = "Copy tab"; }, 1500);
+  });
+  // Makes the files. Each starts on the same bar line, so they line up wherever they're dropped.
+  async function exportRiff(r){
+    var span = HendrixTab.span(r.tab, r.open_midi, r.loop[0], r.loop[1]);
+    if(!span) throw new Error("there are no notes in this part");
+    var send = async function(file, kind){
+      var got = await fetch("/riffs" + riffPath(r.id, file));
+      if(!got.ok) throw new Error("the recording is missing");
+      var sound = await new OfflineAudioContext(1, 48000, 48000).decodeAudioData(await got.arrayBuffer()), channels = [];
+      for(var c=0;c<sound.numberOfChannels;c++) channels.push(sound.getChannelData(c));
+      await riffCall("PUT", riffPath(r.id, "export/" + kind), HendrixRiffs.cut(channels, sound.sampleRate, span.from, span.to), "audio/wav");
+    };
+    await send(r.media, "amp.wav");
+    if(r.di) await send(r.di, "di.wav");
+    await riffCall("PUT", riffPath(r.id, "export/riff.mid"), HendrixTab.midi(r.tab, r.open_midi, r.name, r.loop[0], r.loop[1], span), "audio/midi");
+  }
+  // Odin has no notes under F#, so say when some were moved.
+  function movedUp(r){
+    var n = HendrixTab.tooLow(r.tab, r.loop[0], r.loop[1]);
+    return n ? " " + (n === 1 ? "One stroke is" : n + " strokes are") + " below Odin's lowest note, so the MIDI has " + (n === 1 ? "it" : "them") + " an octave up." : "";
+  }
+  function exportButton(button, doing, work){
+    var name = button.textContent;
+    button.addEventListener("click", async function(){
+      var r = riff.open, say = function(text){ if(riff.open === r) riffEl.TabInfo.textContent = text; };
+      if(!r.tab) return;
+      riffEl.Export.disabled = riffEl.Logic.disabled = true; button.textContent = doing;
+      try{ await exportRiff(r); say(await work(r, say)); }
+      catch(err){ say("Couldn't export: " + err.message); }
+      riffEl.Export.disabled = riffEl.Logic.disabled = false; button.textContent = name;
+    });
+  }
+  exportButton(riffEl.Export, "Exporting…", async function(r){
+    await riffCall("POST", riffPath(r.id, "export"));
+    return "Exported. Drag all the files to bar 1 of a project at " + r.tab.tempo + " BPM." + movedUp(r);
+  });
+  exportButton(riffEl.Logic, "Setting up Logic…", async function(r, say){
+    say("Setting up Logic. Leave the mouse and keyboard alone until it's done, unless Logic asks about a project you already have open.");
+    var got = await riffCall("POST", riffPath(r.id, "logic"));
+    if(got.code === "permission") return "To let Hendrix place the files, turn on Hendrix Logic in System Settings > Privacy & Security > Accessibility. For now, drag them into the project yourself, at bar 1 and " + r.tab.tempo + " BPM.";
+    if(got.error) return got.error + ". The files are open in Finder to drag in, at bar 1 and " + r.tab.tempo + " BPM.";
+    return "The Logic project is ready." + movedUp(r);
   });
   riffEl.Tab.addEventListener("click", function(e){
     var hit = e.target.closest(".hit"), index = hit ? +hit.dataset.note : null;
