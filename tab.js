@@ -236,6 +236,77 @@
     return { tempo:Math.round(best.bpm*10)/10, start:Math.round(top.at*1000)/1000, feel:best.feel, sure:!!known || (best.fit > .75 && notes.length >= 8) };
   }
 
+  // ---------- key ----------
+  // `lean` favours the more common scales when the notes fit several equally well.
+  var KEYS = [
+    { name:"Natural Minor",     iv:[0,2,3,5,7,8,10], lean:.06 },
+    { name:"Major",             iv:[0,2,4,5,7,9,11], lean:.05 },
+    { name:"Phrygian",          iv:[0,1,3,5,7,8,10], lean:.03 },
+    { name:"Dorian",            iv:[0,2,3,5,7,9,10], lean:.02 },
+    { name:"Mixolydian",        iv:[0,2,4,5,7,9,10], lean:.02 },
+    { name:"Harmonic Minor",    iv:[0,2,3,5,7,8,11], lean:.01 },
+    { name:"Phrygian Dominant", iv:[0,1,4,5,7,8,10], lean:0 },
+    { name:"Lydian",            iv:[0,2,4,6,7,9,11], lean:-.01 },
+    { name:"Locrian",           iv:[0,1,3,5,6,8,10], lean:-.05 }
+  ];
+  var MINOR_NAMES = ["C","C♯","D","E♭","E","F","F♯","G","G♯","A","B♭","B"], MAJOR_NAMES = ["C","D♭","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
+
+  // Suggests what key a riff is in, or as much as can honestly be said:
+  //   { home, options:[{ root, scale }, …], clear }
+  // home is the note it centers on (null if there isn't one). options are the keys
+  // that fit, best first; none if the notes don't settle into a scale. clear means
+  // the first is well ahead of the rest.
+  function findKey(tab, from, to){
+    var all = new Array(12).fill(0), roots = new Array(12).fill(0), sum = 0, count = 0, first = null, last = null, low = 999;
+    tab.notes.forEach(function(n){
+      if(n.gone || !n.midis.length || n.t < from - .03 || n.t >= to) return;
+      var w = Math.sqrt(Math.min(n.d, 1.5)) * (.6 + Math.min(1, n.w || .5)), power = n.midis.length > 1 && n.midis[1] - n.midis[0] === 7;
+      var seen = {};
+      n.midis.forEach(function(m, i){
+        var pc = m % 12;
+        if(seen[pc]) return;
+        seen[pc] = true;
+        // The fifth of a power chord follows its root around, in key or not.
+        var share = i === 0 ? w : w * (power && i === 1 ? .2 : .6);
+        all[pc] += share; sum += share;
+      });
+      roots[n.midis[0] % 12] += w;
+      if(first === null) first = n.midis[0] % 12;
+      last = n.midis[0] % 12;
+      count++;
+      low = Math.min(low, n.midis[0]);
+    });
+    if(!sum) return { home:null, options:[], clear:false };
+    var most = Math.max.apply(null, roots), found = [], center = [];
+    for(var pc=0;pc<12;pc++){
+      var pull = .5 * roots[pc]/most + (pc === first ? .14 : 0) + (pc === last ? .1 : 0) + (pc === low % 12 ? .12 : 0);
+      center.push({ pc:pc, pull:pull });
+      if(roots[pc] < most * .2) continue;
+      KEYS.forEach(function(k){
+        var inside = 0, colour = 0;
+        k.iv.forEach(function(iv){ inside += all[(pc + iv) % 12]; });
+        inside /= sum;
+        // Hearing the third, and the second or sixth, is what tells these scales apart.
+        [k.iv[2], k.iv[1], k.iv[5]].forEach(function(iv, i){ if(all[(pc + iv) % 12] > sum * .03) colour += i ? .02 : .06; });
+        if(inside >= .84) found.push({ pc:pc, inside:inside,        // a few stray notes are allowed
+          root:(k.iv[2] === 3 ? MINOR_NAMES : MAJOR_NAMES)[pc], scale:k.name, score:pull + inside*1.6 + colour + k.lean });
+      });
+    }
+    center.sort(function(a, b){ return b.pull - a.pull; });
+    found.sort(function(a, b){ return b.score - a.score; });
+    var kinds = all.filter(function(v){ return v > sum * .03; }).length;
+    var home = center[0].pull - center[1].pull > .08 ? MINOR_NAMES[center[0].pc] : null;
+    if(kinds < 4 || count < 6) found = [];          // a few notes fit dozens of keys
+    var options = found.filter(function(f){ return f.score > found[0].score - .13; }).slice(0, 3);
+    return { home:options.length ? options[0].root : home, options:options.map(function(f){ return { root:f.root, scale:f.scale }; }),
+      clear:options.length > 0 && kinds >= 6 && found[0].inside >= .95 && (found.length === 1 || found[0].score - found[1].score > .1) };
+  }
+  function keyText(key){
+    var said = key.options.map(function(o){ return o.root + " " + o.scale; });
+    if(said.length) return (key.clear ? "Key: " : said.length > 1 ? "Key could be " : "Key: probably ") + (key.clear ? said[0] : said.join(" or "));
+    return key.home ? "Centers on " + key.home + ", no clear key" : "No clear key";
+  }
+
   // ---------- fingering ----------
   // `open` is each string's open note, lowest string first, as are string indexes.
   function places(midi, open){
@@ -365,5 +436,5 @@
     return rows.join("\n\n");
   }
 
-  global.HendrixTab = { transcribe:transcribe, findTempo:findTempo, finger:finger, options:options, layout:layout, text:text, onsets:onsets, PICK:PICK };
+  global.HendrixTab = { transcribe:transcribe, findTempo:findTempo, finger:finger, options:options, layout:layout, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
 })(typeof window !== "undefined" ? window : globalThis);

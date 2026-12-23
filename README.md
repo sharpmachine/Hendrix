@@ -54,6 +54,8 @@ For when you play something good and weren't recording. Turn **Capture** on and 
 - **See how you played it:** each riff has video of your hands if you pick a camera in Settings, your processed sound, the Helix DI if you use it, and the tuning, key, tempo, notes and chords.
 - **Relearn it:** drag across the notes to loop a part, slow it to 75, 50 or 25% without changing the pitch, and watch the notes light up on the neck. Hendrix starts with the last thing you played already looped, and switches to the riff's tuning while it's open.
 - **Tempo and tab:** Hendrix works out the tempo and drafts a tab of the looped part. Pitches come from the recording; the fingering is a best guess, since sound alone can't say which string you used. Click a note to move it to another position, change its fret or remove it, and the notes around it are re-fingered to suit. Halve or double the tempo and set where the bar starts if the rhythm looks off, then copy the tab as text.
+- **Key:** Hendrix suggests the keys that fit the looped part, up to three, and says so when there's no clear one (power chords often leave it open). Click one to see it on the neck.
+- **Working titles:** new riffs get a random name like *Copper Lantern*, so they're easy to tell apart and to ask Claude for. Rename them whenever you like.
 - **Stay in frame:** while capture is on, a camera preview stays in the corner. Click it to enlarge it.
 - **No dead air:** silence at both ends is trimmed when a riff is saved (on a Mac).
 - **Write it down:** add notes on position and fingering. They save as you type.

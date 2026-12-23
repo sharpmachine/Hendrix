@@ -157,5 +157,25 @@
     return last ? [Math.max(0, last[0] - .15), Math.min(x.length / rate, last[1] + .1)] : null;
   }
 
-  global.HendrixRiffs = { playedSpan:playedSpan, lastPhrase:lastPhrase, RollingRecorder:RollingRecorder, SampleRing:SampleRing, wav:wav, lag:lag, PERIOD:PERIOD };
+  // Working titles, so riffs can be told apart until they earn a real name.
+  var FIRST = ("Amber Ashen Black Blind Blood Borrowed Brass Broken Burning Carbon Cinder Cold Copper Crimson Crooked Dead Distant Drifting Drowned Dust " +
+    "Electric Empty Endless Fading Feral Fever Frozen Ghost Gilded Glass Golden Gravel Half Heavy Hollow Howling Idle Indigo Iron Ivory " +
+    "Last Leaden Lost Lunar Marble Midnight Molten Neon Night Northern Obsidian Pale Paper Phantom Quiet Rabid Raven Red Restless Rusted " +
+    "Salt Scarlet Second Silent Silver Sleeping Slow Smoke Solar Static Steel Stolen Sunken Thunder Tin Velvet Violet Wild Winter Wooden").split(" ");
+  var SECOND = ("Alibi Anchor Animal Anthem Arrow Avenue Bell Bloom Bridge Cathedral Chapel Circuit City Cobra Colossus Compass Coyote Crown Desert Dragon " +
+    "Echo Empire Engine Exit Falcon Fire Forest Furnace Garden Gospel Harbor Highway Hornet Horizon Hour Island Jackal King Kingdom Ladder " +
+    "Lantern Letter Lightning Machine Mantis Meridian Mile Mirror Monument Moon Motel Mountain Oracle Orchard Parade Pilot Prophet Radio Rain River " +
+    "Rocket Saint Satellite Serpent Shadow Signal Siren Station Storm Summer Temple Throne Tide Tiger Tower Train Valley Vulture Wolf Wreck").split(" ");
+  function title(taken){
+    var used = {}, name;
+    (taken || []).forEach(function(n){ used[String(n).toLowerCase()] = true; });
+    for(var i=0;i<200;i++){
+      name = FIRST[Math.floor(Math.random()*FIRST.length)] + " " + SECOND[Math.floor(Math.random()*SECOND.length)];
+      if(!used[name.toLowerCase()]) return name;
+    }
+    for(i=2;used[(name + " " + i).toLowerCase()];i++);
+    return name + " " + i;
+  }
+
+  global.HendrixRiffs = { title:title, playedSpan:playedSpan, lastPhrase:lastPhrase, RollingRecorder:RollingRecorder, SampleRing:SampleRing, wav:wav, lag:lag, PERIOD:PERIOD };
 })(typeof window !== "undefined" ? window : globalThis);

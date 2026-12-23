@@ -96,10 +96,11 @@ const TOOLS = [
   tool("save_riff",
     "Save what the user just played (the last minute or two, with video if a camera is on). Use it as soon as they say something " +
     "like \"save that\". Riff capture has to be on; the update tool can switch it on, but that only records from then on.", {
-      name:{ type:"string", maxLength:100 },
+      name:{ type:"string", maxLength:100, description:"Leave out unless the user gives one: it gets a random working title, which is in the reply" },
       notes:{ type:"string", maxLength:4000, description:"Anything worth remembering, e.g. how it's played" }
     }),
-  tool("list_riffs", "The user's saved riffs, newest first, with name, notes, date, tuning, key and tempo.", {
+  tool("list_riffs", "The user's saved riffs, newest first, with name, notes, date, tuning and tempo. " +
+    "`likely_key` is worked out from the notes (missing until a riff has been opened once); `set_to` is only what Hendrix was showing at the time.", {
       search:{ type:"string", description:"Only riffs with this in the name, notes, tuning or key" }
     }, [], true),
   tool("get_riff", "One saved riff in full, with the notes and chords Hendrix heard and when (seconds from the start). " +
@@ -167,13 +168,14 @@ function callPage(name, args, wait = 8000){
 async function callTool(name, args){
   if(name === "list_riffs"){
     const want = String(args.search || "").toLowerCase();
-    const riffs = (await listRiffs()).map(({ events, chords, loop, tab, open_midi, tuning_notes, ...rest }) => rest)
-      .filter((r) => !want || JSON.stringify([r.name, r.notes, r.tuning, r.root, r.scale]).toLowerCase().includes(want));
+    const riffs = (await listRiffs()).map(({ events, chords, loop, tab, open_midi, tuning_notes, root, scale, ...rest }) => ({ ...rest, set_to:`${root} ${scale}`, ...(tab ? { likely_key:Tab.keyText(Tab.findKey(tab, loop[0], loop[1])) } : {}) }))
+      .filter((r) => !want || JSON.stringify([r.name, r.notes, r.tuning, r.set_to, r.likely_key]).toLowerCase().includes(want));
     return { count:riffs.length, riffs:riffs.slice(0, 100) };
   }
   if(name === "get_riff"){
     const { tab, open_midi, ...riff } = await readRiff(args.id);
-    return { ...riff, ...describeTab({ ...riff, tab, open_midi }) };
+    const { root, scale, ...rest } = riff;
+    return { ...rest, set_to:`${root} ${scale}`, ...describeTab({ ...riff, tab, open_midi }) };
   }
   if(name === "update_riff"){
     const { events, chords, tab, ...riff } = await updateRiff(args.id, { name:args.name, notes:args.notes });
@@ -343,6 +345,7 @@ function describeTab(riff){
   const plan = Tab.layout(tab, open, tab.beats, riff.loop[0], riff.loop[1]);
   return {
     tab:Tab.text(tab, open, riff.tuning_notes, tab.beats, riff.loop[0], riff.loop[1]),
+    likely_key:Tab.keyText(Tab.findKey(tab, riff.loop[0], riff.loop[1])),
     tab_tempo:tab.tempo, tab_tempo_certain:!!(tab.sure || tab.fixed), beats_per_bar:tab.beats, feel:tab.feel === 3 ? "triplet" : "straight",
     tab_notes:plan.bars.flatMap((bar) => bar.items.map((n) => ({
       note:n.index, bar:bar.number, beat:Math.round((1 + n.slot / tab.feel) * 100) / 100, time:Math.round(n.t * 100) / 100,

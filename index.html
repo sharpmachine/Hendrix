@@ -554,6 +554,7 @@
             <button id="riffCopy" type="button">Copy tab</button>
             <span class="riff-info" id="riffTabInfo" role="status"></span>
           </div>
+          <div class="riff-tools" id="riffKey" title="Worked out from the notes in the loop. Click one to see it on the neck."></div>
           <div class="riff-tools" id="riffFix" hidden>
             <span class="riff-info" id="riffPicked"></span>
             <div class="btns">
@@ -2439,7 +2440,7 @@
   // two, so a riff can be saved after playing it. server.js stores saved riffs as
   // ordinary files. The recorder itself is in riffs.js.
   var riffEl = {};
-  ["Capture","Save","Show","Status","Retry","Main","Live","LiveVideo","Trim","Tempo","Half","Double","Beats","Feel","One","Copy","TabInfo","Fix","Picked","Move","Down","Up","Auto","Gone","Tab","Player","Name","Video","Timeline","Play","Loop","All","Speeds",
+  ["Capture","Save","Show","Status","Retry","Main","Live","LiveVideo","Trim","Tempo","Key","Half","Double","Beats","Feel","One","Copy","TabInfo","Fix","Picked","Move","Down","Up","Auto","Gone","Tab","Player","Name","Video","Timeline","Play","Loop","All","Speeds",
    "Time","Notes","Info","Delete","Close","List","Camera"].forEach(function(k){ riffEl[k] = document.getElementById("riff" + k); });
   var RIFF_KEY = "hendrix_riffs", SPEEDS = [.25, .5, .75, 1];
   var riffPrefs = { on:false, camera:"default" };     // camera: "default", "none" or a device id
@@ -2579,7 +2580,7 @@
       var at = function(wall, delay){ return Math.round((wall - delay - wallNow + perfNow - began)) / 1000; };
       var inside = function(e){ return e.t + e.d > 0 && e.t < duration; };
       var info = Object.assign(setup, {
-        name:(given.name || "").trim().slice(0, 100) || "Riff in " + setup.root + " " + setup.scale,
+        name:(given.name || "").trim().slice(0, 100) || HendrixRiffs.title(await riffNames()),
         notes:(given.notes || "").slice(0, 4000),
         duration:Math.round(duration * 100) / 100,
         events:notes.map(function(p){ return { t:at(p.at, 80), d:p.ms/1000, midi:p.midi }; }).filter(inside),
@@ -2631,6 +2632,10 @@
     }
     if(!riffEl.List.hidden) await listRiffs();
   }
+  async function riffNames(){
+    try{ return (await riffCall("GET", "")).map(function(r){ return r.name; }).concat(cap.unsent.map(function(j){ return j.info.name; })); }
+    catch(e){ return []; }
+  }
   function trimSaved(id, span){ return riffCall("POST", riffPath(id, "trim"), JSON.stringify({ from:span[0], to:span[1] })); }
   // The sound of a saved riff: the DI if there is one.
   async function riffSound(r){
@@ -2656,7 +2661,7 @@
       var b = document.createElement("button"), small = document.createElement("small");
       b.type = "button";
       b.textContent = r.name;
-      small.textContent = new Date(r.created).toLocaleDateString(undefined, { month:"short", day:"numeric", year:"numeric" }) +
+      small.textContent = new Date(r.created).toLocaleString(undefined, { month:"short", day:"numeric", hour:"numeric", minute:"2-digit" }) +
         " · " + r.tuning + " · " + clock(r.loop ? r.loop[1] - r.loop[0] : r.duration);
       b.appendChild(small);
       b.setAttribute("aria-pressed", String(!!riff.open && riff.open.id === r.id));
@@ -2679,7 +2684,7 @@
     riffEl.Name.value = r.name;
     riffEl.Notes.value = r.notes || "";
     riffEl.Info.textContent = [new Date(r.created).toLocaleString(undefined, { dateStyle:"medium", timeStyle:"short" }),
-      r.strings + "-string " + r.tuning, r.root + " " + r.scale, r.tempo ? r.tempo + " BPM" : ""].filter(Boolean).join(" · ");
+      r.strings + "-string " + r.tuning, "Hendrix was set to " + r.root + " " + r.scale, r.tempo ? r.tempo + " BPM" : ""].filter(Boolean).join(" · ");
     riffEl.Video.src = "/riffs" + riffPath(r.id, r.media) + "?length=" + r.duration;    // a new address once trimmed
     riffEl.Video.classList.toggle("sound", !/^video/.test(r.media));
     riffEl.Video.style.height = /^video/.test(r.media) ? "" : "0";
@@ -2701,7 +2706,7 @@
     riffEl.Video.pause();
     riffEl.Video.removeAttribute("src"); riffEl.Video.load();
     riff.open = riff.plan = riff.tabJob = null;
-    riffEl.Tab.innerHTML = ""; riffEl.Fix.hidden = true;
+    riffEl.Tab.innerHTML = riffEl.Key.innerHTML = ""; riffEl.Fix.hidden = true;
     setReplaying([]);
     if(!switching){
       // Unless it's been changed by hand since.
@@ -2836,6 +2841,28 @@
     }
     riffEl.Tab.innerHTML = plan.bars.length ? '<svg width="'+(left + Math.min(perRow, plan.bars.length)*bar + 2)+'" height="'+(rows*rowH)+'"><rect id="riffHead" width="'+slot+'" height="0" rx="2" fill="rgba(183,156,255,.32)"/>'+out.join("")+"</svg>" : "";
     showPicked();
+    showKey();
+  }
+  // Likely keys for the looped part, each a button that puts it on the neck.
+  function showKey(){
+    var r = riff.open, key = HendrixTab.findKey(r.tab, r.loop[0], r.loop[1]), said = document.createElement("span");
+    riffEl.Key.innerHTML = "";
+    said.className = "riff-info";
+    said.textContent = !key.options.length ? HendrixTab.keyText(key) : key.clear ? "Key" : "Key could be";
+    riffEl.Key.appendChild(said);
+    (key.clear ? key.options.slice(0, 1) : key.options).forEach(function(k){
+      var b = document.createElement("button");
+      b.type = "button";
+      b.textContent = k.root + " " + k.scale;
+      b.setAttribute("aria-pressed", String(root().pc === parseNote(k.root).pc && plainScale() === k.scale));
+      b.addEventListener("click", function(){
+        var untouched = JSON.stringify(currentSetup()) === riff.after;
+        agentUpdate({ root:k.root, scale:k.scale });
+        if(untouched) riff.after = JSON.stringify(currentSetup());      // so closing the riff still puts yours back
+        showKey();
+      });
+      riffEl.Key.appendChild(b);
+    });
   }
   function markTab(t, at){
     var head = document.getElementById("riffHead");
