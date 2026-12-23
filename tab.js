@@ -188,6 +188,55 @@
     });
   }
 
+  // ---------- palm mutes ----------
+  // The palm kills a string's upper overtones first. So a moment after the stroke a
+  // muted note has only its low end left, while an open one is still bright. Needs
+  // the dry signal: distortion puts the overtones back. Notes higher than `high`
+  // are left alone, as they lose their overtones quickly anyway.
+  var MUTE = { low:400, from:700, to:4000, at:[.12, .16], high:52, level:-23, fade:5 };
+  function filter(x, kind, hz, rate){
+    var w = 2*Math.PI*hz/rate, c = Math.cos(w), al = Math.sin(w)/Math.SQRT2, a0 = 1 + al, y = new Float32Array(x.length);
+    var b1 = (kind === "low" ? 1 - c : -1 - c)/a0, b0 = Math.abs(b1)/2, a1 = -2*c/a0, a2 = (1 - al)/a0, x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+    for(var i=0;i<x.length;i++){
+      var v = b0*x[i] + b1*x1 + b0*x2 - a1*y1 - a2*y2;
+      x2 = x1; x1 = x[i]; y2 = y1; y1 = v; y[i] = v;
+    }
+    return y;
+  }
+  // How bright each stroke in x is a moment after it's picked, in dB, and how much
+  // brighter it began. null when it's too short to tell. Times are from the start of x.
+  function brightness(x, rate, notes){
+    return notes.map(function(n){
+      var start = Math.round((n.t - .02)*rate), part = x.subarray(Math.max(0, start), Math.round((n.t + .2)*rate)), lead = n.t - Math.max(0, start)/rate;
+      var late = n.d >= MUTE.at[1] + .01 ? MUTE.at : [Math.max(.03, n.d - .05), n.d - .01];
+      if(late[1] - late[0] < .015 || part.length < (lead + late[1])*rate) return null;
+      var low = filter(part, "low", MUTE.low, rate), top = filter(filter(part, "high", MUTE.from, rate), "low", MUTE.to, rate);
+      function ratio(a, b){
+        var l = 1e-12, h = 1e-12;
+        for(var i=Math.round((lead + a)*rate);i<Math.round((lead + b)*rate);i++){ l += low[i]*low[i]; h += top[i]*top[i]; }
+        return 10*Math.log10(h/l);
+      }
+      var now = ratio(late[0], late[1]);
+      return { late:now, faded:ratio(.01, .05) - now };
+    });
+  }
+  // Marks the palm muted notes with pm:true. Marks made by hand (pmFixed) are kept.
+  function palmMutes(x, rate, notes, offset){
+    var shown = brightness(x, rate, notes.map(function(n){ return { t:n.t - (offset || 0), d:n.d }; }));
+    var can = notes.map(function(n, i){ return !!shown[i] && !n.gone && !n.slur && n.midis.length > 0 && n.midis[0] <= MUTE.high; });
+    // Guitars and pickups differ, so if the strokes fall into two groups near the
+    // usual level, split them in the gap.
+    var level = MUTE.level, widest = 4, seen = shown.filter(function(s, i){ return can[i]; }).map(function(s){ return s.late; }).sort(function(a, b){ return a - b; });
+    for(var i=1;i<seen.length;i++){
+      var mid = (seen[i] + seen[i-1])/2;
+      if(seen[i] - seen[i-1] > widest && Math.abs(mid - MUTE.level) < 4){ widest = seen[i] - seen[i-1]; level = mid; }
+    }
+    notes.forEach(function(n, i){
+      if(n.pmFixed) return;
+      if(can[i] && shown[i].late < level && shown[i].faded > MUTE.fade) n.pm = true; else delete n.pm;
+    });
+  }
+
   // ---------- tempo ----------
   // How well the strokes fall on a grid of `step` seconds, 0 to 1, and its phase.
   function grid(notes, step){
@@ -409,19 +458,47 @@
       var bar = Math.floor(slot/perBar);
       if(first === null) first = bar;
       while(bars.length <= bar - first) bars.push({ number:bars.length + 1, t:tab.start + (first + bars.length)*perBar*step, items:[] });
-      bars[bar - first].items.push({ index:n.index, slot:slot - bar*perBar, t:n.t, d:n.d, slur:!!n.slur, fixed:!!n.at, shape:shapes[i], midis:n.midis });
+      bars[bar - first].items.push({ index:n.index, slot:slot - bar*perBar, t:n.t, d:n.d, slur:!!n.slur, pm:!!n.pm, fixed:!!n.at, shape:shapes[i], midis:n.midis, chord:n.midis.length > 1 ? Chords.name(n.midis) : null });
     });
     return { bars:bars, perBar:perBar, step:step };
   }
 
-  function text(tab, open, names, beats, from, to){
+  // The chord names to write above one row of bars: [{ item, bar, label, line }].
+  // A name isn't repeated until something outside that chord is played. Names that
+  // would run into each other go on a higher line. `place` gives an item's position
+  // and `width` a label's, in the same units.
+  function chordNames(bars, label, place, width){
+    var out = [], ends = [], last = null;
+    bars.forEach(function(bar, b){
+      bar.items.forEach(function(n){
+        if(!n.midis.length) return;
+        if(!n.chord){
+          if(last && !n.midis.every(function(m){ return last.pcs.indexOf(m % 12) >= 0; })) last = null;
+          return;
+        }
+        var said = label(n.chord);
+        if(last && last.said === said) return;
+        last = { said:said, pcs:n.midis.map(function(m){ return m % 12; }) };
+        var at = place(n, b), line = 0;
+        while(ends[line] > at) line++;
+        ends[line] = at + width(said);
+        out.push({ item:n, bar:b, label:said, line:line });
+      });
+    });
+    return out;
+  }
+  var SHARPS = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+  function plainChord(c){ return SHARPS[c.root] + c.suffix + (c.bass === c.root ? "" : "/" + SHARPS[c.bass]); }
+
+  function text(tab, open, names, beats, from, to, label){
     var plan = layout(tab, open, beats, from, to), rows = [], perRow = plan.perBar > 16 ? 1 : 2;
     for(var r=0;r<plan.bars.length;r+=perRow){
-      var lines = open.map(function(_, s){ return (names[s] + "  ").slice(0, 2) + "|"; }), head = "   ";
+      var lines = open.map(function(_, s){ return (names[s] + "  ").slice(0, 2) + "|"; }), head = "   ", mutes = "PM ";
       plan.bars.slice(r, r + perRow).forEach(function(bar){
         head += (bar.number + " ".repeat(80)).slice(0, plan.perBar*3 + 1);
         for(var slot=0;slot<plan.perBar;slot++){
           var item = bar.items.filter(function(x){ return x.slot === slot; })[0];
+          mutes += item && item.pm ? "m  " : "   ";
           open.forEach(function(_, s){
             var cell = "";
             if(item && !item.midis.length) cell = s === 0 ? "x" : "";
@@ -430,8 +507,13 @@
           });
         }
         lines = lines.map(function(l){ return l + "|"; });
+        mutes += " ";
       });
-      rows.push(head.replace(/\s+$/, "") + "\n" + lines.reverse().join("\n"));
+      var col = function(n, b){ return 3 + b*(plan.perBar*3 + 1) + n.slot*3; }, above = [];
+      chordNames(plan.bars.slice(r, r + perRow), label || plainChord, col, function(s){ return s.length + 1; }).forEach(function(c){
+        above[c.line] = (above[c.line] || "").padEnd(col(c.item, c.bar)) + c.label;
+      });
+      rows.push(above.reverse().map(function(l){ return l + "\n"; }).join("") + head.replace(/\s+$/, "") + "\n" + lines.reverse().join("\n") + (mutes.indexOf("m") > 0 ? "\n" + mutes.replace(/\s+$/, "") : ""));
     }
     return rows.join("\n\n");
   }
@@ -448,7 +530,7 @@
   // How Solemn Tones' Odin III reads MIDI. It sounds an octave below the notes it is
   // sent, its lowest is F#, and velocity picks the technique: 127 is a pinch harmonic,
   // 35-126 normal picking, 25-34 a palm mute, 15-24 a tighter one, 14 and under a dead mute.
-  var ODIN = { up:12, low:42, soft:50, hard:120, dead:10, hammer:13, pull:14 };
+  var ODIN = { up:12, low:42, soft:50, hard:120, muted:[26, 34], dead:10, hammer:13, pull:14 };
   // Notes below Odin's range would be silent, so the whole stroke goes up another octave.
   function odinNotes(midis){
     var up = ODIN.up, low = Math.min.apply(null, midis);
@@ -463,7 +545,8 @@
     var notes = exported(tab, from, to);
     notes.forEach(function(n, i){
       var end = Math.min(n.t + Math.max(.05, n.d), notes[i+1] ? notes[i+1].t : span.to), on = tick(n.t), off = Math.max(on + 30, tick(end));
-      var hit = Math.round(ODIN.soft + (ODIN.hard - ODIN.soft)*Math.max(0, Math.min(1, n.w === undefined ? .6 : n.w)));
+      var range = n.pm ? ODIN.muted : [ODIN.soft, ODIN.hard];
+      var hit = Math.round(range[0] + (range[1] - range[0])*Math.max(0, Math.min(1, n.w === undefined ? .6 : n.w)));
       if(!n.midis.length) hit = ODIN.dead;       // a muted stroke: an x in the tab
       var last = notes[i-1];
       if(n.slur && last && last.midis.length && n.midis.length){     // held under the note, it makes Odin hammer on or pull off
@@ -487,5 +570,5 @@
     return new Uint8Array([77,84,104,100, 0,0,0,6, 0,0, 0,1, PPQ >> 8, PPQ & 255, 77,84,114,107, n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255].concat(out));
   }
 
-  global.HendrixTab = { span:span, midi:midi, tooLow:tooLow, transcribe:transcribe, findTempo:findTempo, finger:finger, options:options, layout:layout, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
+  global.HendrixTab = { palmMutes:palmMutes, brightness:brightness, span:span, midi:midi, tooLow:tooLow, transcribe:transcribe, findTempo:findTempo, finger:finger, options:options, layout:layout, chordNames:chordNames, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
 })(typeof window !== "undefined" ? window : globalThis);

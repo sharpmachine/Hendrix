@@ -563,6 +563,7 @@
               <button id="riffMove" type="button" title="Same note, somewhere else on the neck">Another position</button>
               <button id="riffDown" type="button" title="A fret lower">Fret −</button>
               <button id="riffUp" type="button" title="A fret higher">Fret +</button>
+              <button id="riffMute" type="button" aria-pressed="false">Palm mute</button>
               <button id="riffAuto" type="button">Automatic</button>
               <button id="riffGone" type="button">Remove</button>
             </div>
@@ -2442,7 +2443,7 @@
   // two, so a riff can be saved after playing it. server.js stores saved riffs as
   // ordinary files. The recorder itself is in riffs.js.
   var riffEl = {};
-  ["Capture","Save","Show","Status","Retry","Main","Live","LiveVideo","Trim","Tempo","Key","Half","Double","Beats","Feel","One","Copy","Export","Logic","TabInfo","Fix","Picked","Move","Down","Up","Auto","Gone","Tab","Player","Name","Video","Timeline","Play","Loop","All","Speeds",
+  ["Capture","Save","Show","Status","Retry","Main","Live","LiveVideo","Trim","Tempo","Key","Half","Double","Beats","Feel","One","Copy","Export","Logic","TabInfo","Fix","Picked","Move","Down","Up","Mute","Auto","Gone","Tab","Player","Name","Video","Timeline","Play","Loop","All","Speeds",
    "Time","Notes","Info","Delete","Close","List","Camera"].forEach(function(k){ riffEl[k] = document.getElementById("riff" + k); });
   var RIFF_KEY = "hendrix_riffs", SPEEDS = [.25, .5, .75, 1];
   var riffPrefs = { on:false, camera:"default" };     // camera: "default", "none" or a device id
@@ -2763,7 +2764,8 @@
     else if(riff.plan && t >= r.loop[0] && t < r.loop[1]) setReplaying([]);
     else setReplaying(chord ? chord.midis : r.events.filter(function(e){ return t >= e.t && t < e.t + e.d; }).map(function(e){ return e.midi; }));
     riffEl.Play.textContent = v.paused ? "Play" : "Pause";
-    riffEl.Time.textContent = clock(t) + " / " + clock(r.duration) + (chord ? " · " + chord.name : "");
+    var playing = at ? at.chord && chordName(at.chord) : chord && chord.name;       // the tab's own name, so they agree
+    riffEl.Time.textContent = clock(t) + " / " + clock(r.duration) + (playing ? " · " + playing : "");
     markTab(t, at);
     drawTimeline(t);
     riff.frame = requestAnimationFrame(riffFrame);
@@ -2773,7 +2775,17 @@
   // the riff. The maths is in tab.js.
   async function makeTab(){
     var r = riff.open, a = r.loop[0], b = r.loop[1], old = r.tab;
-    if(old && a >= old.range[0] - .05 && b <= old.range[1] + .05){ drawTab(); return; }
+    if(old && a >= old.range[0] - .05 && b <= old.range[1] + .05){
+      drawTab();
+      if(!old.mutes && r.di) try{                       // saved before palm mutes were marked
+        var dry = await riffSound(r);
+        if(riff.open !== r || r.tab !== old || old.mutes) return;
+        HendrixTab.palmMutes(dry.getChannelData(0), dry.sampleRate, old.notes);
+        old.mutes = true;
+        tabChanged();
+      }catch(err){}                                      // the tab is still good without them
+      return;
+    }
     var job = riff.tabJob = {};
     riffEl.TabInfo.textContent = "Working out the tab…";
     try{
@@ -2783,12 +2795,17 @@
       if(riff.tabJob !== job || riff.open !== r) return;
       notes.forEach(function(n){ n.t = Math.round((n.t + a)*1000)/1000; });
       if(old) old.notes.forEach(function(was){           // keep corrections made by hand
-        if(!was.at && !was.gone) return;
+        if(!was.at && !was.gone && !was.pmFixed) return;
         var same = notes.filter(function(n){ return Math.abs(n.t - was.t) < .06; })[0];
-        if(same){ same.midis = was.midis; if(was.at) same.at = was.at; if(was.gone) same.gone = true; }
+        if(!same) return;
+        if(was.at || was.gone) same.midis = was.midis;
+        if(was.at) same.at = was.at;
+        if(was.gone) same.gone = true;
+        if(was.pmFixed){ same.pm = was.pm; same.pmFixed = true; }
       });
+      if(r.di) HendrixTab.palmMutes(sound.getChannelData(0), rate, notes);      // an amp's distortion hides them
       var time = old && old.fixed ? { tempo:old.tempo, start:old.start, feel:old.feel, fixed:true } : HendrixTab.findTempo(notes, r.tempo);
-      r.tab = Object.assign({ notes:notes, beats:old ? old.beats : r.beats || 4, range:[a, b] }, time);
+      r.tab = Object.assign({ notes:notes, beats:old ? old.beats : r.beats || 4, range:[a, b], mutes:!!r.di }, time);
       riff.picked = null;
       keepRiff({ tab:r.tab });
       drawTab();
@@ -2808,19 +2825,31 @@
     riffEl.TabInfo.textContent = !plan.bars.length ? "No notes found in this part." :
       tab.fixed || tab.sure ? "" : "The tempo is a guess. If the bars look wrong, try ÷2 or ×2.";
     var room = Math.max(300, riffEl.Tab.clientWidth - 22), slot = 15, left = 26, bar = plan.perBar*slot + 12;
-    var perRow = Math.max(1, Math.floor((room - left)/bar)), high = (strings - 1)*GAP, rowH = high + 34;
+    var perRow = Math.max(1, Math.floor((room - left)/bar)), high = (strings - 1)*GAP;
+    var muted = plan.bars.some(function(b){ return b.items.some(function(n){ return n.pm; }); }), run = null;
+    var named = [], lines = 0;
+    for(var g=0;g<plan.bars.length;g+=perRow){
+      var names = HendrixTab.chordNames(plan.bars.slice(g, g + perRow), chordName, function(n, k){ return k*bar + n.slot*slot; }, function(s){ return s.length*6.3 + 5; });
+      names.forEach(function(c){ lines = Math.max(lines, c.line + 1); });
+      named.push(names);
+    }
+    var top = 18 + (lines ? 2 + lines*12 : 0), rowH = high + (muted ? 29 : 16) + top;
     bar = Math.max(bar, (room - left)/perRow); slot = (bar - 12)/plan.perBar;
     var rows = Math.ceil(plan.bars.length/perRow), out = [];
     riff.spots = [];
     var line = function(x1, y1, x2, y2, c){ out.push('<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'"/>'); };
     for(var i=0;i<rows;i++){
-      var y0 = i*rowH + 18, bars = plan.bars.slice(i*perRow, (i+1)*perRow), wide = left + bars.length*bar;
+      run = null;
+      var y0 = i*rowH + top, bars = plan.bars.slice(i*perRow, (i+1)*perRow), wide = left + bars.length*bar;
       for(var s=0;s<strings;s++){
         var y = y0 + (strings-1-s)*GAP;
         line(left, y, wide, y, "#4A443C");
         out.push('<text x="0" y="'+(y+4)+'" fill="#8B877E" font-size="11">' + r.tuning_notes[s] + '</text>');
       }
       line(left, y0, left, y0+high, "#8B877E");
+      named[i].forEach(function(c){
+        out.push('<text x="'+(left + c.bar*bar + 10 + c.item.slot*slot + slot/2 - 6)+'" y="'+(y0 - 20 - c.line*12)+'" fill="#4FD8C4" font-size="10.5" font-weight="600">'+c.label+'</text>');
+      });
       bars.forEach(function(b, k){
         var x0 = left + k*bar;
         line(x0+bar, y0, x0+bar, y0+high, "#8B877E");
@@ -2835,6 +2864,11 @@
             var y = y0 + (strings-1-p[0])*GAP, w = String(p[1]).length*7 + 3;
             out.push('<rect x="'+(x-w/2)+'" y="'+(y-6)+'" width="'+w+'" height="12" fill="#0C0E10"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="'+color+'" font-size="12" font-weight="600">'+p[1]+'</text>');
           });
+          if(n.pm){                                       // P.M. under the first, then a dashed line along to the last
+            if(run === null) out.push('<text x="'+x+'" y="'+(y0+high+24)+'" text-anchor="middle" fill="#C9873F" font-size="9.5" font-weight="600">PM</text>');
+            else out.push('<line x1="'+(run+9)+'" y1="'+(y0+high+21)+'" x2="'+(x+4)+'" y2="'+(y0+high+21)+'" stroke="#C9873F" stroke-dasharray="3 3"/>');
+            run = run === null ? x : x - 5;
+          } else run = null;
           if(n.slur) out.push('<path d="M'+(x-slot*.95)+' '+(y0-9)+' q'+slot*.47+' -6 '+slot*.95+' 0" fill="none" stroke="#8B877E"/>');
           out.push("</g>");
           riff.spots.push({ t:n.t, x:x, y:y0 - 6, h:high + 12 });
@@ -2861,7 +2895,7 @@
         var untouched = JSON.stringify(currentSetup()) === riff.after;
         agentUpdate({ root:k.root, scale:k.scale });
         if(untouched) riff.after = JSON.stringify(currentSetup());      // so closing the riff still puts yours back
-        showKey();
+        drawTab();                                       // names are spelled to suit the key
       });
       riffEl.Key.appendChild(b);
     });
@@ -2882,9 +2916,10 @@
     var n = pickedItem();
     riffEl.Fix.hidden = !n;
     if(!n) return;
-    riffEl.Picked.textContent = (n.midis.length ? n.midis.map(pitchName).join(" ") : "Muted or unclear") + (n.fixed ? " · placed by you" : " · placed automatically");
+    riffEl.Picked.textContent = (n.midis.length ? n.midis.map(pitchName).join(" ") : "Muted or unclear") + (n.fixed ? " · placed by you" : " · placed automatically") + (n.pm ? " · palm muted" : "");
+    riffEl.Mute.setAttribute("aria-pressed", String(n.pm));
     riffEl.Auto.disabled = !n.fixed;
-    riffEl.Move.disabled = riffEl.Down.disabled = riffEl.Up.disabled = !n.midis.length;
+    riffEl.Move.disabled = riffEl.Down.disabled = riffEl.Up.disabled = riffEl.Mute.disabled = !n.midis.length;
   }
   function shiftPicked(by){
     var n = pickedItem(), note = riff.open.tab.notes[riff.picked];
@@ -3013,7 +3048,7 @@
     var r = riff.open;
     if(!r.tab) return;
     var body = r.name + "\n" + r.strings + "-string " + r.tuning + " · " + r.tab.tempo + " BPM\n\n" +
-      HendrixTab.text(r.tab, r.open_midi, r.tuning_notes, r.tab.beats, r.loop[0], r.loop[1]) + "\n";
+      HendrixTab.text(r.tab, r.open_midi, r.tuning_notes, r.tab.beats, r.loop[0], r.loop[1], chordName) + "\n";
     try{ await navigator.clipboard.writeText(body); riffEl.Copy.textContent = "Copied"; }catch(e){ riffEl.Copy.textContent = "Couldn't copy"; }
     setTimeout(function(){ riffEl.Copy.textContent = "Copy tab"; }, 1500);
   });
@@ -3074,6 +3109,11 @@
   });
   riffEl.Down.addEventListener("click", function(){ shiftPicked(-1); });
   riffEl.Up.addEventListener("click", function(){ shiftPicked(1); });
+  riffEl.Mute.addEventListener("click", function(){
+    var note = riff.open.tab.notes[riff.picked];
+    note.pm = !note.pm; note.pmFixed = true;
+    tabChanged();
+  });
   riffEl.Auto.addEventListener("click", function(){ delete riff.open.tab.notes[riff.picked].at; tabChanged(); });
   riffEl.Gone.addEventListener("click", function(){ riff.open.tab.notes[riff.picked].gone = true; riff.picked = null; tabChanged(); });
   window.addEventListener("resize", function(){ if(riff.open && riff.open.tab && riff.plan) drawTab(); });

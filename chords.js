@@ -181,6 +181,24 @@
   var OVERTONES = [12, 19, 24, 28, 31, 34, 36, 38];   // semitones above, 2nd to 9th partial
   var OPT = { floor:.03, note:.08, pc:.3, weak:.24, bass:.1, min:.82, leak:[.15,.6,.3,.9,.5,.5,.3,.4] };
 
+  // Names an exact set of notes, for when what was played is already known. The
+  // lowest note is taken as the root if that makes a chord. Chords of four notes
+  // may leave out the fifth. null if it isn't a chord with a name.
+  function name(midis){
+    var bass = Math.min.apply(null, midis) % 12, pcs = [], best = null;
+    midis.forEach(function(m){ if(pcs.indexOf(m % 12) < 0) pcs.push(m % 12); });
+    pcs.forEach(function(root){
+      var iv = pcs.map(function(pc){ return (pc - root + 12) % 12; }).sort(function(a, b){ return a - b; }).join();
+      TYPES.forEach(function(type){
+        var whole = type.iv.join() === iv;
+        if(!whole && !(type.iv.length === 4 && type.iv.filter(function(v){ return v !== 7; }).length === 3 && type.iv.filter(function(v){ return v !== 7; }).join() === iv)) return;
+        var cost = type.cost + (whole ? 0 : .2) + (root === bass ? 0 : .1);
+        if(!best || cost < best.cost) best = { root:root, suffix:type.suf, bass:bass, cost:cost };
+      });
+    });
+    return best && { root:best.root, suffix:best.suffix, bass:best.bass };
+  }
+
   // Turns frame-by-frame guesses into a steady chord: a new one has to win
   // several frames in a row, and the last one holds until the strings stop.
   // `hz` is the single pitch heard, if any. A fast lick leaves several notes in
@@ -206,5 +224,5 @@
     return this.current;
   };
 
-  global.HendrixChords = { Analyser:Analyser, Tracker:Tracker, match:match, windowSize:windowSize, OPT:OPT, TYPES:TYPES };
+  global.HendrixChords = { Analyser:Analyser, Tracker:Tracker, match:match, name:name, windowSize:windowSize, OPT:OPT, TYPES:TYPES };
 })(typeof window !== "undefined" ? window : globalThis);

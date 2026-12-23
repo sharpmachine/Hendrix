@@ -106,7 +106,7 @@ const TOOLS = [
   tool("get_riff", "One saved riff in full, with the notes and chords Hendrix heard and when (seconds from the start). " +
     "`loop` is the part that matters; the rest is whatever came before it. `tab` is a draft of the loop: the pitches come from " +
     "the recording, but the strings and frets are a guess at the easiest fingering unless marked fixed, so the user should check them " +
-    "against the video. `tab_notes` lists what's in it, numbered for update_tab. " + STRING_NOTE,
+    "against the video. An m under a note means it was palm muted. `tab_notes` lists what's in it, numbered for update_tab. " + STRING_NOTE,
     { id:{ type:"string" } }, ["id"], true),
   tool("update_riff", "Rename a saved riff or replace its notes.", {
       id:{ type:"string" }, name:{ type:"string", maxLength:100 }, notes:{ type:"string", maxLength:4000 }
@@ -123,6 +123,7 @@ const TOOLS = [
         frets:{ type:"array", minItems:1, maxItems:8, description:"Exactly where it's played", items:{ type:"object", additionalProperties:false,
           required:["string","fret"], properties:{ string:{ type:"integer", minimum:1, maximum:9 }, fret:{ type:"integer", minimum:0, maximum:24 } } } },
         remove:onOff("Take it out of the tab"),
+        palm_mute:onOff("Whether it's palm muted"),
         automatic:onOff("Undo earlier corrections to where it's played")
       } } }
     }, ["id"]),
@@ -349,7 +350,7 @@ function describeTab(riff){
     tab_tempo:tab.tempo, tab_tempo_certain:!!(tab.sure || tab.fixed), beats_per_bar:tab.beats, feel:tab.feel === 3 ? "triplet" : "straight",
     tab_notes:plan.bars.flatMap((bar) => bar.items.map((n) => ({
       note:n.index, bar:bar.number, beat:Math.round((1 + n.slot / tab.feel) * 100) / 100, time:Math.round(n.t * 100) / 100,
-      pitches:n.midis.map(pitch), frets:n.shape.map(([s, fret]) => ({ string:open.length - s, fret })), fixed:n.fixed || undefined
+      pitches:n.midis.map(pitch), frets:n.shape.map(([s, fret]) => ({ string:open.length - s, fret })), palm_mute:n.pm || undefined, fixed:n.fixed || undefined
     })))
   };
 }
@@ -365,6 +366,7 @@ function correctTab(riff, args){
     if(!n) throw new Error(`There's no note ${fix.note} in this tab.`);
     if(fix.remove) n.gone = true;
     if(fix.automatic) delete n.at;
+    if(fix.palm_mute !== undefined){ n.pm = fix.palm_mute; n.pmFixed = true; }
     if(fix.frets){
       const at = fix.frets.map(({ string, fret }) => [open.length - string, fret]).sort((a, b) => a[0] - b[0]);
       if(at.some(([s, fret]) => !(s >= 0 && s < open.length && fret >= 0 && fret <= 24)) || new Set(at.map((p) => p[0])).size !== at.length)
