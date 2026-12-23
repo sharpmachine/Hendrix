@@ -34,7 +34,8 @@ const tool = (name, description, properties = {}, required = [], readOnly = fals
 const TOOLS = [
   tool("get_state",
     "See what's on the user's Hendrix guitar fretboard: tuning, key, scale and its notes, chords in the key, position, " +
-    "metronome, the note being played right now, and notes played recently (single notes only, chords aren't heard). " +
+    "metronome, the note or chord being played right now, and the notes and chords played recently, oldest first. Chords are " +
+    "recognised by ear, so treat unusual ones as a best guess. " +
     "Also lists the tuning presets available. " + STRING_NOTE, {}, [], true),
   tool("update",
     "Change anything in Hendrix; pass several fields to change them together. If any value is invalid nothing changes. " +
@@ -179,7 +180,7 @@ function readJson(req){
 
 const TYPES = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml",
   ".png":"image/png", ".gz":"application/gzip" };
-const FILES = new Set(["index.html","pitch.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
+const FILES = new Set(["index.html","pitch.js","chords.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
 
 function serveFile(req, res, pathname){
   const name = pathname === "/" ? "index.html" : pathname.slice(1);

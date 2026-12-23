@@ -589,6 +589,7 @@
 <script src="https://cdn.jsdelivr.net/npm/audiomotion-analyzer@4.5.4"></script>
 <script src="midi-map.js"></script>
 <script src="pitch.js"></script>
+<script src="chords.js"></script>
 <script>
 (function(){
   "use strict";
@@ -793,7 +794,29 @@
 
   function root(){ return ROOTS[state.rootIdx]; }
   function scale(){ return SCALES[state.scaleIdx]; }
-  function names(){ return root().flat ? FLAT : SHARP; }
+  // Note names for the current key. In seven-note scales each degree gets its own
+  // letter, so G minor has B♭ rather than A♯; other scales follow the major or
+  // minor key they're closest to.
+  var spelled = { key:"", names:null };
+  function names(){
+    var r = root(), key = state.rootIdx + ":" + state.scaleIdx;
+    if(spelled.key === key) return spelled.names;
+    var iv = scale().iv;
+    if(iv.length !== 7) iv = iv.indexOf(3) > -1 && iv.indexOf(4) < 0 ? [0,2,3,5,7,8,10] : [0,2,4,5,7,9,11];
+    var naturals = [0,2,4,5,7,9,11], letter = "CDEFGAB".indexOf(r.name[0]), lean = 0, own = {};
+    iv.forEach(function(semis, i){
+      var pc = (r.pc + semis) % 12, l = (letter + i) % 7;
+      var acc = (pc - naturals[l] + 18) % 12 - 6;
+      lean += acc;
+      own[pc] = "CDEFGAB"[l] + (acc === 1 ? "♯" : acc === -1 ? "♭" : "");
+    });
+    var base = (lean < 0 || (lean === 0 && r.flat)) ? FLAT : SHARP;
+    spelled = { key:key, names:base.map(function(name, pc){
+      // Keeps to everyday names: no C♭, E♯ or double accidentals.
+      return own[pc] === FLAT[pc] || own[pc] === SHARP[pc] ? own[pc] : name;
+    }) };
+    return spelled.names;
+  }
   function nameOf(pc){ return names()[((pc%12)+12)%12]; }
 
   function scalePcs(){
@@ -1038,7 +1061,7 @@
   }
   document.getElementById("shownClear").addEventListener("click", function(){ setShown(null); });
 
-  // ---------- note being played ----------
+  // ---------- note or chord being played ----------
   // Lights up every place on the neck that produces the detected pitch (the
   // same note usually exists on several strings). Notes outside the current
   // scale have no marker of their own, so they get a temporary one.
@@ -1058,6 +1081,20 @@
     paintPlaying();
     quizHeard(midiNote);
   }
+  var playingChord = null, playingChordSince = 0;
+  var playedChords = [];
+  function chordName(c){ return nameOf(c.root) + c.suffix + (c.bass === c.root ? "" : "/" + nameOf(c.bass)); }
+  function setPlayingChord(chord){
+    if(chord === playingChord) return;
+    var ms = Date.now() - playingChordSince;
+    if(playingChord && ms >= 150){
+      playedChords.push({ chord:playingChord, at:playingChordSince, ms:ms });
+      if(playedChords.length > 64) playedChords.shift();
+    }
+    playingChord = chord;
+    playingChordSince = Date.now();
+    paintPlaying();
+  }
   function inPosition(fret){
     var lo = state.position;
     return lo === "none" || (fret >= lo && fret <= lo + 3) || (lo === 1 && fret === 0);
@@ -1065,13 +1102,15 @@
   function paintPlaying(){
     Array.prototype.forEach.call(document.querySelectorAll(".note.outside"), function(n){ n.remove(); });
     allNotes.forEach(function(n){ n.classList.remove("playing"); });
-    if(playingMidi === null) return;
-    board.open.forEach(function(open, row){
-      var fret = playingMidi - open;
-      if(fret < 0 || fret > board.frets) return;
-      var n = board.at[row + ":" + fret];
-      if(n){ n.classList.add("playing"); return; }
-      placeMarker(row, fret, "playing outside", nameOf(playingMidi)).classList.toggle("faded", !inPosition(fret));
+    var sounding = playingChord ? playingChord.midis : playingMidi === null ? [] : [playingMidi];
+    sounding.forEach(function(midiNote){
+      board.open.forEach(function(open, row){
+        var fret = midiNote - open;
+        if(fret < 0 || fret > board.frets) return;
+        var n = board.at[row + ":" + fret];
+        if(n){ n.classList.add("playing"); return; }
+        placeMarker(row, fret, "playing outside", nameOf(midiNote)).classList.toggle("faded", !inPosition(fret));
+      });
     });
   }
 
@@ -2030,8 +2069,7 @@
 
   // ---------- note detection ----------
   // Listens to the chosen input or the Helix's DI (never routed to the speakers) and lights up
-  // the note being played. One note at a time: chords have no single pitch.
-  // The pitch maths is in pitch.js.
+  // the note or chord being played. The maths is in pitch.js and chords.js.
   var DETECT_KEY = "hendrix_detect";
   // "off" is only stored when it's switched off by hand; listening is the default.
   var detPrefs = { off:false, sensitivity:.7, source:"input" };
@@ -2043,7 +2081,7 @@
     try{ localStorage.setItem(DETECT_KEY, JSON.stringify(detPrefs)); }catch(e){}
   }
   var det = { on:false, rate:0, di:null, ctx:null, stream:null, source:null, analyser:null, buf:null, timer:null,
-    tracker:new HendrixPitch.Tracker(), starting:false, session:0, silentSince:0, shown:"" };
+    tracker:new HendrixPitch.Tracker(), chords:new HendrixChords.Tracker(), analysers:{}, tick:0, starting:false, session:0, silentSince:0, shown:"", masked:null, maskUntil:0 };
 
   // Levels are shown on a -70..0 dBFS meter; sensitivity moves the gate from -30 to -75.
   function gateDb(){ return -30 - 45 * detPrefs.sensitivity; }
@@ -2052,9 +2090,19 @@
   detEl.sens.value = detPrefs.sensitivity;
   showGate();
 
-  function showDetected(note, cents){
+  function showDetected(note, cents, chord){
+    // A strum can pass for one note below the chord, just before it's recognised
+    // and as it fades. That note isn't logged, and stays hidden for a moment after.
+    if(chord){
+      if(playingMidi !== null) playingSince = Date.now();
+      det.masked = note !== null && note < Math.min.apply(null, chord.midis) ? note : null;
+      det.maskUntil = performance.now() + 500;
+      note = null;
+    } else if(note !== null && note === det.masked && performance.now() < det.maskUntil) note = null;
+    else det.masked = null;
+    setPlayingChord(chord || null);
     setPlaying(note);
-    var html = note === null ? "–" :
+    var html = chord ? chordName(chord) : note === null ? "–" :
       nameOf(note) + (Math.floor(note/12) - 1) + "<small>" + (cents > 0 ? "+" : "") + cents + "¢</small>";
     if(html !== det.shown){ det.shown = html; detEl.readout.innerHTML = html; }
   }
@@ -2074,7 +2122,9 @@
     }
     if(det.analyser) det.analyser.getFloatTimeDomainData(det.buf);
     else if(performance.now() - det.di.fedAt > 300) det.buf.fill(0);   // stalled: don't hold the last note
-    var level = HendrixPitch.level(det.buf), db = 20 * Math.log10(level || 1e-9);
+    // Chords need a longer stretch of sound than single notes do.
+    var latest = det.buf.subarray(det.buf.length - HendrixPitch.windowSize(det.rate));
+    var level = HendrixPitch.level(latest), db = 20 * Math.log10(level || 1e-9);
     var gate = Math.pow(10, gateDb() / 20), now = performance.now();
     detEl.level.style.width = meterPct(db) + "%";
     if(level > 0) det.silentSince = now;
@@ -2082,12 +2132,21 @@
     if(now - det.silentSince > 2000){
       setDetStatus("No signal at all from " + det.label + " — check the input in Settings and the microphone permission.", true);
     } else setDetStatus("Listening to: " + det.label);
-    var hz = level >= gate * 0.6 ? HendrixPitch.detect(det.buf, det.rate) : null;
-    showDetected(det.tracker.push(hz, level, gate, now), det.tracker.cents);
+    var hz = level >= gate * 0.6 ? HendrixPitch.detect(latest, det.rate) : null;
+    if(quiz.on) det.chords.reset();     // practice asks for single notes
+    else if(++det.tick % 2 === 0){
+      var found = null;
+      if(level >= gate * 0.6){
+        var analyser = det.analysers[det.rate] || (det.analysers[det.rate] = new HendrixChords.Analyser(det.rate));
+        found = HendrixChords.match(analyser.notes(det.buf), scalePcs());
+      }
+      det.chords.push(found, level >= gate * 0.6, hz);
+    }
+    showDetected(det.tracker.push(hz, level, gate, now), det.tracker.cents, det.chords.current);
   }
 
   function detectReady(){
-    det.tracker.reset();
+    det.tracker.reset(); det.chords.reset();
     det.silentSince = performance.now();
     det.timer = setInterval(detectTick, 30);
     det.on = true;
@@ -2115,7 +2174,7 @@
       if(session !== det.session) return;
       det.rate = +res.headers.get("X-Sample-Rate");
       det.label = decodeURIComponent(res.headers.get("X-Device"));
-      det.buf = new Float32Array(HendrixPitch.windowSize(det.rate));
+      det.buf = new Float32Array(HendrixChords.windowSize(det.rate));
       det.di.fedAt = performance.now();
       detectReady();
       var reader = res.body.getReader(), left = new Uint8Array(0);
@@ -2165,7 +2224,7 @@
       det.ctx.resume().catch(function(){});
       det.rate = det.ctx.sampleRate;
       det.analyser = det.ctx.createAnalyser();
-      det.analyser.fftSize = HendrixPitch.windowSize(det.ctx.sampleRate);
+      det.analyser.fftSize = HendrixChords.windowSize(det.ctx.sampleRate);
       det.buf = new Float32Array(det.analyser.fftSize);
       det.source = det.ctx.createMediaStreamSource(stream);
       det.source.connect(det.analyser);
@@ -2439,6 +2498,10 @@
       metronome:{ running:metro.running, tempo:metro.bpm, beats:metro.beatsPerMeasure, accent:metro.accentFirst },
       note_detection:det.on,
       playing_now:playingMidi === null ? null : pitchName(playingMidi),
+      chord_playing_now:playingChord ? chordName(playingChord) : null,
+      recent_chords:playedChords.slice(-24).map(function(p){
+        return { chord:chordName(p.chord), notes:p.chord.midis.map(pitchName), seconds_ago:Math.round((Date.now() - p.at) / 100) / 10 };
+      }),
       recently_played:played.slice(-32).map(function(p){
         return { note:pitchName(p.midi), seconds_ago:Math.round((Date.now() - p.at) / 100) / 10 };
       }),

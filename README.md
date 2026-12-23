@@ -29,7 +29,7 @@ It's one HTML page. No install, no build step, no account, no framework.
 - **16 scales:** major and natural minor, all seven modes, harmonic and melodic minor, Phrygian dominant, major and minor pentatonic, blues, whole tone, diminished, and chromatic — in all 12 keys.
 - **Chord highlighting:** click any diatonic triad (Cm, D°, E♭…) and watch its tones light up everywhere on the neck, with the chord's root ringed.
 - **Positions:** pick 1st through 21st position and everything outside that four-fret box fades back, so you can drill one shape at a time.
-- **Note detection:** plug in and play, and the note you're playing lights up everywhere it exists on the neck, including notes outside the scale. It hears one note at a time, not chords.
+- **Note and chord detection:** plug in and play, and the note you're playing lights up everywhere it exists on the neck, including notes outside the scale. Strum and it names the chord: power chords, triads, sus, sevenths, sixths and add9, with the bass note if it isn't the root. Works best from a clean signal.
 - **Helix DI:** on a Mac with a Line 6 Helix, note detection can listen to your dry guitar signal instead of the processed tone, so distortion and delay don't confuse it. See [Helix DI](#helix-di).
 - **Find the Note:** a practice mode for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere or on one string.
 - **Tuning-aware key:** picking a tuning sets the root to match it — Drop G starts in G, Drop E in E.
@@ -74,7 +74,7 @@ Nearly every control can be driven from a MIDI keyboard or pad controller (built
 ### Claude
 Hendrix includes an MCP server, so [Claude](https://claude.com/claude-code) can see and control the page. On a voice call that means asking for things in your own words: *"put me in Drop E, E Phrygian, 140 BPM"*, *"show me an Em arpeggio near the fifth fret"*, *"drill me on the notes I'm slowest at"*.
 
-It can read what's on screen and the notes you've just played, change any setting, mark its own notes on the neck, and run Find the Note and review your results.
+It can read what's on screen and the notes and chords you've just played, change any setting, mark its own notes on the neck, and run Find the Note and review your results.
 
 With Hendrix running (see below), connect it to Claude Code once:
 
@@ -120,7 +120,7 @@ For another interface, change the device name and channel in `DI` in [`server.js
 
 ## Under the hood
 
-Nearly everything lives in [`index.html`](index.html), with note detection (the YIN pitch algorithm) in [`pitch.js`](pitch.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the DI helper in [`native/HendrixAudio.swift`](native/HendrixAudio.swift), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
+Nearly everything lives in [`index.html`](index.html), with note detection (the YIN pitch algorithm) in [`pitch.js`](pitch.js), chord detection in [`chords.js`](chords.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the DI helper in [`native/HendrixAudio.swift`](native/HendrixAudio.swift), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
 
 ---
 
