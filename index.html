@@ -159,6 +159,40 @@
   .quizzing .note:not(.playing):not(.target){visibility:hidden;}
   .note.target{background:var(--brass);color:#17120C;border-color:#E0A55E;font-weight:700;opacity:1;}
 
+  .riffs{flex-direction:column;align-items:stretch;margin-top:14px;}
+  .riff-controls{display:flex;flex-wrap:wrap;gap:9px 18px;align-items:flex-end;}
+  .riff-status{font-size:11px;color:var(--muted);padding-bottom:7px;flex:1;min-width:180px;}
+  .riff-status.bad{color:#E58B7B;}
+  #riffCapture[aria-pressed="true"]::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#B3261E;margin-right:6px;vertical-align:1px;}
+  .riff-main{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;}
+  .riff-main.nolist{grid-template-columns:minmax(0,1fr);}
+  @media (max-width:760px){.riff-main{grid-template-columns:minmax(0,1fr);}}
+  .riff-stage{display:flex;flex-direction:column;gap:9px;min-width:0;}
+  .riff-stage video{width:100%;height:250px;background:#0C0E10;border:1px solid var(--line);border-radius:2px;}
+  .riff-live{position:fixed;left:14px;bottom:14px;z-index:15;padding:0;line-height:0;border:1px solid var(--muted);background:#0C0E10;box-shadow:0 6px 22px rgba(0,0,0,.55);}
+  .riff-live video{width:260px;aspect-ratio:16/9;object-fit:contain;display:block;}
+  .riff-live.big video{width:min(860px, calc(100vw - 30px));}
+  .riff-live span{position:absolute;left:7px;top:7px;line-height:1;font-size:10.5px;background:rgba(0,0,0,.65);color:#fff;padding:4px 6px;border-radius:2px;}
+  .riff-live span::before{content:"";display:inline-block;width:7px;height:7px;border-radius:50%;background:#E5483C;margin-right:5px;}
+  #riffTimeline{width:100%;height:84px;display:block;background:#0C0E10;border:1px solid var(--line);border-radius:2px;cursor:pointer;touch-action:none;}
+  .riff-stage input,.riff-stage textarea{
+    font-family:"IBM Plex Mono",monospace;font-size:12px;background:#15181C;color:var(--text);
+    border:1px solid var(--line);border-radius:2px;padding:6px 8px;width:100%;box-sizing:border-box;
+  }
+  .riff-stage input{font-size:14px;font-weight:600;}
+  .riff-stage textarea{resize:vertical;min-height:52px;}
+  .riff-tab{border:1px solid var(--line);border-radius:2px;background:#0C0E10;padding:8px 10px;overflow-x:auto;}
+  .riff-tab svg{display:block;font-family:"IBM Plex Mono",monospace;user-select:none;}
+  .riff-tab .hit{cursor:pointer;}
+  .riff-tools{display:flex;flex-wrap:wrap;gap:8px 14px;align-items:flex-end;}
+  .riff-tools .field input{width:74px;font-size:13px;padding:5px 7px;}
+  .riff-info,.riff-hint{font-size:11px;color:var(--muted);}
+  .riff-row{display:flex;flex-wrap:wrap;gap:7px 16px;align-items:center;justify-content:space-between;}
+  .riff-list{display:flex;flex-direction:column;gap:5px;max-height:560px;overflow:auto;}
+  .riff-list button{text-align:left;line-height:1.45;}
+  .riff-list small{display:block;font-weight:400;opacity:.75;font-size:10.5px;}
+  .note.replay{background:#B79CFF;color:#160D2B;border-color:#E3D8FF;font-weight:700;opacity:1;z-index:2;box-shadow:0 0 0 3px rgba(183,156,255,.35),0 0 14px 2px rgba(183,156,255,.5);}
+
   .viz{flex-direction:column;align-items:stretch;margin-top:14px;}
   .viz-controls{display:flex;flex-wrap:wrap;gap:9px 18px;align-items:flex-end;}
   .viz-source{font-size:11px;color:var(--muted);padding-bottom:7px;}
@@ -272,8 +306,8 @@
     #metroBar{display:none !important;}
     #settings,.note.target.temp{display:none !important;}
     .quizzing .note{visibility:visible !important;}
-    #vizBar{display:none !important;}
-    .note.outside,.swatch.live{display:none !important;}
+    #vizBar,#riffBar,.riff-live{display:none !important;}
+    .note.outside,.note.replay.temp,.swatch.live{display:none !important;}
     .print-state{display:inline;font-size:11px;color:#000;}
     header{border-bottom:1px solid #000;padding-bottom:6px;margin-bottom:10px;}
     h1,h1 em{color:#000;font-size:26px;}
@@ -481,6 +515,71 @@
     <p id="chordNote"></p>
   </footer>
 
+  <section class="bar riffs" id="riffBar">
+    <div class="riff-controls">
+      <div class="field">
+        <span class="group-label">Riffs</span>
+        <div class="btns">
+          <button id="riffCapture" type="button" aria-pressed="false" title="Keeps the last minute or two of playing, ready to save">Capture: Off</button>
+          <button id="riffSave" type="button" disabled>Save riff</button>
+          <button id="riffShow" type="button" aria-pressed="false">Saved riffs</button>
+        </div>
+      </div>
+      <span class="riff-status" id="riffStatus" role="status"></span>
+      <button id="riffRetry" type="button" hidden>Try saving again</button>
+    </div>
+    <div class="riff-main nolist" id="riffMain" hidden>
+      <div class="riff-stage">
+        <div class="riff-stage" id="riffPlayer" hidden>
+          <input id="riffName" type="text" maxlength="100" aria-label="Riff name" autocomplete="off">
+          <video id="riffVideo" playsinline preload="auto"></video>
+          <canvas id="riffTimeline" title="Click to jump, drag to choose the part to loop"></canvas>
+          <div class="riff-row">
+            <div class="btns">
+              <button id="riffPlay" type="button">Play</button>
+              <button id="riffLoop" type="button" aria-pressed="true">Loop</button>
+              <button id="riffAll" type="button" title="Loop the whole recording">Whole take</button>
+            </div>
+            <div class="btns" id="riffSpeeds" role="group" aria-label="Speed"></div>
+            <span class="riff-info" id="riffTime"></span>
+          </div>
+          <div class="riff-hint">Drag across the notes to choose the part to loop. The tab below covers that part.</div>
+          <div class="riff-tools">
+            <div class="field"><label for="riffTempo">Tempo</label>
+              <div class="btns"><input id="riffTempo" type="number" min="30" max="400" step="0.1" autocomplete="off">
+              <button id="riffHalf" type="button" title="Half the tempo">÷2</button><button id="riffDouble" type="button" title="Double the tempo">×2</button></div></div>
+            <div class="field"><label for="riffBeats">Beats/bar</label><select id="riffBeats" autocomplete="off"></select></div>
+            <div class="field"><label for="riffFeel">Feel</label><select id="riffFeel" autocomplete="off"><option value="4">Straight</option><option value="3">Triplet</option></select></div>
+            <button id="riffOne" type="button" title="Start a bar at the selected note, or where the video is now">Bar starts here</button>
+            <button id="riffCopy" type="button">Copy tab</button>
+            <span class="riff-info" id="riffTabInfo" role="status"></span>
+          </div>
+          <div class="riff-tools" id="riffFix" hidden>
+            <span class="riff-info" id="riffPicked"></span>
+            <div class="btns">
+              <button id="riffMove" type="button" title="Same note, somewhere else on the neck">Another position</button>
+              <button id="riffDown" type="button" title="A fret lower">Fret −</button>
+              <button id="riffUp" type="button" title="A fret higher">Fret +</button>
+              <button id="riffAuto" type="button">Automatic</button>
+              <button id="riffGone" type="button">Remove</button>
+            </div>
+          </div>
+          <div class="riff-tab" id="riffTab"></div>
+          <textarea id="riffNotes" maxlength="4000" aria-label="Notes" placeholder="How do I play this? Position, fingering, picking…"></textarea>
+          <div class="riff-row">
+            <span class="riff-info" id="riffInfo"></span>
+            <div class="btns">
+              <button id="riffTrim" type="button" hidden title="Cuts the silence off both ends for good">Trim silence</button>
+              <button id="riffDelete" type="button">Delete</button>
+              <button id="riffClose" type="button">Close</button>
+            </div>
+          </div>
+        </div>
+      </div>
+      <div class="riff-list" id="riffList" hidden></div>
+    </div>
+  </section>
+
   <section class="bar viz" id="vizBar">
     <div class="viz-controls">
       <div class="field">
@@ -498,6 +597,10 @@
   </section>
 
 </div>
+
+<button class="riff-live" id="riffLive" type="button" title="Camera preview: click to make it bigger or smaller" hidden>
+  <video id="riffLiveVideo" autoplay muted playsinline></video><span>Camera</span>
+</button>
 
 <aside class="settings" id="settings" role="dialog" aria-label="Settings" hidden>
   <div class="settings-head">
@@ -564,6 +667,15 @@
   </section>
 
   <section>
+    <h3>Riff capture</h3>
+    <div class="field">
+      <label for="riffCamera">Camera</label>
+      <select id="riffCamera" autocomplete="off"></select>
+    </div>
+    <div class="midi-hint">Point it at your fretting hand with the whole neck in view. An iPhone nearby shows up here too. Riffs are saved on this Mac only, in Movies → Hendrix Riffs.</div>
+  </section>
+
+  <section>
     <h3>Claude</h3>
     <div class="midi-status" id="agentStatus">Not connected. Start Hendrix with server.js to let Claude control it.</div>
   </section>
@@ -590,6 +702,8 @@
 <script src="midi-map.js"></script>
 <script src="pitch.js"></script>
 <script src="chords.js"></script>
+<script src="riffs.js"></script>
+<script src="tab.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1071,7 +1185,7 @@
     var ms = Date.now() - playingSince;
     if(playingMidi === null || ms < 80) return;   // too short to be deliberate
     played.push({ midi:playingMidi, at:playingSince, ms:ms });
-    if(played.length > 64) played.shift();
+    if(played.length > 1500) played.shift();   // enough for a saved riff
   }
   function setPlaying(midiNote){
     if(midiNote === playingMidi) return;
@@ -1089,7 +1203,7 @@
     var ms = Date.now() - playingChordSince;
     if(playingChord && ms >= 150){
       playedChords.push({ chord:playingChord, at:playingChordSince, ms:ms });
-      if(playedChords.length > 64) playedChords.shift();
+      if(playedChords.length > 500) playedChords.shift();
     }
     playingChord = chord;
     playingChordSince = Date.now();
@@ -1098,6 +1212,29 @@
   function inPosition(fret){
     var lo = state.position;
     return lo === "none" || (fret >= lo && fret <= lo + 3) || (lo === 1 && fret === 0);
+  }
+  // Notes of a saved riff, lit in time with its video.
+  // `spots` are exact places from the tab, [string from the lowest, fret]; without
+  // them each note lights up everywhere it can be played.
+  var replaying = [], replayAt = null;
+  function setReplaying(midis, spots){
+    if(midis.join() === replaying.join() && String(spots || "") === String(replayAt || "")) return;
+    replaying = midis; replayAt = spots || null;
+    paintReplay();
+  }
+  function paintReplay(){
+    Array.prototype.forEach.call(document.querySelectorAll(".note.replay"), function(n){
+      if(n.classList.contains("temp")) n.remove(); else n.classList.remove("replay");
+    });
+    replaying.forEach(function(midiNote){
+      board.open.forEach(function(open, row){
+        if(replayAt && !replayAt.some(function(p){ return board.open.length - 1 - p[0] === row && p[1] === midiNote - open; })) return;
+        var fret = midiNote - open;
+        if(fret < 0 || fret > board.frets) return;
+        var n = board.at[row + ":" + fret];
+        if(n) n.classList.add("replay"); else placeMarker(row, fret, "replay temp", nameOf(midiNote));
+      });
+    });
   }
   function paintPlaying(){
     Array.prototype.forEach.call(document.querySelectorAll(".note.outside"), function(n){ n.remove(); });
@@ -1143,6 +1280,7 @@
     });
     paintShown();
     paintPlaying();
+    paintReplay();
     quizBoardChanged();
     saveState();
 
@@ -1511,7 +1649,8 @@
     { key:"tap",     label:"Tap pad",     btn:"learnTap",     hint:"Hit the pad to bind tap tempo" },
     { key:"wake",    label:"Wake pad",    btn:"learnWake",    hint:"Hit the pad to bind the wake-interface toggle" },
     { key:"accent",  label:"Accent pad",  btn:"learnAccent",  hint:"Hit the pad to bind the accent-beat-1 toggle" },
-    { key:"markers", label:"Markers pad", btn:"learnMarkers", hint:"Hit the pad to bind the names/degrees toggle" }
+    { key:"markers", label:"Markers pad", btn:"learnMarkers", hint:"Hit the pad to bind the names/degrees toggle" },
+    { key:"riff",    label:"Save riff pad", btn:"learnRiff",  hint:"Hit the pad to bind saving a riff" }
   ];
   var ALL_SLOTS = CC_SLOTS.concat(NOTE_SLOTS);
 
@@ -1714,6 +1853,10 @@
       }
       if(midi.map.markers && midi.map.markers.type === "note" && d1 === midi.map.markers.number){
         setLabel(state.label === "name" ? "degree" : "name");
+        return;
+      }
+      if(midi.map.riff && midi.map.riff.type === "note" && d1 === midi.map.riff.number){
+        saveRiff().catch(function(){});   // problems are shown on the page
         return;
       }
       // Root Keys mode: any key's pitch class sets the root directly, so no
@@ -2190,6 +2333,7 @@
         det.buf.copyWithin(0, samples.length);
         det.buf.set(samples, det.buf.length - samples.length);
         det.di.fedAt = performance.now();
+        riffFeed(bytes, count);
       }
     }catch(err){
       if(err instanceof TypeError) problem = "Can't reach the Hendrix server.";
@@ -2288,6 +2432,640 @@
     };
     document.addEventListener("pointerdown", resumeListening);
     document.addEventListener("keydown", resumeListening);
+  }
+
+  // ---------- riffs ----------
+  // While capture is on, the camera, the sound and the DI are kept for a minute or
+  // two, so a riff can be saved after playing it. server.js stores saved riffs as
+  // ordinary files. The recorder itself is in riffs.js.
+  var riffEl = {};
+  ["Capture","Save","Show","Status","Retry","Main","Live","LiveVideo","Trim","Tempo","Half","Double","Beats","Feel","One","Copy","TabInfo","Fix","Picked","Move","Down","Up","Auto","Gone","Tab","Player","Name","Video","Timeline","Play","Loop","All","Speeds",
+   "Time","Notes","Info","Delete","Close","List","Camera"].forEach(function(k){ riffEl[k] = document.getElementById("riff" + k); });
+  var RIFF_KEY = "hendrix_riffs", SPEEDS = [.25, .5, .75, 1];
+  var riffPrefs = { on:false, camera:"default" };     // camera: "default", "none" or a device id
+  try{ Object.assign(riffPrefs, JSON.parse(localStorage.getItem(RIFF_KEY) || "null")); }catch(e){}
+  function saveRiffPrefs(){ try{ localStorage.setItem(RIFF_KEY, JSON.stringify(riffPrefs)); }catch(e){} }
+
+  var cap = { session:0, stream:null, recorder:null, starting:false, ring:null, timer:null, saving:false, warning:"", unsent:[] };
+  var riff = { open:null, list:[], loop:true, before:null, frame:0, saveTimer:null };
+
+  function riffFeed(bytes, count){
+    if(!cap.recorder) return;
+    if(!cap.ring || cap.ring.rate !== det.rate) cap.ring = new HendrixRiffs.SampleRing(det.rate);
+    cap.ring.push(new Float32Array(bytes.buffer, 0, count), performance.now());
+  }
+  function clock(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec/60) + ":" + ("0" + sec%60).slice(-2); }
+  function riffStatus(text, bad){
+    if(riffEl.Status.textContent !== text) riffEl.Status.textContent = text;
+    riffEl.Status.classList.toggle("bad", !!bad);
+  }
+  function capTick(){
+    if(cap.saving || !cap.recorder || performance.now() < (cap.quietUntil || 0)) return;
+    riffStatus("Last " + clock(cap.recorder.seconds()) + " ready to save" + (cap.warning ? ". " + cap.warning : ""), !!cap.warning);
+  }
+  function riffLayout(){
+    var listed = !riffEl.List.hidden;
+    riffEl.Live.hidden = !cap.stream || !cap.stream.getVideoTracks().length;
+    riffEl.Player.hidden = !riff.open;
+    riffEl.Main.classList.toggle("nolist", !listed);
+    riffEl.Main.hidden = !riff.open && !listed;
+  }
+
+  function fillCameras(){
+    return navigator.mediaDevices.enumerateDevices().then(function(devices){
+      riffEl.Camera.innerHTML = "";
+      riffEl.Camera.appendChild(opt("default", "Default camera"));
+      riffEl.Camera.appendChild(opt("none", "No camera, sound only"));
+      devices.forEach(function(d){
+        if(d.kind === "videoinput" && d.deviceId) riffEl.Camera.appendChild(opt(d.deviceId, d.label || "Camera"));
+      });
+      riffEl.Camera.value = riffPrefs.camera;
+      if(riffEl.Camera.value !== riffPrefs.camera) riffEl.Camera.value = "default";
+    }).catch(function(){});
+  }
+
+  async function startCapture(){
+    if(cap.recorder || cap.starting) return;
+    var session = ++cap.session;
+    cap.starting = true; cap.warning = "";
+    riffEl.Capture.textContent = "Starting…";
+    var audio = { echoCancellation:false, noiseSuppression:false, autoGainControl:false, channelCount:2 };
+    if(vizPrefs.deviceId) audio.deviceId = { exact:vizPrefs.deviceId };
+    var tracks = [];
+    try{
+      tracks = (await navigator.mediaDevices.getUserMedia({ audio:audio })).getTracks();
+      if(riffPrefs.camera !== "none" && session === cap.session){
+        var video = { width:{ ideal:1280 }, height:{ ideal:720 }, frameRate:{ ideal:30 } };
+        if(riffPrefs.camera !== "default") video.deviceId = { exact:riffPrefs.camera };
+        try{ tracks = tracks.concat((await navigator.mediaDevices.getUserMedia({ video:video })).getTracks()); }
+        catch(err){ cap.warning = "Sound only: the camera couldn't start (" + (err.message || err.name) + ")"; }
+      }
+      if(session !== cap.session){ tracks.forEach(function(t){ t.stop(); }); return; }   // switched off meanwhile
+      cap.stream = new MediaStream(tracks);
+      cap.recorder = new HendrixRiffs.RollingRecorder(cap.stream);
+    }catch(err){
+      tracks.forEach(function(t){ t.stop(); });
+      if(session !== cap.session) return;
+      stopCapture();
+      riffStatus("Couldn't start capture: " + (err.message || err), true);
+      return;
+    }
+    cap.starting = false;
+    var lost = function(){
+      stopCapture();
+      riffStatus("Capture stopped: the camera or audio input was disconnected.", true);
+    };
+    tracks.forEach(function(t){ t.onended = lost; });
+    cap.recorder.onerror = lost;
+    cap.timer = setInterval(capTick, 500);
+    riffEl.Capture.setAttribute("aria-pressed", "true");
+    riffEl.Capture.textContent = "Capture: On";
+    riffEl.Save.disabled = false;
+    riffEl.LiveVideo.srcObject = cap.stream;
+    capTick(); riffLayout(); fillCameras();
+  }
+  function stopCapture(){
+    cap.session++;
+    cap.starting = false;
+    clearInterval(cap.timer);
+    if(cap.recorder) cap.recorder.stop();
+    if(cap.stream) cap.stream.getTracks().forEach(function(t){ t.onended = null; t.stop(); });
+    cap.recorder = cap.stream = cap.ring = null;
+    riffEl.LiveVideo.srcObject = null;
+    riffEl.Capture.setAttribute("aria-pressed", "false");
+    riffEl.Capture.textContent = "Capture: Off";
+    riffEl.Save.disabled = true;
+    riffStatus("Turn capture on, play, and save whatever you like afterwards.");
+    riffLayout();
+  }
+
+  async function saveRiff(given){
+    given = given || {};
+    if(!cap.recorder) throw new Error("Riff capture is off, so there's nothing to save. Turn it on first.");
+    if(cap.saving) throw new Error("Already saving a riff.");
+    cap.saving = true;
+    riffEl.Save.disabled = true;
+    riffStatus("Saving…");
+    try{
+      // Everything about this moment is noted before anything can change.
+      var ring = cap.ring, wallNow = Date.now(), perfNow = performance.now();
+      var notes = played.slice(), names = playedChords.slice();
+      if(playingMidi !== null) notes.push({ midi:playingMidi, at:playingSince, ms:wallNow - playingSince });
+      if(playingChord) names.push({ chord:playingChord, at:playingChordSince, ms:wallNow - playingChordSince });
+      var hasVideo = cap.stream.getVideoTracks().length > 0, setup = {
+        beats:metro.beatsPerMeasure, strings:state.count, tuning:state.presetIdx === null ? "Custom" : TUNINGS[state.count][state.presetIdx].n,
+        tuning_notes:state.tuning.map(function(pc){ return SHARP[pc]; }), open_midi:stringMidis(),
+        root:root().name, scale:plainScale(), tempo:metro.running ? metro.bpm : null
+      };
+      var take = await cap.recorder.save();
+      var began = take.startedAt, duration = (take.endedAt - began) / 1000, di = null;
+      try{
+        var ctx = new OfflineAudioContext(1, 48000, 48000);
+        var sound = await ctx.decodeAudioData(await take.blob.arrayBuffer());
+        duration = sound.duration;
+        began = take.endedAt - duration * 1000;
+        // Line the DI and the notes up with the sound in the video.
+        if(ring && (di = ring.cut(began, duration))){
+          var late = HendrixRiffs.lag(sound.getChannelData(0), sound.sampleRate, di, ring.rate);
+          if(late){ began -= late * 1000; di = ring.cut(began, duration); }
+        }
+      }catch(err){ /* no sound track to line up with; the timing above is close */ }
+      if(!di && ring) di = ring.cut(began, duration);
+      var heard = di || (sound && sound.getChannelData(0)), heardRate = di ? ring.rate : sound && sound.sampleRate;
+      var span = heard && HendrixRiffs.playedSpan(heard, heardRate);
+      if(span && span[0] < .5 && span[1] > duration - .5) span = null;      // nothing worth cutting
+
+      // Notes are recognised a moment after they're played, chords a little later still.
+      var at = function(wall, delay){ return Math.round((wall - delay - wallNow + perfNow - began)) / 1000; };
+      var inside = function(e){ return e.t + e.d > 0 && e.t < duration; };
+      var info = Object.assign(setup, {
+        name:(given.name || "").trim().slice(0, 100) || "Riff in " + setup.root + " " + setup.scale,
+        notes:(given.notes || "").slice(0, 4000),
+        duration:Math.round(duration * 100) / 100,
+        events:notes.map(function(p){ return { t:at(p.at, 80), d:p.ms/1000, midi:p.midi }; }).filter(inside),
+        chords:names.map(function(p){ return { t:at(p.at, 300), d:p.ms/1000, name:chordName(p.chord), midis:p.chord.midis }; }).filter(inside)
+      });
+      info.loop = ((heard && HendrixRiffs.lastPhrase(heard, heardRate)) || [0, info.duration]).map(function(x){
+        return Math.round(Math.min(x, info.duration) * 100) / 100;
+      });
+      var mp4 = /mp4/.test(take.blob.type);
+      var job = { info:info, id:null, media:hasVideo ? (mp4 ? "video.mp4" : "video.webm") : (mp4 ? "sound.m4a" : "sound.webm"),
+        blob:take.blob, span:span, di:di && HendrixRiffs.wav(di, ring.rate) };
+      try{ await sendRiff(job); }
+      catch(err){
+        cap.unsent.push(job);     // kept in memory so it isn't lost
+        riffEl.Retry.hidden = false;
+        throw new Error("The riff was recorded but couldn't be stored (" + err.message + "). Keep this page open and press Try saving again.");
+      }
+      info = job.saved || info;
+      riffStatus((job.untrimmed ? "Saved, but the silence couldn't be trimmed: " : "Saved ") + clock(info.duration) + " as \u201c" + info.name + "\u201d");
+      cap.quietUntil = performance.now() + 5000;
+      return { id:job.id, name:info.name, seconds:info.duration, loop:info.loop, video:hasVideo, notes_heard:info.events.length,
+        chords_heard:info.chords.map(function(c){ return c.name; }).slice(-24) };
+    }catch(err){
+      riffStatus(err.message, true);
+      cap.quietUntil = performance.now() + 15000;
+      throw err;
+    }finally{
+      cap.saving = false;
+      riffEl.Save.disabled = !cap.recorder;
+    }
+  }
+  function plainScale(){ return scale().name.replace(/\s*\([^)]*\)/g, ""); }
+
+  async function riffCall(method, path, body, type){
+    var res;
+    try{
+      res = await fetch("/riffs" + path, { method:method, body:body, headers:body ? { "Content-Type":type || "application/json" } : {} });
+    }catch(err){ throw new Error("can't reach the Hendrix server"); }
+    if(!res.ok) throw new Error(res.status === 404 || res.status === 405 || res.status === 501 ? "Riffs need Hendrix to be running from server.js" : await res.text());
+    return res.json();
+  }
+  function riffPath(id, file){ return "/" + encodeURIComponent(id) + (file ? "/" + file : ""); }
+  async function sendRiff(job){
+    if(!job.id) job.id = (await riffCall("POST", "", JSON.stringify(job.info))).id;
+    if(job.di) await riffCall("PUT", riffPath(job.id, "di.wav"), job.di, "audio/wav");
+    await riffCall("PUT", riffPath(job.id, job.media), job.blob, job.blob.type);   // last: a riff counts as saved once it has this
+    if(job.span){
+      try{ job.saved = await trimSaved(job.id, job.span); }catch(err){ job.untrimmed = true; }     // still saved, just longer
+    }
+    if(!riffEl.List.hidden) await listRiffs();
+  }
+  function trimSaved(id, span){ return riffCall("POST", riffPath(id, "trim"), JSON.stringify({ from:span[0], to:span[1] })); }
+  // The sound of a saved riff: the DI if there is one.
+  async function riffSound(r){
+    var res = await fetch("/riffs" + riffPath(r.id, r.di || r.media));
+    if(!res.ok) throw new Error("can't read the recording");
+    return new OfflineAudioContext(1, 48000, 48000).decodeAudioData(await res.arrayBuffer());
+  }
+  async function offerTrim(r){
+    riffEl.Trim.hidden = true;
+    var sound = await riffSound(r), span = HendrixRiffs.playedSpan(sound.getChannelData(0), sound.sampleRate);
+    if(!riff.open || riff.open.id !== r.id || !span) return;
+    riff.span = span;
+    riffEl.Trim.hidden = span[0] + r.duration - span[1] < 1.5;
+    riffEl.Trim.textContent = "Trim " + Math.round(span[0] + r.duration - span[1]) + "s of silence";
+  }
+
+  // ----- saved riffs -----
+  async function listRiffs(){
+    riff.list = await riffCall("GET", "");
+    riffEl.List.innerHTML = "";
+    if(!riff.list.length) riffEl.List.textContent = "Nothing saved yet.";
+    riff.list.forEach(function(r){
+      var b = document.createElement("button"), small = document.createElement("small");
+      b.type = "button";
+      b.textContent = r.name;
+      small.textContent = new Date(r.created).toLocaleDateString(undefined, { month:"short", day:"numeric", year:"numeric" }) +
+        " · " + r.tuning + " · " + clock(r.loop ? r.loop[1] - r.loop[0] : r.duration);
+      b.appendChild(small);
+      b.setAttribute("aria-pressed", String(!!riff.open && riff.open.id === r.id));
+      b.addEventListener("click", function(){ openRiff(r); });
+      riffEl.List.appendChild(b);
+    });
+  }
+  function currentSetup(){
+    return { strings:state.count, tuning:state.presetIdx === null ? state.tuning.map(function(pc){ return SHARP[pc]; }) : TUNINGS[state.count][state.presetIdx].n,
+      root:root().name, scale:plainScale() };
+  }
+  // Shows a riff in the tuning and key it was played in; closing it puts yours back.
+  function openRiff(r){
+    var before = riff.before || currentSetup();
+    closeRiff(true);
+    riff.before = before;
+    try{ agentUpdate({ strings:r.strings, tuning:r.tuning === "Custom" ? r.tuning_notes : r.tuning, root:r.root, scale:r.scale }); }catch(e){}
+    riff.after = JSON.stringify(currentSetup());
+    riff.open = r;
+    riffEl.Name.value = r.name;
+    riffEl.Notes.value = r.notes || "";
+    riffEl.Info.textContent = [new Date(r.created).toLocaleString(undefined, { dateStyle:"medium", timeStyle:"short" }),
+      r.strings + "-string " + r.tuning, r.root + " " + r.scale, r.tempo ? r.tempo + " BPM" : ""].filter(Boolean).join(" · ");
+    riffEl.Video.src = "/riffs" + riffPath(r.id, r.media) + "?length=" + r.duration;    // a new address once trimmed
+    riffEl.Video.classList.toggle("sound", !/^video/.test(r.media));
+    riffEl.Video.style.height = /^video/.test(r.media) ? "" : "0";
+    riffEl.Video.style.border = /^video/.test(r.media) ? "" : "0";
+    riffEl.Video.currentTime = r.loop[0];
+    setSpeed(1);
+    riffEl.Delete.textContent = "Delete";
+    offerTrim(r).catch(function(){});
+    riff.picked = null;
+    riffLayout();
+    makeTab();
+    riffFrame();
+    markOpen();
+  }
+  function closeRiff(switching){
+    if(!riff.open) return;
+    flushRiff();
+    cancelAnimationFrame(riff.frame);
+    riffEl.Video.pause();
+    riffEl.Video.removeAttribute("src"); riffEl.Video.load();
+    riff.open = riff.plan = riff.tabJob = null;
+    riffEl.Tab.innerHTML = ""; riffEl.Fix.hidden = true;
+    setReplaying([]);
+    if(!switching){
+      // Unless it's been changed by hand since.
+      if(riff.before && JSON.stringify(currentSetup()) === riff.after) try{ agentUpdate(riff.before); }catch(e){}
+      riff.before = null;
+    }
+    riffLayout(); markOpen();
+  }
+  function markOpen(){
+    Array.prototype.forEach.call(riffEl.List.children, function(b, i){
+      if(b.tagName === "BUTTON") b.setAttribute("aria-pressed", String(!!riff.open && riff.list[i].id === riff.open.id));
+    });
+  }
+  function setSpeed(x){
+    riffEl.Video.defaultPlaybackRate = riffEl.Video.playbackRate = x;
+    riffEl.Video.preservesPitch = true;
+    Array.prototype.forEach.call(riffEl.Speeds.children, function(b){ b.setAttribute("aria-pressed", String(+b.dataset.speed === x)); });
+  }
+  function setLoop(a, b){
+    a = Math.max(0, a); b = Math.min(riff.open.duration, b);
+    if(b - a < .3) return;
+    riff.open.loop = [Math.round(a*100)/100, Math.round(b*100)/100];
+    keepRiff({ loop:riff.open.loop });
+    makeTab();
+  }
+  // Edits are saved as they're made.
+  function keepRiff(change){
+    riff.change = Object.assign(riff.change || {}, change);
+    riff.changeId = riff.open.id;
+    clearTimeout(riff.saveTimer);
+    riff.saveTimer = setTimeout(flushRiff, 600);
+  }
+  function flushRiff(){
+    clearTimeout(riff.saveTimer);
+    if(!riff.change) return;
+    var change = riff.change;
+    riff.change = null;
+    riffCall("POST", riffPath(riff.changeId), JSON.stringify(change)).then(function(){
+      if(change.name !== undefined && !riffEl.List.hidden) return listRiffs();
+    }).catch(function(err){ riffStatus("Couldn't save that change: " + err.message, true); cap.quietUntil = performance.now() + 8000; });
+  }
+
+  // Keeps the loop, the neck and the timeline in step with the video.
+  function riffFrame(){
+    if(!riff.open) return;
+    var v = riffEl.Video, r = riff.open, t = v.currentTime;
+    if(riff.loop && !v.paused && !v.seeking && (t >= r.loop[1] || t < r.loop[0] - .25)) v.currentTime = t = r.loop[0];
+    var chord = r.chords.filter(function(c){ return t >= c.t && t < c.t + c.d; })[0];
+    var at = null;
+    if(riff.plan) riff.plan.bars.forEach(function(b){ b.items.forEach(function(n){ if(t >= n.t - .02 && t < n.t + Math.max(.1, n.d)) at = n; }); });
+    if(at) setReplaying(at.shape.map(function(p){ return r.open_midi[p[0]] + p[1]; }), at.shape);
+    else if(riff.plan && t >= r.loop[0] && t < r.loop[1]) setReplaying([]);
+    else setReplaying(chord ? chord.midis : r.events.filter(function(e){ return t >= e.t && t < e.t + e.d; }).map(function(e){ return e.midi; }));
+    riffEl.Play.textContent = v.paused ? "Play" : "Pause";
+    riffEl.Time.textContent = clock(t) + " / " + clock(r.duration) + (chord ? " · " + chord.name : "");
+    markTab(t, at);
+    drawTimeline(t);
+    riff.frame = requestAnimationFrame(riffFrame);
+  }
+  // ----- tab -----
+  // Worked out from the recording the first time a part is looped, then kept with
+  // the riff. The maths is in tab.js.
+  async function makeTab(){
+    var r = riff.open, a = r.loop[0], b = r.loop[1], old = r.tab;
+    if(old && a >= old.range[0] - .05 && b <= old.range[1] + .05){ drawTab(); return; }
+    var job = riff.tabJob = {};
+    riffEl.TabInfo.textContent = "Working out the tab…";
+    try{
+      var sound = await riffSound(r), rate = sound.sampleRate;
+      var notes = await HendrixTab.transcribe(sound.getChannelData(0).subarray(Math.floor(a*rate), Math.floor(b*rate)), rate, r.open_midi[0],
+        function(){ return new Promise(function(go){ setTimeout(go); }); });
+      if(riff.tabJob !== job || riff.open !== r) return;
+      notes.forEach(function(n){ n.t = Math.round((n.t + a)*1000)/1000; });
+      if(old) old.notes.forEach(function(was){           // keep corrections made by hand
+        if(!was.at && !was.gone) return;
+        var same = notes.filter(function(n){ return Math.abs(n.t - was.t) < .06; })[0];
+        if(same){ same.midis = was.midis; if(was.at) same.at = was.at; if(was.gone) same.gone = true; }
+      });
+      var time = old && old.fixed ? { tempo:old.tempo, start:old.start, feel:old.feel, fixed:true } : HendrixTab.findTempo(notes, r.tempo);
+      r.tab = Object.assign({ notes:notes, beats:old ? old.beats : r.beats || 4, range:[a, b] }, time);
+      riff.picked = null;
+      keepRiff({ tab:r.tab });
+      drawTab();
+    }catch(err){ if(riff.open === r) riffEl.TabInfo.textContent = "Couldn't work out the tab: " + err.message; }
+  }
+  function tabChanged(byHand){
+    if(byHand) riff.open.tab.fixed = true;
+    keepRiff({ tab:riff.open.tab });
+    drawTab();
+  }
+  var GAP = 13;      // between strings
+  function drawTab(){
+    var r = riff.open, tab = r.tab, strings = r.open_midi.length;
+    var plan = riff.plan = HendrixTab.layout(tab, r.open_midi, tab.beats, r.loop[0], r.loop[1]);
+    if(document.activeElement !== riffEl.Tempo) riffEl.Tempo.value = tab.tempo;
+    riffEl.Beats.value = String(tab.beats); riffEl.Feel.value = String(tab.feel);
+    riffEl.TabInfo.textContent = !plan.bars.length ? "No notes found in this part." :
+      tab.fixed || tab.sure ? "" : "The tempo is a guess. If the bars look wrong, try ÷2 or ×2.";
+    var room = Math.max(300, riffEl.Tab.clientWidth - 22), slot = 15, left = 26, bar = plan.perBar*slot + 12;
+    var perRow = Math.max(1, Math.floor((room - left)/bar)), high = (strings - 1)*GAP, rowH = high + 34;
+    bar = Math.max(bar, (room - left)/perRow); slot = (bar - 12)/plan.perBar;
+    var rows = Math.ceil(plan.bars.length/perRow), out = [];
+    riff.spots = [];
+    var line = function(x1, y1, x2, y2, c){ out.push('<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'"/>'); };
+    for(var i=0;i<rows;i++){
+      var y0 = i*rowH + 18, bars = plan.bars.slice(i*perRow, (i+1)*perRow), wide = left + bars.length*bar;
+      for(var s=0;s<strings;s++){
+        var y = y0 + (strings-1-s)*GAP;
+        line(left, y, wide, y, "#4A443C");
+        out.push('<text x="0" y="'+(y+4)+'" fill="#8B877E" font-size="11">' + r.tuning_notes[s] + '</text>');
+      }
+      line(left, y0, left, y0+high, "#8B877E");
+      bars.forEach(function(b, k){
+        var x0 = left + k*bar;
+        line(x0+bar, y0, x0+bar, y0+high, "#8B877E");
+        out.push('<text x="'+(x0+3)+'" y="'+(y0-7)+'" fill="#8B877E" font-size="9.5">'+b.number+'</text>');
+        for(var q=0;q<tab.beats;q++) out.push('<circle cx="'+(x0+10+q*tab.feel*slot+slot/2)+'" cy="'+(y0+high+9)+'" r="1.4" fill="#8B877E"/>');
+        b.items.forEach(function(n){
+          var x = x0 + 10 + n.slot*slot + slot/2, picked = riff.picked === n.index;
+          var color = picked ? "#4FD8C4" : n.fixed ? "#E0A55E" : "#EDE6D6";
+          out.push('<g class="hit" data-note="'+n.index+'"><rect x="'+(x-slot/2)+'" y="'+(y0-6)+'" width="'+slot+'" height="'+(high+12)+'" rx="2" fill="'+(picked ? "rgba(79,216,196,.16)" : "transparent")+'"/>');
+          var marks = n.midis.length ? n.shape : [[0, "×"]];
+          marks.forEach(function(p){
+            var y = y0 + (strings-1-p[0])*GAP, w = String(p[1]).length*7 + 3;
+            out.push('<rect x="'+(x-w/2)+'" y="'+(y-6)+'" width="'+w+'" height="12" fill="#0C0E10"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="'+color+'" font-size="12" font-weight="600">'+p[1]+'</text>');
+          });
+          if(n.slur) out.push('<path d="M'+(x-slot*.95)+' '+(y0-9)+' q'+slot*.47+' -6 '+slot*.95+' 0" fill="none" stroke="#8B877E"/>');
+          out.push("</g>");
+          riff.spots.push({ t:n.t, x:x, y:y0 - 6, h:high + 12 });
+        });
+      });
+    }
+    riffEl.Tab.innerHTML = plan.bars.length ? '<svg width="'+(left + Math.min(perRow, plan.bars.length)*bar + 2)+'" height="'+(rows*rowH)+'"><rect id="riffHead" width="'+slot+'" height="0" rx="2" fill="rgba(183,156,255,.32)"/>'+out.join("")+"</svg>" : "";
+    showPicked();
+  }
+  function markTab(t, at){
+    var head = document.getElementById("riffHead");
+    if(!head) return;
+    var spot = at && riff.spots.filter(function(s){ return s.t === at.t; })[0];
+    if(!spot){ head.setAttribute("height", 0); return; }
+    head.setAttribute("x", spot.x - head.getAttribute("width")/2); head.setAttribute("y", spot.y); head.setAttribute("height", spot.h);
+  }
+  function pickedItem(){
+    var found = null;
+    if(riff.plan && riff.picked !== null) riff.plan.bars.forEach(function(b){ b.items.forEach(function(n){ if(n.index === riff.picked) found = n; }); });
+    return found;
+  }
+  function showPicked(){
+    var n = pickedItem();
+    riffEl.Fix.hidden = !n;
+    if(!n) return;
+    riffEl.Picked.textContent = (n.midis.length ? n.midis.map(pitchName).join(" ") : "Muted or unclear") + (n.fixed ? " · placed by you" : " · placed automatically");
+    riffEl.Auto.disabled = !n.fixed;
+    riffEl.Move.disabled = riffEl.Down.disabled = riffEl.Up.disabled = !n.midis.length;
+  }
+  function shiftPicked(by){
+    var n = pickedItem(), note = riff.open.tab.notes[riff.picked];
+    var at = n.shape.map(function(p){ return [p[0], p[1] + by]; });
+    if(!at.every(function(p){ return p[1] >= 0 && p[1] <= 24; })) return;
+    note.at = at;
+    note.midis = at.map(function(p){ return riff.open.open_midi[p[0]] + p[1]; });
+    tabChanged();
+  }
+  function setTempo(bpm){
+    if(!(bpm >= 30 && bpm <= 400)) return;
+    riff.open.tab.tempo = Math.round(bpm*10)/10;
+    tabChanged(true);
+  }
+
+  function drawTimeline(t){
+    var c = riffEl.Timeline, r = riff.open, dpr = window.devicePixelRatio || 1, w = c.clientWidth, h = c.clientHeight;
+    if(!w) return;
+    if(c.width !== Math.round(w*dpr)){ c.width = Math.round(w*dpr); c.height = Math.round(h*dpr); }
+    var g = c.getContext("2d"), x = function(sec){ return sec / r.duration * w; };
+    g.setTransform(dpr, 0, 0, dpr, 0, 0);
+    g.clearRect(0, 0, w, h);
+    g.fillStyle = riff.loop ? "rgba(201,135,63,.20)" : "rgba(201,135,63,.08)";
+    g.fillRect(x(r.loop[0]), 0, x(r.loop[1]) - x(r.loop[0]), h);
+    if(r.tab){
+      var beat = 60 / r.tab.tempo, dense = x(beat) < 5;
+      for(var n=Math.ceil((r.loop[0] - r.tab.start)/beat - .01); r.tab.start + n*beat < r.loop[1]; n++){
+        var bar = n % r.tab.beats === 0;
+        if(dense && !bar) continue;
+        g.fillStyle = bar ? "rgba(237,230,214,.34)" : "rgba(237,230,214,.12)";
+        g.fillRect(x(r.tab.start + n*beat), 0, 1, h);
+      }
+    }
+    // The tab's notes where there are some; what was heard live elsewhere.
+    var marks = r.events.map(function(e){ return { t:e.t, d:e.d, midis:[e.midi] }; }).concat(r.chords);
+    if(r.tab) marks = marks.filter(function(e){ return e.t + e.d < r.tab.range[0] || e.t > r.tab.range[1]; }).concat(
+      r.tab.notes.filter(function(n){ return !n.gone; }).map(function(n){ return { t:n.t, d:n.d, midis:n.midis, name:n.midis.length > 1 }; }));
+    var all = marks.reduce(function(m, e){ return m.concat(e.midis); }, []);
+    var lo = Math.min.apply(null, all) - 1, hi = Math.max.apply(null, all) + 1;
+    marks.forEach(function(e){
+      var on = t >= e.t && t < e.t + e.d;
+      g.fillStyle = on ? "#E3D8FF" : e.name ? "#4FD8C4" : "#B79CFF";
+      e.midis.forEach(function(m){ g.fillRect(x(e.t), (h - 10) * (1 - (m - lo) / (hi - lo)) + 3, Math.max(2, x(e.d)), 3); });
+    });
+    g.fillStyle = "#EFE6D4";
+    g.fillRect(x(t) - .75, 0, 1.5, h);
+  }
+
+  if(!navigator.mediaDevices || !window.MediaRecorder || !/^http/.test(location.protocol)){
+    riffEl.Capture.disabled = true;
+    riffStatus("Capture isn't available in this browser.");
+  } else {
+    riffStatus("Turn capture on, play, and save whatever you like afterwards.");
+    fillCameras();
+    navigator.mediaDevices.addEventListener("devicechange", fillCameras);
+  }
+  riffEl.Capture.addEventListener("click", function(){
+    riffPrefs.on = !(cap.recorder || cap.starting);
+    saveRiffPrefs();
+    if(riffPrefs.on) startCapture(); else stopCapture();
+  });
+  riffEl.Camera.addEventListener("change", function(){
+    riffPrefs.camera = riffEl.Camera.value;
+    saveRiffPrefs();
+    if(cap.recorder || cap.starting){ stopCapture(); startCapture(); }
+  });
+  riffEl.Save.addEventListener("click", function(){ saveRiff().catch(function(){}); });
+  riffEl.Retry.addEventListener("click", async function(){
+    riffEl.Retry.disabled = true;
+    try{
+      while(cap.unsent.length){ await sendRiff(cap.unsent[0]); cap.unsent.shift(); }
+      riffEl.Retry.hidden = true;
+      riffStatus("Saved.");
+    }catch(err){ riffStatus("Still couldn't store it: " + err.message, true); }
+    cap.quietUntil = performance.now() + 8000;
+    riffEl.Retry.disabled = false;
+  });
+  riffEl.Show.addEventListener("click", function(){
+    riffEl.List.hidden = !riffEl.List.hidden;
+    riffEl.Show.setAttribute("aria-pressed", String(!riffEl.List.hidden));
+    if(riffEl.List.hidden) closeRiff();
+    else listRiffs().catch(function(err){ riffEl.List.textContent = err.message; });
+    riffLayout();
+  });
+  window.addEventListener("focus", function(){ if(!riffEl.List.hidden && !riff.change) listRiffs().catch(function(){}); });
+  window.addEventListener("beforeunload", function(e){ if(cap.unsent.length || cap.saving) e.preventDefault(); });
+  window.addEventListener("pagehide", flushRiff);
+  SPEEDS.forEach(function(x){
+    var b = document.createElement("button");
+    b.type = "button"; b.dataset.speed = x; b.textContent = x * 100 + "%";
+    b.addEventListener("click", function(){ setSpeed(x); });
+    riffEl.Speeds.appendChild(b);
+  });
+  function playRiff(){ return riffEl.Video.play().catch(function(err){ if(err.name !== "AbortError") riffStatus("Couldn't play it: " + err.message, true); }); }
+  riffEl.Play.addEventListener("click", function(){ if(riffEl.Video.paused) playRiff(); else riffEl.Video.pause(); });
+  riffEl.Video.addEventListener("click", function(){ riffEl.Play.click(); });
+  riffEl.Video.addEventListener("ended", function(){ if(riff.open && riff.loop){ riffEl.Video.currentTime = riff.open.loop[0]; playRiff(); } });
+  riffEl.Loop.addEventListener("click", function(){ riff.loop = !riff.loop; riffEl.Loop.setAttribute("aria-pressed", String(riff.loop)); });
+  riffEl.All.addEventListener("click", function(){ setLoop(0, riff.open.duration); });
+  riffEl.Name.addEventListener("input", function(){ if(riffEl.Name.value.trim()){ riff.open.name = riffEl.Name.value.trim(); keepRiff({ name:riff.open.name }); } });
+  riffEl.Notes.addEventListener("input", function(){ riff.open.notes = riffEl.Notes.value; keepRiff({ notes:riff.open.notes }); });
+  riffEl.Live.addEventListener("click", function(){ riffEl.Live.classList.toggle("big"); });
+  riffEl.Trim.addEventListener("click", async function(){
+    var r = riff.open;
+    riffEl.Trim.disabled = true;
+    try{
+      flushRiff();
+      openRiff(await trimSaved(r.id, riff.span));
+      await listRiffs();
+    }catch(err){ riffStatus("Couldn't trim it: " + err.message, true); cap.quietUntil = performance.now() + 8000; }
+    riffEl.Trim.disabled = false;
+  });
+  [2,3,4,5,6,7,9,12].forEach(function(n){ riffEl.Beats.appendChild(opt(n, n)); });
+  riffEl.Tempo.addEventListener("change", function(){ if(riff.open.tab) setTempo(+riffEl.Tempo.value); });
+  riffEl.Half.addEventListener("click", function(){ if(riff.open.tab) setTempo(riff.open.tab.tempo/2); });
+  riffEl.Double.addEventListener("click", function(){ if(riff.open.tab) setTempo(riff.open.tab.tempo*2); });
+  riffEl.Beats.addEventListener("change", function(){ if(riff.open.tab){ riff.open.tab.beats = +riffEl.Beats.value; tabChanged(); } });
+  riffEl.Feel.addEventListener("change", function(){ if(riff.open.tab){ riff.open.tab.feel = +riffEl.Feel.value; tabChanged(true); } });
+  riffEl.One.addEventListener("click", function(){
+    if(!riff.open.tab) return;
+    var n = pickedItem();
+    riff.open.tab.start = Math.round((n ? n.t : riffEl.Video.currentTime)*1000)/1000;
+    tabChanged(true);
+  });
+  riffEl.Copy.addEventListener("click", async function(){
+    var r = riff.open;
+    if(!r.tab) return;
+    var body = r.name + "\n" + r.strings + "-string " + r.tuning + " · " + r.tab.tempo + " BPM\n\n" +
+      HendrixTab.text(r.tab, r.open_midi, r.tuning_notes, r.tab.beats, r.loop[0], r.loop[1]) + "\n";
+    try{ await navigator.clipboard.writeText(body); riffEl.Copy.textContent = "Copied"; }catch(e){ riffEl.Copy.textContent = "Couldn't copy"; }
+    setTimeout(function(){ riffEl.Copy.textContent = "Copy tab"; }, 1500);
+  });
+  riffEl.Tab.addEventListener("click", function(e){
+    var hit = e.target.closest(".hit"), index = hit ? +hit.dataset.note : null;
+    riff.picked = index === riff.picked ? null : index;
+    if(riff.picked !== null) riffEl.Video.currentTime = riff.open.tab.notes[index].t;
+    if(riff.open.tab) drawTab();
+  });
+  riffEl.Move.addEventListener("click", function(){
+    var note = riff.open.tab.notes[riff.picked], now = String(pickedItem().shape);
+    var all = HendrixTab.options(note, riff.open.open_midi), i = all.findIndex(function(s){ return String(s) === now; });
+    if(!all.length) return;
+    note.at = all[(i + 1) % all.length];
+    tabChanged();
+  });
+  riffEl.Down.addEventListener("click", function(){ shiftPicked(-1); });
+  riffEl.Up.addEventListener("click", function(){ shiftPicked(1); });
+  riffEl.Auto.addEventListener("click", function(){ delete riff.open.tab.notes[riff.picked].at; tabChanged(); });
+  riffEl.Gone.addEventListener("click", function(){ riff.open.tab.notes[riff.picked].gone = true; riff.picked = null; tabChanged(); });
+  window.addEventListener("resize", function(){ if(riff.open && riff.open.tab && riff.plan) drawTab(); });
+  riffEl.Close.addEventListener("click", function(){ closeRiff(); });
+  riffEl.Delete.addEventListener("click", async function(){
+    if(riffEl.Delete.textContent === "Delete"){
+      riffEl.Delete.textContent = "Really delete?";
+      setTimeout(function(){ riffEl.Delete.textContent = "Delete"; }, 4000);
+      return;
+    }
+    var id = riff.open.id;
+    closeRiff();
+    try{ await riffCall("DELETE", riffPath(id)); await listRiffs(); riffStatus("Moved to the Deleted folder in Movies → Hendrix Riffs."); }
+    catch(err){ riffStatus("Couldn't delete it: " + err.message, true); }
+    cap.quietUntil = performance.now() + 6000;
+  });
+  (function(){
+    var from = null, moved = false, old = null;
+    function sec(e){
+      var box = riffEl.Timeline.getBoundingClientRect();
+      return Math.max(0, Math.min(1, (e.clientX - box.left) / box.width)) * riff.open.duration;
+    }
+    riffEl.Timeline.addEventListener("pointerdown", function(e){
+      from = sec(e); moved = false; old = riff.open.loop;
+      riffEl.Timeline.setPointerCapture(e.pointerId);
+    });
+    riffEl.Timeline.addEventListener("pointermove", function(e){
+      if(from === null) return;
+      var to = sec(e);
+      if(Math.abs(to - from) > .3){ moved = true; riff.open.loop = [Math.min(from, to), Math.max(from, to)]; }
+    });
+    riffEl.Timeline.addEventListener("pointerup", function(e){
+      if(from === null) return;
+      if(moved){ setLoop(riff.open.loop[0], riff.open.loop[1]); riffEl.Video.currentTime = riff.open.loop[0]; }
+      else riffEl.Video.currentTime = from;
+      from = null;
+    });
+    riffEl.Timeline.addEventListener("pointercancel", function(){ if(from !== null && riff.open) riff.open.loop = old; from = null; });
+  })();
+
+  function agentOpenRiff(a){
+    var r = a.riff;
+    if(a.speed !== undefined && !(a.speed >= .25 && a.speed <= 1)) throw new Error("speed must be from 0.25 to 1.");
+    var from = a.from === undefined ? r.loop[0] : a.from, to = a.to === undefined ? r.loop[1] : a.to;
+    if(!(from >= 0 && to <= r.duration + .01 && to - from >= .3)) throw new Error("The loop has to be at least 0.3 seconds and inside the riff, which is " + r.duration + " seconds long.");
+    if(riffEl.List.hidden) riffEl.Show.click();
+    if(!riff.open || riff.open.id !== r.id) openRiff(r);
+    if(a.from !== undefined || a.to !== undefined){ setLoop(from, to); riffEl.Video.currentTime = from; }
+    if(a.speed !== undefined) setSpeed(a.speed);
+    if(a.play === false) riffEl.Video.pause(); else playRiff();
+    riffEl.Player.scrollIntoView({ block:"nearest" });
+    return { open:r.name, speed:riffEl.Video.playbackRate, loop:riff.open.loop, playing:a.play !== false };
+  }
+
+  // Claude changed a saved riff: show it if it's the one that's open.
+  async function agentRiffChanged(a){
+    if(!riffEl.List.hidden) await listRiffs();
+    if(!riff.open || riff.open.id !== a.id || riff.change) return;
+    var fresh = (await riffCall("GET", "")).filter(function(r){ return r.id === a.id; })[0];
+    if(!fresh || !riff.open || riff.open.id !== a.id) return;
+    Object.assign(riff.open, { name:fresh.name, notes:fresh.notes, tab:fresh.tab });
+    riffEl.Name.value = fresh.name; riffEl.Notes.value = fresh.notes || "";
+    if(fresh.tab) drawTab();
   }
 
   // ---------- find the note (practice mode) ----------
@@ -2458,6 +3236,7 @@
   (async function autoStart(){
     if(!detPrefs.off && !detEl.toggle.disabled) await startDetect();
     if(vizPrefs.on && !vizEl.toggle.disabled) startViz();
+    if(riffPrefs.on && !riffEl.Capture.disabled) startCapture();
   })();
 
   // ---------- Claude (MCP) ----------
@@ -2505,6 +3284,8 @@
       recently_played:played.slice(-32).map(function(p){
         return { note:pitchName(p.midi), seconds_ago:Math.round((Date.now() - p.at) / 100) / 10 };
       }),
+      riff_capture:cap.recorder ? { seconds_ready:Math.round(cap.recorder.seconds()), video:cap.stream.getVideoTracks().length > 0 } : false,
+      open_riff:riff.open ? { id:riff.open.id, name:riff.open.name } : null,
       showing_notes:shown ? shown.title || "untitled" : null,
       practice:quiz.on ? { asking_for:nameOf(quiz.pc), string:quiz.string === null ? "anywhere" : state.count - quiz.string,
         found:quiz.found, average_seconds:quiz.found ? Math.round(quiz.totalMs / quiz.found / 100) / 10 : null } : null,
@@ -2559,7 +3340,7 @@
     if(a.markers !== undefined && a.markers !== "names" && a.markers !== "degrees") throw new Error('markers must be "names" or "degrees".');
     if(a.tempo !== undefined) checkInt(a.tempo, 30, 300, "tempo");
     if(a.beats !== undefined) checkInt(a.beats, 1, 8, "beats");
-    ["accent","metronome","note_detection","visualizer","wake_interface"].forEach(function(k){
+    ["accent","metronome","note_detection","visualizer","wake_interface","riff_capture"].forEach(function(k){
       if(a[k] !== undefined && typeof a[k] !== "boolean") throw new Error(k + " must be true or false.");
     });
 
@@ -2582,6 +3363,8 @@
     if(a.wake_interface === false) stopWake();
     if(a.note_detection !== undefined && a.note_detection !== (det.on || det.starting)) detEl.toggle.click();
     if(a.visualizer !== undefined && a.visualizer !== (viz.running || viz.starting)) vizEl.toggle.click();
+
+    if(a.riff_capture !== undefined && a.riff_capture !== !!(cap.recorder || cap.starting)) riffEl.Capture.click();
 
     var now = agentState(), out = {};
     ["strings","tuning","root","scale","scale_notes","chords_in_key","highlighted_chord","position","markers","metronome"]
@@ -2692,7 +3475,10 @@
     show_notes:agentShow,
     clear_notes:function(){ setShown(null); return { showing:null }; },
     practice:agentPractice,
-    practice_report:agentReport
+    practice_report:agentReport,
+    save_riff:saveRiff,
+    open_riff:agentOpenRiff,
+    riff_changed:agentRiffChanged
   };
 
   // The server holds one event stream per open tab and uses the tab that was
@@ -2713,11 +3499,11 @@
         // The browser retries by itself unless it has given up entirely.
         if(everConnected && stream.readyState === EventSource.CLOSED) setTimeout(connect, 3000);
       };
-      stream.onmessage = function(e){
+      stream.onmessage = async function(e){
         var call = JSON.parse(e.data), reply = { id:call.id };
         try{
           if(!AGENT_TOOLS.hasOwnProperty(call.name)) throw new Error("This page doesn't know " + call.name + ". Reload it.");
-          reply.result = AGENT_TOOLS[call.name](call.args || {});
+          reply.result = await AGENT_TOOLS[call.name](call.args || {});
         }catch(err){ reply.error = err.message; }
         post("/bridge/reply", reply);
       };

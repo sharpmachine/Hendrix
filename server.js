@@ -14,11 +14,16 @@ const os = require("os");
 const path = require("path");
 const { execFile } = require("child_process");
 const { randomUUID } = require("crypto");
+const { pipeline } = require("stream/promises");
 
 const PORT = Number(process.argv[2] || process.env.PORT || 8080);
 const ROOT = __dirname;
 const URL_BASE = `http://localhost:${PORT}`;
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
+
+// The same tab code as the page, so Claude and the user see the same thing.
+["pitch.js","chords.js","tab.js"].forEach((name) => require(path.join(__dirname, name)));
+const Tab = globalThis.HendrixTab;
 
 // ---------- tools ----------
 const SCALES = ["Natural Minor","Major","Dorian","Phrygian","Lydian","Mixolydian","Locrian","Harmonic Minor",
@@ -55,6 +60,7 @@ const TOOLS = [
       metronome:onOff("Start or stop the metronome"),
       note_detection:onOff("Listen to the guitar"),
       visualizer:onOff("Show the live spectrum"),
+      riff_capture:onOff("Keep the last minute or two of playing ready to save. Turns on the user's camera if they've chosen one, so only when asked."),
       wake_interface:onOff("Loop a tone that keeps the audio interface awake. Loud, so only when asked.")
     }),
   tool("show_notes",
@@ -87,6 +93,46 @@ const TOOLS = [
     "How the user is doing at Find the Note: average time, wrong answers and give-ups for each note and string, slowest first.", {
       days:{ type:"integer", minimum:1, maximum:365, description:"Only look this far back. Default 30." }
     }, [], true),
+  tool("save_riff",
+    "Save what the user just played (the last minute or two, with video if a camera is on). Use it as soon as they say something " +
+    "like \"save that\". Riff capture has to be on; the update tool can switch it on, but that only records from then on.", {
+      name:{ type:"string", maxLength:100 },
+      notes:{ type:"string", maxLength:4000, description:"Anything worth remembering, e.g. how it's played" }
+    }),
+  tool("list_riffs", "The user's saved riffs, newest first, with name, notes, date, tuning, key and tempo.", {
+      search:{ type:"string", description:"Only riffs with this in the name, notes, tuning or key" }
+    }, [], true),
+  tool("get_riff", "One saved riff in full, with the notes and chords Hendrix heard and when (seconds from the start). " +
+    "`loop` is the part that matters; the rest is whatever came before it. `tab` is a draft of the loop: the pitches come from " +
+    "the recording, but the strings and frets are a guess at the easiest fingering unless marked fixed, so the user should check them " +
+    "against the video. `tab_notes` lists what's in it, numbered for update_tab. " + STRING_NOTE,
+    { id:{ type:"string" } }, ["id"], true),
+  tool("update_riff", "Rename a saved riff or replace its notes.", {
+      id:{ type:"string" }, name:{ type:"string", maxLength:100 }, notes:{ type:"string", maxLength:4000 }
+    }, ["id"]),
+  tool("update_tab", "Correct a riff's tab. When a note is moved to another string, the notes around it are re-fingered to suit, " +
+    "so fix one or two and look again before fixing more. Returns the new tab. " + STRING_NOTE, {
+      id:{ type:"string" },
+      tempo:{ type:"number", minimum:30, maximum:400, description:"BPM. Halve or double it if the rhythm is right but written too fast or slow." },
+      beat_one:{ type:"number", description:"A time in seconds where a bar starts" },
+      beats:{ type:"integer", minimum:1, maximum:12, description:"Beats per bar" },
+      feel:{ type:"string", enum:["straight","triplet"] },
+      notes:{ type:"array", maxItems:200, items:{ type:"object", additionalProperties:false, required:["note"], properties:{
+        note:{ type:"integer", minimum:0, description:"Its number in tab_notes" },
+        frets:{ type:"array", minItems:1, maxItems:8, description:"Exactly where it's played", items:{ type:"object", additionalProperties:false,
+          required:["string","fret"], properties:{ string:{ type:"integer", minimum:1, maximum:9 }, fret:{ type:"integer", minimum:0, maximum:24 } } } },
+        remove:onOff("Take it out of the tab"),
+        automatic:onOff("Undo earlier corrections to where it's played")
+      } } }
+    }, ["id"]),
+  tool("open_riff", "Show a saved riff on the page and play it on a loop, lighting up its notes on the neck. " +
+    "Also changes the speed or loop of the one that's open.", {
+      id:{ type:"string" },
+      speed:{ type:"number", minimum:0.25, maximum:1, description:"1 is full speed. The pitch stays the same." },
+      from:{ type:"number", minimum:0, description:"Loop start, in seconds" },
+      to:{ type:"number", minimum:0, description:"Loop end, in seconds" },
+      play:onOff("Default true")
+    }, ["id"]),
   tool("open_page", "Open Hendrix in the user's default browser. Only needed when another tool says it isn't open.")
 ];
 
@@ -104,7 +150,7 @@ function currentTab(){
   for(const tab of tabs.values()) if(!best || tab.activeAt > best.activeAt) best = tab;
   return best;
 }
-function callPage(name, args){
+function callPage(name, args, wait = 8000){
   const tab = currentTab();
   if(!tab) return Promise.reject(new Error("Hendrix isn't open in a browser. Use open_page, wait a moment, then try again."));
   return new Promise((resolve, reject) => {
@@ -112,13 +158,37 @@ function callPage(name, args){
     const timer = setTimeout(() => {
       waiting.delete(id);
       reject(new Error("Hendrix didn't answer. The tab may be asleep: ask the user to click on it."));
-    }, 8000);
+    }, wait);
     waiting.set(id, { resolve, reject, timer });
     tab.res.write(`data: ${JSON.stringify({ id, name, args })}\n\n`);
   });
 }
 
 async function callTool(name, args){
+  if(name === "list_riffs"){
+    const want = String(args.search || "").toLowerCase();
+    const riffs = (await listRiffs()).map(({ events, chords, loop, tab, open_midi, tuning_notes, ...rest }) => rest)
+      .filter((r) => !want || JSON.stringify([r.name, r.notes, r.tuning, r.root, r.scale]).toLowerCase().includes(want));
+    return { count:riffs.length, riffs:riffs.slice(0, 100) };
+  }
+  if(name === "get_riff"){
+    const { tab, open_midi, ...riff } = await readRiff(args.id);
+    return { ...riff, ...describeTab({ ...riff, tab, open_midi }) };
+  }
+  if(name === "update_riff"){
+    const { events, chords, tab, ...riff } = await updateRiff(args.id, { name:args.name, notes:args.notes });
+    tellPages(args.id);
+    return riff;
+  }
+  if(name === "update_tab"){
+    const riff = await readRiff(args.id);
+    correctTab(riff, args);
+    const result = await updateRiff(args.id, { tab:riff.tab });
+    tellPages(args.id);
+    return describeTab(result);
+  }
+  if(name === "save_riff") return callPage(name, args, 60000);
+  if(name === "open_riff") return callPage(name, { ...args, riff:await readRiff(args.id) });
   if(name !== "open_page") return callPage(name, args);
   if(currentTab()) return { message:"Hendrix is already open." };
   await new Promise((resolve, reject) => execFile("open", [URL_BASE], (err) => err ? reject(err) : resolve()));
@@ -180,7 +250,7 @@ function readJson(req){
 
 const TYPES = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml",
   ".png":"image/png", ".gz":"application/gzip" };
-const FILES = new Set(["index.html","pitch.js","chords.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
+const FILES = new Set(["index.html","pitch.js","chords.js","riffs.js","tab.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
 
 function serveFile(req, res, pathname){
   const name = pathname === "/" ? "index.html" : pathname.slice(1);
@@ -196,6 +266,191 @@ function serveFile(req, res, pathname){
     if(req.method === "HEAD") return res.end();
     fs.createReadStream(file).on("error", () => res.destroy()).pipe(res);
   });
+}
+
+// ---------- riffs ----------
+// Each riff is a folder in ~/Movies/Hendrix Riffs holding riff.json, the video (or
+// just the sound) and the DI, all ordinary files that open without Hendrix.
+const RIFFS = process.env.HENDRIX_RIFFS || path.join(os.homedir(), "Movies", "Hendrix Riffs");
+const RIFF_ID = /^\d{4}-\d\d-\d\d \d\d\.\d\d\.\d\d( \d+)?$/;
+const MEDIA = { "video.mp4":"video/mp4", "video.webm":"video/webm", "sound.m4a":"audio/mp4", "sound.webm":"audio/webm", "di.wav":"audio/wav" };
+const fsp = fs.promises;
+
+function riffDir(id){
+  if(typeof id !== "string" || !RIFF_ID.test(id)) throw new Error("There's no riff with that id.");
+  return path.join(RIFFS, id);
+}
+async function readRiff(id){
+  const dir = riffDir(id);
+  try{ return { ...JSON.parse(await fsp.readFile(path.join(dir, "riff.json"), "utf8")), id }; }
+  catch(err){ throw new Error(err.code === "ENOENT" ? "There's no riff with that id." : `Can't read that riff: ${err.message}`); }
+}
+async function writeRiff(id, riff){
+  const file = path.join(riffDir(id), "riff.json");
+  await fsp.writeFile(file + ".part", JSON.stringify(riff, null, 1));
+  await fsp.rename(file + ".part", file);
+}
+async function listRiffs(){
+  let names;
+  try{ names = await fsp.readdir(RIFFS); }catch(err){ if(err.code === "ENOENT") return []; throw err; }
+  const riffs = await Promise.all(names.filter((n) => RIFF_ID.test(n)).sort().reverse().map((n) => readRiff(n).catch(() => null)));
+  return riffs.filter((r) => r && r.media);   // no media means the save never finished
+}
+async function createRiff(riff){
+  const d = new Date(), two = (n) => String(n).padStart(2, "0");
+  const base = `${d.getFullYear()}-${two(d.getMonth()+1)}-${two(d.getDate())} ${two(d.getHours())}.${two(d.getMinutes())}.${two(d.getSeconds())}`;
+  await fsp.mkdir(RIFFS, { recursive:true });
+  for(let n = 1; ; n++){
+    const id = n === 1 ? base : `${base} ${n}`;
+    try{ await fsp.mkdir(path.join(RIFFS, id)); }catch(err){ if(err.code === "EEXIST") continue; throw err; }
+    const { media, di, ...rest } = riff;
+    await writeRiff(id, { ...rest, created:d.toISOString() });
+    return { id };
+  }
+}
+async function updateRiff(id, change){
+  const riff = await readRiff(id);
+  if(typeof change.name === "string" && change.name.trim()) riff.name = change.name.trim().slice(0, 100);
+  if(typeof change.notes === "string") riff.notes = change.notes.slice(0, 4000);
+  if(change.tab !== undefined) riff.tab = checkTab(change.tab);
+  if(Array.isArray(change.loop) && change.loop.length === 2 && change.loop.every(Number.isFinite)) riff.loop = change.loop;
+  const { id:_, ...rest } = riff;
+  await writeRiff(id, rest);
+  return riff;
+}
+async function receiveMedia(req, id, name){
+  const riff = await readRiff(id), file = path.join(riffDir(id), name);
+  try{ await pipeline(req, fs.createWriteStream(file + ".part")); }
+  catch(err){ await fsp.rm(file + ".part", { force:true }); throw err; }
+  await fsp.rename(file + ".part", file);
+  if(name === "di.wav") riff.di = name; else riff.media = name;
+  const { id:_, ...rest } = riff;
+  await writeRiff(id, rest);
+}
+function checkTab(tab){
+  const num = Number.isFinite, ok = tab && num(tab.tempo) && tab.tempo >= 30 && tab.tempo <= 400 && num(tab.start) &&
+    (tab.feel === 3 || tab.feel === 4) && Number.isInteger(tab.beats) && tab.beats >= 1 && tab.beats <= 12 &&
+    Array.isArray(tab.notes) && tab.notes.length <= 5000 && tab.notes.every((n) => n && num(n.t) && num(n.d) && Array.isArray(n.midis) &&
+      n.midis.every(Number.isInteger) && (!n.at || (Array.isArray(n.at) && n.at.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger)))));
+  if(!ok) throw new Error("That isn't a valid tab.");
+  return tab;
+}
+const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
+const pitch = (m) => NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
+function describeTab(riff){
+  const { tab, open_midi:open } = riff;
+  if(!tab) return { tab:null, tab_note:"No tab yet. Use open_riff: the page writes it the first time a riff is opened, which takes a few seconds." };
+  const plan = Tab.layout(tab, open, tab.beats, riff.loop[0], riff.loop[1]);
+  return {
+    tab:Tab.text(tab, open, riff.tuning_notes, tab.beats, riff.loop[0], riff.loop[1]),
+    tab_tempo:tab.tempo, tab_tempo_certain:!!(tab.sure || tab.fixed), beats_per_bar:tab.beats, feel:tab.feel === 3 ? "triplet" : "straight",
+    tab_notes:plan.bars.flatMap((bar) => bar.items.map((n) => ({
+      note:n.index, bar:bar.number, beat:Math.round((1 + n.slot / tab.feel) * 100) / 100, time:Math.round(n.t * 100) / 100,
+      pitches:n.midis.map(pitch), frets:n.shape.map(([s, fret]) => ({ string:open.length - s, fret })), fixed:n.fixed || undefined
+    })))
+  };
+}
+function correctTab(riff, args){
+  const { tab, open_midi:open } = riff;
+  if(!tab) throw new Error("This riff has no tab yet. Open it with open_riff first.");
+  if(args.tempo !== undefined){ tab.tempo = args.tempo; tab.fixed = true; }
+  if(args.beat_one !== undefined){ tab.start = args.beat_one; tab.fixed = true; }
+  if(args.beats !== undefined) tab.beats = args.beats;
+  if(args.feel !== undefined){ tab.feel = args.feel === "triplet" ? 3 : 4; tab.fixed = true; }
+  for(const fix of args.notes || []){
+    const n = tab.notes[fix.note];
+    if(!n) throw new Error(`There's no note ${fix.note} in this tab.`);
+    if(fix.remove) n.gone = true;
+    if(fix.automatic) delete n.at;
+    if(fix.frets){
+      const at = fix.frets.map(({ string, fret }) => [open.length - string, fret]).sort((a, b) => a[0] - b[0]);
+      if(at.some(([s, fret]) => !(s >= 0 && s < open.length && fret >= 0 && fret <= 24)) || new Set(at.map((p) => p[0])).size !== at.length)
+        throw new Error(`Note ${fix.note}: this guitar has strings 1 to ${open.length}, frets 0 to 24, and one note per string.`);
+      n.at = at; n.midis = at.map(([s, fret]) => open[s] + fret).sort((a, b) => a - b);
+      delete n.gone;
+    }
+  }
+}
+// Lets open pages know a riff was changed from outside.
+function tellPages(id){
+  for(const tab of tabs.values()) tab.res.write(`data: ${JSON.stringify({ id:null, name:"riff_changed", args:{ id } })}\n\n`);
+}
+// Cuts a riff down to [from, to] seconds. macOS's own avconvert does it without
+// re-encoding. Nothing is replaced until every new file is ready.
+async function trimRiff(id, { from, to }){
+  const riff = await readRiff(id), dir = riffDir(id);
+  if(!(Number.isFinite(from) && Number.isFinite(to) && from >= 0 && to - from >= .5 && from < riff.duration)) throw new Error("That's not a part of this riff.");
+  to = Math.min(to, riff.duration);
+  const ready = [], temp = (name) => path.join(dir, "trimmed-" + name);
+  try{
+    await new Promise((resolve, reject) => execFile("/usr/bin/avconvert", ["--source", path.join(dir, riff.media),
+      "--output", temp(riff.media), "--preset", "PresetPassthrough", "--start", from.toFixed(3), "--duration", (to - from).toFixed(3), "--replace"],
+      { timeout:60000 }, (err) => err ? reject(new Error("The recording couldn't be trimmed.")) : resolve()));
+    if(!(await fsp.stat(temp(riff.media))).size) throw new Error("The recording couldn't be trimmed.");
+    ready.push(riff.media);
+    if(riff.di){
+      const wav = await fsp.readFile(path.join(dir, riff.di)), rate = wav.readUInt32LE(24);
+      const cut = wav.subarray(44 + Math.round(from*rate)*2, 44 + Math.round(to*rate)*2), head = Buffer.from(wav.subarray(0, 44));
+      head.writeUInt32LE(36 + cut.length, 4); head.writeUInt32LE(cut.length, 40);
+      await fsp.writeFile(temp(riff.di), Buffer.concat([head, cut]));
+      ready.push(riff.di);
+    }
+  }catch(err){
+    for(const name of [riff.media, riff.di]) if(name) await fsp.rm(temp(name), { force:true });
+    throw err;
+  }
+  for(const name of ready) await fsp.rename(temp(name), path.join(dir, name));
+  const shift = (t) => Math.round((t - from) * 1000) / 1000, length = Math.round((to - from) * 100) / 100;
+  const move = (list) => (list || []).map((e) => ({ ...e, t:shift(e.t) })).filter((e) => e.t + e.d > 0 && e.t < length);
+  riff.duration = length;
+  riff.events = move(riff.events); riff.chords = move(riff.chords);
+  if(riff.loop) riff.loop = [Math.max(0, shift(riff.loop[0])), Math.min(length, shift(riff.loop[1]))];
+  if(!riff.loop || riff.loop[1] - riff.loop[0] < .3) riff.loop = [0, length];
+  if(riff.tab) riff.tab = { ...riff.tab, start:shift(riff.tab.start), range:riff.tab.range && riff.tab.range.map(shift), notes:move(riff.tab.notes) };
+  const { id:_, ...rest } = riff;
+  await writeRiff(id, rest);
+  return riff;
+}
+function serveMedia(req, res, id, name){
+  const file = path.join(riffDir(id), name);
+  fs.stat(file, (err, stat) => {
+    if(err) return send(res, 404, "Not found");
+    const headers = { "Content-Type":MEDIA[name], "Accept-Ranges":"bytes", "Cache-Control":"no-cache" };
+    let start = 0, end = stat.size - 1, status = 200;
+    const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range || "");   // needed for jumping around in a video
+    if(range && (range[1] || range[2])){
+      if(range[1]){ start = Number(range[1]); if(range[2]) end = Math.min(end, Number(range[2])); }
+      else start = Math.max(0, stat.size - Number(range[2]));
+      if(start > end) return send(res, 416, "Out of range", { "Content-Range":`bytes */${stat.size}` });
+      status = 206; headers["Content-Range"] = `bytes ${start}-${end}/${stat.size}`;
+    }
+    res.writeHead(status, { ...headers, "Content-Length":end - start + 1 });
+    if(req.method === "HEAD") return res.end();
+    const stream = fs.createReadStream(file, { start, end });
+    stream.on("error", () => res.destroy()).pipe(res);
+    res.on("close", () => stream.destroy());
+  });
+}
+async function handleRiffs(req, res, pathname){
+  let parts;
+  try{ parts = pathname.split("/").slice(2).map(decodeURIComponent); }catch(err){ return send(res, 400, "Bad address"); }
+  const [id, name] = parts, read = req.method === "GET" || req.method === "HEAD";
+  if(parts.length === 0 && read) return send(res, 200, await listRiffs(), { "Cache-Control":"no-store" });
+  if(parts.length === 0 && req.method === "POST") return send(res, 200, await createRiff(await readJson(req)));
+  if(parts.length === 1 && req.method === "POST") return send(res, 200, await updateRiff(id, await readJson(req)));
+  if(parts.length === 1 && req.method === "DELETE"){
+    // Not really deleted: moved to a folder the user can empty.
+    const bin = path.join(RIFFS, "Deleted");
+    await fsp.mkdir(bin, { recursive:true });
+    await fsp.rename(riffDir(id), path.join(bin, id));
+    return send(res, 200, { deleted:id });
+  }
+  if(parts.length === 2 && name === "trim" && req.method === "POST") return send(res, 200, await trimRiff(id, await readJson(req)));
+  if(parts.length === 2 && Object.hasOwn(MEDIA, name)){
+    if(read) return serveMedia(req, res, id, name);
+    if(req.method === "PUT"){ await receiveMedia(req, id, name); return send(res, 200, { saved:name }); }
+  }
+  return send(res, 404, "Not found");
 }
 
 // ---------- guitar DI ----------
@@ -268,6 +523,8 @@ async function handle(req, res){
     if(answer) return send(res, 200, answer);
     res.writeHead(202); return res.end();
   }
+
+  if(url.pathname === "/riffs" || url.pathname.startsWith("/riffs/")) return handleRiffs(req, res, url.pathname);
 
   if(url.pathname === "/di" && req.method === "GET"){
     // Other sites can request a URL without an Origin header, but can't add this one.

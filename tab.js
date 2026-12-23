@@ -1,0 +1,369 @@
+// Turns a saved riff into tab. Used by the page, and by server.js for Claude.
+//
+//   transcribe  the recording -> when each note was picked and what it was
+//   findTempo   those times   -> beats per minute and where a beat falls
+//   finger      the notes     -> a string and fret for each
+//   layout      all of it     -> bars, for drawing or for plain text
+//
+// Audio says which note was played but not where on the neck, so `finger` picks
+// the easiest way to play it, working around any places the player has fixed.
+(function(global){
+  "use strict";
+
+  var Pitch = global.HendrixPitch, Chords = global.HendrixChords;
+  var FRETS = 24;
+
+  // ---------- picking ----------
+  var HOP = 256, SIZE = 1024;
+
+  // Pick strokes: sudden rises across many bands at once. Low strings ringing
+  // together also swell and fade, but slowly, in few bands, and mostly low down, so
+  // each band is compared with the loudest it and its neighbours were just before,
+  // and the upper bands count for more.
+  var PICK = { bands:36, low:130, back:4, squash:350, low_weight:.45, over:1.45, floor:.085 };
+  function onsets(x, rate){
+    var frames = Math.max(0, Math.floor((x.length - SIZE) / HOP) + 1), flux = new Float32Array(frames), loud = new Float32Array(frames);
+    var bands = PICK.bands, level = [], coef = [], weight = [], total = 0, win = new Float32Array(SIZE), part = new Float32Array(SIZE), k, b, f, i;
+    for(b=0;b<bands;b++){
+      var hz = PICK.low * Math.pow(7000/PICK.low, b/(bands-1));
+      coef.push(2 * Math.cos(2 * Math.PI * hz / rate));
+      weight.push(PICK.low_weight + (1 - PICK.low_weight) * Math.min(1, Math.max(0, Math.log2(hz/200) / 2.5)));
+      total += weight[b];
+    }
+    for(k=0;k<SIZE;k++) win[k] = .5 - .5 * Math.cos(2 * Math.PI * k / SIZE);
+    for(f=0;f<frames;f++){
+      var e = 0, now = new Float32Array(bands);
+      for(k=0;k<SIZE;k++){ part[k] = x[f*HOP+k] * win[k]; e += part[k]*part[k]; }
+      loud[f] = Math.sqrt(e / SIZE);
+      for(b=0;b<bands;b++){                              // Goertzel: one frequency at a time, no FFT needed
+        var s1 = 0, s2 = 0, c = coef[b];
+        for(k=0;k<SIZE;k++){ var s = part[k] + c*s1 - s2; s2 = s1; s1 = s; }
+        now[b] = Math.sqrt(Math.max(0, s1*s1 + s2*s2 - c*s1*s2)) * 4 / SIZE;
+      }
+      level.push(now);
+    }
+    // Relative to how loud this recording gets, so quiet players work too.
+    var peak = 0, out = [], sec = HOP / rate;
+    for(f=0;f<frames;f++) peak = Math.max(peak, loud[f]);
+    if(!peak) return { list:[], loud:loud, sec:sec, gate:1 };
+    level.forEach(function(row){ for(b=0;b<bands;b++) row[b] = Math.log(1 + PICK.squash * row[b] / peak); });
+    for(f=PICK.back;f<frames;f++){
+      var rise = 0, was = level[f-PICK.back], now2 = level[f];
+      for(b=0;b<bands;b++) rise += weight[b] * Math.max(0, now2[b] - Math.max(was[b], b ? was[b-1] : 0, b < bands-1 ? was[b+1] : 0));
+      flux[f] = rise / total;
+    }
+    var gate = Math.max(.0004, peak * .02), gap = Math.round(.055 / sec);
+    for(f=2;f<frames-2;f++){
+      var top = true, near = [], after = 0;
+      for(i=Math.max(0, f-5);i<=Math.min(frames-1, f+5);i++) if(flux[i] > flux[f] || (flux[i] === flux[f] && i < f)) top = false;
+      if(!top) continue;
+      for(i=Math.max(0, f-24);i<Math.min(frames, f+25);i++) near.push(flux[i]);
+      near.sort(function(a, b){ return a - b; });
+      if(flux[f] < near[near.length >> 1] * PICK.over + PICK.floor) continue;
+      for(i=f;i<Math.min(frames, f+10);i++) after = Math.max(after, loud[i]);
+      if(after < gate) continue;
+      var last = out[out.length-1];
+      if(last && f - last.f < gap){ if(flux[f] > last.w){ last.f = f; last.w = flux[f]; } continue; }
+      out.push({ f:f, w:flux[f] });
+    }
+    return { list:out.map(function(o){ return { t:(o.f*HOP + SIZE*.35) / rate, w:o.w }; }), loud:loud, sec:sec, gate:gate };
+  }
+
+  function midiOf(hz){ return 69 + 12 * Math.log2(hz / 440); }
+  function middle(list){ return list.slice().sort(function(a, b){ return a - b; })[list.length >> 1]; }
+
+  // Reads x (one channel, floats) and returns [{ t, d, midis, slur? }], times in
+  // seconds from the start of x. midis is empty when a pick stroke had no clear pitch.
+  // `lowest` is the lowest open string. `pause` is awaited now and then so a page
+  // stays responsive.
+  async function transcribe(x, rate, lowest, pause){
+    var on = onsets(x, rate), n = Pitch.windowSize(rate), buf = new Float32Array(n);
+    var analyser = new Chords.Analyser(rate), wide = new Float32Array(analyser.n), notes = [], i, k;
+    var end = x.length / rate;
+
+    // The single pitch at time t, using nothing from before `from`.
+    function pitchAt(t, from){
+      var stop = Math.min(x.length, Math.round(t * rate)), start = Math.max(0, stop - n, Math.round(from * rate));
+      if(stop - start < n * .3) return null;
+      buf.fill(0);
+      buf.set(x.subarray(start, stop), n - (stop - start));
+      var hz = Pitch.detect(buf, rate);
+      return hz ? midiOf(hz) : null;
+    }
+    function silentFrom(from, to){
+      for(var f=Math.round(from/on.sec)+6;f*on.sec<to && f<on.loud.length;f++) if(on.loud[f] < on.gate * .5) return f * on.sec;
+      return to;
+    }
+    // Damping the strings makes a click too, but the sound drops instead of growing.
+    function letGo(at){
+      var f = Math.round(at/on.sec), was = 0, now = 0;
+      for(var i=4;i<10;i++){ was += on.loud[f-i] || 0; now += on.loud[f+i] || 0; }
+      return now < was * .5;
+    }
+    var parts = on.list.map(function(o, i){
+      var next = on.list[i+1] ? on.list[i+1].t : end;
+      return { t:o.t, w:o.w, next:next, stop:silentFrom(o.t, next) };
+    });
+    for(i=0;i<parts.length;i++){
+      var p = parts[i], len = p.stop - p.t, reads = [];
+      for(var t=p.t+.06;t<=Math.max(p.t+.061, p.stop-.004);t+=.03){
+        var m = pitchAt(t, p.t - .003);
+        if(m !== null) reads.push({ t:t, m:m });
+        if(reads.length >= 40) break;
+      }
+      p.reads = reads;
+      p.pitch = reads.length ? Math.round(middle(reads.slice(0, 5).map(function(r){ return r.m; }))) : null;
+      if(pause && i % 8 === 7) await pause(i / parts.length * .6);
+    }
+    for(i=0;i<parts.length;i++){
+      p = parts[i];
+      // Chords need a longer look, so borrow from the strokes after it if they sound the same.
+      var stop = p.stop;
+      for(k=i+1;k<parts.length && stop - p.t < .34 && parts[k].pitch === p.pitch && parts[k].t - stop < .02;k++) stop = parts[k].stop;
+      var from = Math.round((p.t + .008) * rate), count = Math.min(analyser.n, Math.round((stop - p.t - .008) * rate), x.length - from);
+      var chord = null;
+      if(count > rate * .07){
+        wide.fill(0);
+        var pad = (analyser.n - count) >> 1, edge = Math.min(count >> 2, Math.round(rate * .02));
+        for(k=0;k<count;k++) wide[pad+k] = x[from+k] * Math.min(1, (k+1)/edge, (count-k)/edge);
+        chord = Chords.match(analyser.notes(wide), null);
+      }
+      var isChord = chord && chord.midis.length > 1 && !(p.pitch !== null && p.pitch >= chord.midis[0]);
+      if(isChord){
+        var bass = chord.midis[0], held = chord.midis;
+        // Anything above the octave in a power chord is an overtone.
+        if(chord.suffix === "5") held = held.filter(function(m){ return m <= bass + 12; });
+        // Low down, the 3rd overtone of each string is strong enough to pass for a note.
+        else if(bass < 40) held = held.filter(function(m){ return held.indexOf(m - 19) < 0 && held.indexOf(m - 26) < 0; });
+        notes.push({ t:p.t, d:p.stop - p.t, midis:held, w:p.w });
+      } else if(p.pitch !== null && p.pitch < lowest){
+        // Lower than the guitar goes: a power chord, whose notes together repeat at
+        // the rate of a note an octave below the root.
+        notes.push({ t:p.t, d:p.stop - p.t, midis:[p.pitch + 12, p.pitch + 19], w:p.w, short:true });
+      }
+      else if(p.pitch === null){ if(p.w > .35 && p.next - p.t > .09 && !letGo(p.t)) notes.push({ t:p.t, d:p.stop - p.t, midis:[], w:p.w }); }
+      else {
+        // Hammer-ons, pull-offs and slides change the pitch without a pick stroke.
+        var cur = { t:p.t, d:0, midis:[p.pitch], w:p.w }, streak = 0;
+        notes.push(cur);
+        p.reads.forEach(function(r, j){
+          var m = Math.round(r.m), jump = Math.abs(m - cur.midis[0]);
+          if(!jump || jump > 7 || Math.abs(r.m - m) > .3){ streak = 0; return; }
+          streak = j && Math.round(p.reads[j-1].m) === m ? streak + 1 : 1;
+          if(streak < 2) return;
+          var at = p.reads[j-1].t - .045;
+          if(at - cur.t < .05) return;
+          cur.d = at - cur.t;
+          cur = { t:at, d:0, midis:[m], w:p.w * .5, slur:true };
+          notes.push(cur);
+          streak = 0;
+        });
+        cur.d = p.stop - cur.t;
+      }
+      if(pause && i % 8 === 7) await pause(.6 + i / parts.length * .4);
+    }
+    // The same power chord heard with and without its octave is most likely the
+    // same shape each time, so go with the majority.
+    var shapes = {};
+    function kind(o){ return o.midis.length > 1 && o.midis.length < 4 && o.midis[1] === o.midis[0] + 7 ? o.midis[0] : null; }
+    notes.forEach(function(o){ var k = kind(o); if(k !== null && !o.short){ var c = shapes[k] = shapes[k] || [0, 0]; c[o.midis.length === 3 ? 1 : 0]++; } });
+    notes.forEach(function(o){
+      var k = kind(o);
+      if(k !== null && !o.short && shapes[k][0] && shapes[k][1]) o.midis = shapes[k][1] >= shapes[k][0] ? [k, k+7, k+12] : [k, k+7];
+    });
+    // Short power chords borrow their full shape from the same chord nearby.
+    notes.forEach(function(o){
+      if(!o.short) return;
+      var near = null;
+      notes.forEach(function(c){
+        if(!c.short && c.midis.length > 1 && c.midis[0] === o.midis[0] && c.midis[1] === o.midis[1] &&
+           (!near || Math.abs(c.t - o.t) < Math.abs(near.t - o.t))) near = c;
+      });
+      if(near) o.midis = near.midis;
+    });
+    return notes.map(function(o){
+      var r = { t:Math.round(o.t*1000)/1000, d:Math.round(Math.max(.03, o.d)*1000)/1000, midis:o.midis, w:Math.round(o.w*100)/100 };
+      if(o.slur) r.slur = true;
+      return r;
+    });
+  }
+
+  // ---------- tempo ----------
+  // How well the strokes fall on a grid of `step` seconds, 0 to 1, and its phase.
+  function grid(notes, step){
+    var re = 0, im = 0, sum = 0;
+    notes.forEach(function(n){ var a = 2*Math.PI*n.t/step; re += n.w*Math.cos(a); im += n.w*Math.sin(a); sum += n.w; });
+    return { fit:sum ? Math.hypot(re, im)/sum : 0, phase:(Math.atan2(im, re)/(2*Math.PI)*step + step) % step };
+  }
+  // `known` is the metronome's tempo, if it was running. Returns { tempo, start, feel, sure }:
+  // start is a time a beat falls on, feel is how many steps a beat is divided into (4 or 3).
+  function findTempo(notes, known){
+    notes = notes.filter(function(n){ return !n.slur; }).map(function(n){ return { t:n.t, w:Math.sqrt(n.w || 1) }; });
+    if(!notes.length) return { tempo:known || 120, start:0, feel:4, sure:!!known };
+    if(notes.length < 4) return { tempo:known || 120, start:notes[0].t, feel:4, sure:!!known };
+    var best = null, span = notes[notes.length-1].t - notes[0].t;
+    function score(bpm){
+      var beat = 60/bpm, one = grid(notes, beat), two = grid(notes, beat/2);
+      [4, 3].forEach(function(feel){
+        var fine = grid(notes, beat/feel);
+        // A fine grid fits anything, so the coarser ones count too, and ordinary tempos are favoured.
+        var s = fine.fit * (feel === 4 ? 1 : .93) + .45 * (feel === 4 ? two.fit : one.fit) + .35 * one.fit;
+        s *= Math.exp(-.5 * Math.pow(Math.log2(bpm/115) / .75, 2));
+        if(!best || s > best.s) best = { s:s, bpm:bpm, feel:feel, fit:fine.fit };
+      });
+    }
+    if(known) score(known);
+    else {
+      var step = Math.min(.5, 3 / Math.max(3, span));     // longer riffs pin the tempo down more tightly
+      for(var bpm=60;bpm<=200;bpm+=step) score(bpm);
+      var near = best.bpm;
+      for(bpm=near-step;bpm<=near+step;bpm+=step/10) score(bpm);
+      if(Math.abs(best.bpm - Math.round(best.bpm)) < .35){
+        var whole = grid(notes, 60/Math.round(best.bpm)/best.feel).fit;
+        if(whole > best.fit - .03) best.bpm = Math.round(best.bpm);
+      }
+    }
+    // The riff most likely starts on a beat, unless most of its weight says otherwise.
+    var beat = 60/best.bpm, sub = beat/best.feel, fine = grid(notes, sub);
+    var first = notes[0].t, start = fine.phase + Math.round((first - fine.phase)/sub)*sub;
+    var top = null;
+    for(var i=0;i<best.feel;i++){
+      var at = start + i*sub, on = 0;
+      notes.forEach(function(n){ var off = Math.abs(((n.t - at)/beat % 1 + 1.5) % 1 - .5); if(off < .5/best.feel) on += n.w; });
+      if(i === 0) on *= 1.8;
+      if(!top || on > top.on) top = { on:on, at:i ? at - beat : at };
+    }
+    return { tempo:Math.round(best.bpm*10)/10, start:Math.round(top.at*1000)/1000, feel:best.feel, sure:!!known || (best.fit > .75 && notes.length >= 8) };
+  }
+
+  // ---------- fingering ----------
+  // `open` is each string's open note, lowest string first, as are string indexes.
+  function places(midi, open){
+    var out = [];
+    open.forEach(function(o, s){ if(midi - o >= 0 && midi - o <= FRETS) out.push([s, midi - o]); });
+    return out;
+  }
+  function chordShapes(midis, open){
+    var shapes = [];
+    (function add(i, shape, lo, hi){
+      if(shapes.length > 400) return;
+      if(i === midis.length){ shapes.push(shape); return; }
+      places(midis[i], open).forEach(function(p){
+        var last = shape[shape.length-1];
+        if(last && p[0] <= last[0]) return;
+        var l = p[1] ? Math.min(lo, p[1]) : lo, h = p[1] ? Math.max(hi, p[1]) : hi;
+        if(h - l > 4) return;
+        add(i + 1, shape.concat([p]), l, h);
+      });
+    })(0, [], 99, 0);
+    return shapes;
+  }
+  function shapesFor(note, open){
+    if(note.at) return [note.at];                         // fixed by the player
+    if(!note.midis.length) return [[]];
+    if(note.midis.length === 1) return places(note.midis[0], open).map(function(p){ return [p]; });
+    // If it can't be held as heard, a doubled octave was probably an overtone.
+    var midis = note.midis.slice().sort(function(a, b){ return a - b; });
+    for(;;){
+      var shapes = chordShapes(midis, open);
+      if(shapes.length || midis.length === 1) return shapes;
+      var drop = -1;
+      for(var i=midis.length-1;i>0 && drop<0;i--) if(midis.slice(0, i).some(function(m){ return (midis[i]-m) % 12 === 0; })) drop = i;
+      midis.splice(drop < 0 ? midis.length-1 : drop, 1);
+    }
+  }
+  function shapeCost(shape){
+    var cost = 0;
+    for(var i=1;i<shape.length;i++) cost += (shape[i][0] - shape[i-1][0] - 1) * .6;     // skipped strings
+    var fretted = shape.filter(function(p){ return p[1]; }).map(function(p){ return p[1]; });
+    if(fretted.length > 1) cost += (Math.max.apply(null, fretted) - Math.min.apply(null, fretted)) * .3;
+    return cost;
+  }
+  // Finds the least hand movement over the whole riff. Returns a shape, [[string, fret], …], per note.
+  function finger(notes, open){
+    var layers = [], prev = null;
+    notes.forEach(function(note, i){
+      var gap = i ? note.t - notes[i-1].t : 1;
+      var layer = shapesFor(note, open).map(function(shape){
+        var frets = shape.map(function(p){ return p[1]; }).filter(Boolean);
+        var lo = frets.length ? Math.min.apply(null, frets) : null, hi = frets.length ? Math.max.apply(null, frets) : null;
+        var best = null;
+        (prev || [{ cost:0, hand:null, shape:[] }]).forEach(function(from, k){
+          var hand = from.hand, cost = from.cost;
+          if(lo !== null){
+            if(hand === null) hand = lo;
+            var barre = frets.filter(function(f){ return f === lo; }).length > 1;    // one finger flat across, so the hand is right there
+            var move = barre ? Math.abs(hand - lo) * .6 : Math.max(0, hand - lo, hi - (hand + 3));
+            if(move) hand = barre || hand > lo ? lo : Math.max(1, hi - 3);
+            cost += move * (gap > .6 ? .5 : 1) + (move ? .4 : 0) + hand * .05;
+            if(shape.length === 1) cost += .02 * lo;
+          } else if(shape.length && hand !== null && hand > 5) cost += .3;
+          if(shape.length && from.shape.length) cost += Math.abs(shape[0][0] - from.shape[0][0]) * .12;
+          // Chords usually move as one shape along the same strings.
+          if(shape.length > 1 && from.shape.length > 1 && shape[0][0] !== from.shape[0][0]) cost += .8;
+          if(best === null || cost < best.cost) best = { cost:cost, hand:hand, from:k };
+        });
+        return { shape:shape, cost:best.cost + shapeCost(shape), hand:best.hand, from:best.from };
+      });
+      if(!layer.length) layer = [{ shape:[], cost:0, hand:null, from:0 }];
+      layers.push(layer);
+      prev = layer;
+    });
+    var out = [], at = 0;
+    if(prev) prev.forEach(function(s, k){ if(s.cost < prev[at].cost) at = k; });
+    for(var i=layers.length-1;i>=0;i--){ out[i] = layers[i][at].shape; at = layers[i][at].from; }
+    return out;
+  }
+  // Other ways to play one note or chord, easiest first.
+  function options(note, open){
+    return shapesFor({ midis:note.midis }, open).sort(function(a, b){
+      var f = function(s){ return shapeCost(s) + s.reduce(function(m, p){ return m + p[1]; }, 0) / s.length * .2; };
+      return f(a) - f(b);
+    });
+  }
+
+  // ---------- bars ----------
+  // tab: { notes, tempo, start, feel }, start being the first beat of a bar.
+  // Only notes between from and to are included. Bars are numbered from 1, at the
+  // one holding the first note.
+  function layout(tab, open, beats, from, to){
+    var step = 60/tab.tempo/tab.feel, perBar = beats*tab.feel, notes = [];
+    tab.notes.forEach(function(n, i){ if(!n.gone && n.t >= from - .03 && n.t < to) notes.push(Object.assign({ index:i }, n)); });
+    var shapes = finger(notes, open), bars = [], first = null, taken = {};
+    notes.forEach(function(n, i){
+      var slot = Math.round((n.t - tab.start)/step);
+      if(taken[slot] !== undefined && taken[slot + 1] === undefined && n.t > tab.start + slot*step) slot++;    // two strokes, one slot
+      while(taken[slot] !== undefined && slot < taken.last + 1) slot++;
+      taken[slot] = i; taken.last = slot;
+      var bar = Math.floor(slot/perBar);
+      if(first === null) first = bar;
+      while(bars.length <= bar - first) bars.push({ number:bars.length + 1, t:tab.start + (first + bars.length)*perBar*step, items:[] });
+      bars[bar - first].items.push({ index:n.index, slot:slot - bar*perBar, t:n.t, d:n.d, slur:!!n.slur, fixed:!!n.at, shape:shapes[i], midis:n.midis });
+    });
+    return { bars:bars, perBar:perBar, step:step };
+  }
+
+  function text(tab, open, names, beats, from, to){
+    var plan = layout(tab, open, beats, from, to), rows = [], perRow = plan.perBar > 16 ? 1 : 2;
+    for(var r=0;r<plan.bars.length;r+=perRow){
+      var lines = open.map(function(_, s){ return (names[s] + "  ").slice(0, 2) + "|"; }), head = "   ";
+      plan.bars.slice(r, r + perRow).forEach(function(bar){
+        head += (bar.number + " ".repeat(80)).slice(0, plan.perBar*3 + 1);
+        for(var slot=0;slot<plan.perBar;slot++){
+          var item = bar.items.filter(function(x){ return x.slot === slot; })[0];
+          open.forEach(function(_, s){
+            var cell = "";
+            if(item && !item.midis.length) cell = s === 0 ? "x" : "";
+            else if(item) item.shape.forEach(function(p){ if(p[0] === s) cell = String(p[1]); });
+            lines[s] += (cell + "---").slice(0, 3);
+          });
+        }
+        lines = lines.map(function(l){ return l + "|"; });
+      });
+      rows.push(head.replace(/\s+$/, "") + "\n" + lines.reverse().join("\n"));
+    }
+    return rows.join("\n\n");
+  }
+
+  global.HendrixTab = { transcribe:transcribe, findTempo:findTempo, finger:finger, options:options, layout:layout, text:text, onsets:onsets, PICK:PICK };
+})(typeof window !== "undefined" ? window : globalThis);

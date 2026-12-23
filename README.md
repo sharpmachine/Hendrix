@@ -48,6 +48,17 @@ It's one HTML page. No install, no build step, no account, no framework.
 
 - **Wake Interface:** some USB audio interfaces nod off during silence and swallow the first few seconds of sound. One button (or MIDI pad) loops a short tone until you stop it — no more blasting audio to get it going.
 
+### Riff capture
+For when you play something good and weren't recording. Turn **Capture** on and Hendrix keeps the last minute or two; press **Save riff** (or hit a MIDI pad, or tell Claude "save that") *after* you've played it.
+
+- **See how you played it:** each riff has video of your hands if you pick a camera in Settings, your processed sound, the Helix DI if you use it, and the tuning, key, tempo, notes and chords.
+- **Relearn it:** drag across the notes to loop a part, slow it to 75, 50 or 25% without changing the pitch, and watch the notes light up on the neck. Hendrix starts with the last thing you played already looped, and switches to the riff's tuning while it's open.
+- **Tempo and tab:** Hendrix works out the tempo and drafts a tab of the looped part. Pitches come from the recording; the fingering is a best guess, since sound alone can't say which string you used. Click a note to move it to another position, change its fret or remove it, and the notes around it are re-fingered to suit. Halve or double the tempo and set where the bar starts if the rhythm looks off, then copy the tab as text.
+- **Stay in frame:** while capture is on, a camera preview stays in the corner. Click it to enlarge it.
+- **No dead air:** silence at both ends is trimmed when a riff is saved (on a Mac).
+- **Write it down:** add notes on position and fingering. They save as you type.
+- **Your files:** everything is stored on your computer, in `Movies/Hendrix Riffs`, as ordinary video, audio and JSON files. Deleted riffs go to a `Deleted` folder inside it.
+
 ### Hands-free: "Hey Hendrix"
 Turn on voice control and talk to the app while you play. Speech recognition runs **entirely offline, in your browser**, using [Vosk](https://alphacephei.com/vosk/) — your microphone audio never leaves your machine.
 
@@ -67,14 +78,14 @@ Turn on voice control and talk to the app while you play. Speech recognition run
 Nearly every control can be driven from a MIDI keyboard or pad controller (built and tested with an Akai MPK). Hendrix uses **MIDI learn**, so there's nothing to configure by hand — click **Learn**, move a knob or hit a pad, done. Mappings are saved in your browser.
 
 - **Knobs:** tempo, string count, tuning, scale, position, beats per measure, highlighted chord.
-- **Pads:** metronome start/stop, tap tempo, wake interface, accent on/off, names/degrees.
+- **Pads:** metronome start/stop, tap tempo, wake interface, accent on/off, names/degrees, save riff.
 - **Root Keys:** flip it on and just play a note — any C on the keyboard sets the root to C, any F♯ to F♯. No per-key mapping.
 - **Listen to:** by default Hendrix ignores the virtual MIDI ports DAWs create (Logic's control-surface messages use the same numbers as many pads). Pick a specific port, or all of them, in Settings.
 
 ### Claude
 Hendrix includes an MCP server, so [Claude](https://claude.com/claude-code) can see and control the page. On a voice call that means asking for things in your own words: *"put me in Drop E, E Phrygian, 140 BPM"*, *"show me an Em arpeggio near the fifth fret"*, *"drill me on the notes I'm slowest at"*.
 
-It can read what's on screen and the notes and chords you've just played, change any setting, mark its own notes on the neck, and run Find the Note and review your results.
+It can read what's on screen and the notes and chords you've just played, change any setting, mark its own notes on the neck, save, find and play back riffs, read and correct their tabs, and run Find the Note and review your results.
 
 With Hendrix running (see below), connect it to Claude Code once:
 
@@ -120,7 +131,7 @@ For another interface, change the device name and channel in `DI` in [`server.js
 
 ## Under the hood
 
-Nearly everything lives in [`index.html`](index.html), with note detection (the YIN pitch algorithm) in [`pitch.js`](pitch.js), chord detection in [`chords.js`](chords.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the DI helper in [`native/HendrixAudio.swift`](native/HendrixAudio.swift), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
+Nearly everything lives in [`index.html`](index.html), with note detection (the YIN pitch algorithm) in [`pitch.js`](pitch.js), chord detection in [`chords.js`](chords.js), the riff recorder in [`riffs.js`](riffs.js), tempo and tab in [`tab.js`](tab.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the DI helper in [`native/HendrixAudio.swift`](native/HendrixAudio.swift), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
 
 ---
 
