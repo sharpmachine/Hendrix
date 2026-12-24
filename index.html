@@ -218,6 +218,7 @@
   .fretnums{position:relative;height:16px;margin-left:var(--openw);font-size:10.5px;color:var(--muted);}
   .fretnums span{position:absolute;transform:translateX(-50%);}
   .fretnums span.dot{color:var(--bone);}
+  .fretnums.below{margin-top:5px;}
 
   .board-row{display:flex;align-items:stretch;}
   .open-col{width:var(--openw);flex:0 0 var(--openw);position:relative;}
@@ -499,6 +500,7 @@
           <div class="notes" id="noteLayer"></div>
         </div>
       </div>
+      <div class="fretnums below" id="fretnumsBelow" aria-hidden="true"></div>
     </div>
   </div>
 
@@ -1087,6 +1089,7 @@
       if(DOT_SET.indexOf(i)>-1 || DBL_SET.indexOf(i)>-1) sp.className = "dot";
       el.fretnums.appendChild(sp);
     }
+    document.getElementById("fretnumsBelow").innerHTML = el.fretnums.innerHTML;
 
     // strings render high (last in array) at top
     var order = state.tuning.slice().reverse();
