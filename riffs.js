@@ -1,9 +1,10 @@
 // The recording half of riff capture. The page keeps this running so that a riff
-// can be saved after it's been played.
+// can be saved after it's been played, and records on request beside it.
 (function(global){
   "use strict";
 
   var PERIOD = 60000;      // a save reaches back one to two of these
+  var KEPT = 2 * PERIOD / 1000 + 10;      // seconds of DI needed for that
 
   var VIDEO_TYPES = ["video/mp4;codecs=avc1.64001f,mp4a.40.2", "video/mp4", "video/webm;codecs=vp9,opus", "video/webm"];
   var SOUND_TYPES = ["audio/mp4;codecs=mp4a.40.2", "audio/mp4", "audio/webm;codecs=opus", "audio/webm"];
@@ -24,16 +25,21 @@
     }, 1000);
   }
   RollingRecorder.prototype.begin = function(){
+    this.takes.push(this.record());
+    if(this.takes.length > 2) discard(this.takes.shift());
+  };
+  // Starts a recording that lasts until it's given to finish() or discard().
+  RollingRecorder.prototype.record = function(){
     var self = this, take = { parts:[], at:performance.now() };
     take.rec = new MediaRecorder(this.stream, { mimeType:this.type, videoBitsPerSecond:4000000, audioBitsPerSecond:192000 });
     take.rec.ondataavailable = function(e){ if(e.data.size) take.parts.push(e.data); };
     take.rec.onerror = function(e){ if(self.onerror) self.onerror(e.error); };
+    take.rec.onstop = function(){ take.endedAt = performance.now(); };      // by itself, when the inputs go
     take.rec.start(1000);
-    this.takes.push(take);
-    if(this.takes.length > 2) discard(this.takes.shift());
+    return take;
   };
   function discard(take){
-    take.rec.ondataavailable = take.rec.onerror = null;
+    take.rec.ondataavailable = take.rec.onerror = take.rec.onstop = null;
     if(take.rec.state !== "inactive") take.rec.stop();
     take.parts = [];
   }
@@ -42,16 +48,21 @@
   };
   // Resolves to the longest recording so far; a new one starts in its place.
   RollingRecorder.prototype.save = function(){
-    var self = this, take = this.takes.shift();
+    var take = this.takes.shift();
     if(!this.takes.length) this.begin();
+    return this.finish(take);
+  };
+  RollingRecorder.prototype.finish = function(take){
+    var type = this.type.split(";")[0];
     return new Promise(function(resolve, reject){
-      if(take.rec.state === "inactive") return reject(new Error("The recording had already stopped"));
-      take.rec.onstop = function(){
-        var blob = new Blob(take.parts, { type:self.type.split(";")[0] });
+      var endedAt = take.endedAt || performance.now();
+      var done = function(){
+        var blob = new Blob(take.parts, { type:type });
         if(blob.size) resolve({ blob:blob, startedAt:take.at, endedAt:endedAt }); else reject(new Error("Nothing was recorded"));
       };
-      var endedAt = performance.now();
-      take.rec.stop();
+      if(take.endedAt) return done();
+      take.rec.onstop = done;
+      if(take.rec.state !== "inactive") take.rec.stop();
     });
   };
   RollingRecorder.prototype.stop = function(){
@@ -60,12 +71,20 @@
     this.takes = [];
   };
 
-  // The last couple of minutes of the DI, as 16-bit samples. Times are performance.now().
-  function SampleRing(rate){
+  // The last `seconds` of the DI, as 16-bit samples. Times are performance.now().
+  function SampleRing(rate, seconds){
     this.rate = rate;
-    this.data = new Int16Array(rate * (2 * PERIOD / 1000 + 10));
+    this.data = new Int16Array(rate * seconds);
     this.total = 0; this.at = 0;
   }
+  // A longer or shorter one, holding as much of this one as fits.
+  SampleRing.prototype.resized = function(seconds){
+    var next = new SampleRing(this.rate, seconds), from = this.data.length, to = next.data.length;
+    if(from === to) return this;
+    for(var k=Math.max(0, this.total - Math.min(from, to));k<this.total;k++) next.data[k % to] = this.data[k % from];
+    next.total = this.total; next.at = this.at;
+    return next;
+  };
   SampleRing.prototype.push = function(samples, now){
     var n = this.data.length, w = this.total % n;
     for(var i=0;i<samples.length;i++){
@@ -199,5 +218,5 @@
     return bytes;
   }
 
-  global.HendrixRiffs = { cut:cut, title:title, playedSpan:playedSpan, lastPhrase:lastPhrase, RollingRecorder:RollingRecorder, SampleRing:SampleRing, wav:wav, lag:lag, PERIOD:PERIOD };
+  global.HendrixRiffs = { cut:cut, title:title, playedSpan:playedSpan, lastPhrase:lastPhrase, RollingRecorder:RollingRecorder, SampleRing:SampleRing, wav:wav, lag:lag, discard:discard, KEPT:KEPT };
 })(typeof window !== "undefined" ? window : globalThis);

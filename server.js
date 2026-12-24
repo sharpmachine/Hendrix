@@ -15,6 +15,7 @@ const path = require("path");
 const { execFile } = require("child_process");
 const { randomUUID } = require("crypto");
 const { pipeline } = require("stream/promises");
+const { spaceFrames } = require("./mp4.js");
 
 const PORT = Number(process.argv[2] || process.env.PORT || 8080);
 const ROOT = __dirname;
@@ -114,8 +115,15 @@ const TOOLS = [
     "How the user is doing at Find the Note: average time, wrong answers and give-ups for each note and string, slowest first.", {
       days:{ type:"integer", minimum:1, maximum:365, description:"Only look this far back. Default 30." }
     }, [], true),
+  tool("record_riff",
+    "Record a riff on purpose, for when the user says they're about to play one: start when they're ready, stop to save it. " +
+    "For something they've already played, use save_riff. Stops and saves by itself after ten minutes.", {
+      action:{ type:"string", enum:["start","stop","discard"], description:"stop saves it, discard doesn't" },
+      name:{ type:"string", maxLength:100, description:"With stop. Leave out unless the user gives one: it gets a random working title, which is in the reply" },
+      notes:{ type:"string", maxLength:4000, description:"With stop. Anything worth remembering, e.g. how it's played" }
+    }, ["action"]),
   tool("save_riff",
-    "Save what the user just played (the last minute or two, with video if a camera is on). Use it as soon as they say something " +
+    "Save what the user just played (the last minute or two, with video if a camera is on), or the recording if one is being made. Use it as soon as they say something " +
     "like \"save that\". Hendrix always keeps the last minute or two while its page is open, so there's nothing to turn on first.", {
       name:{ type:"string", maxLength:100, description:"Leave out unless the user gives one: it gets a random working title, which is in the reply" },
       notes:{ type:"string", maxLength:4000, description:"Anything worth remembering, e.g. how it's played" }
@@ -137,6 +145,7 @@ const TOOLS = [
     "Returns the new tab, with its bars numbered from 1 again. " + STRING_NOTE, {
       id:{ type:"string" },
       keep_bars:{ ...BARS, description:"Trim the riff to just these bars: [first, last]" },
+      trim_to_loop:onOff("Trim the riff to just its loop, the part the tab covers"),
       delete_bars:{ ...BARS, description:"Delete these bars, [first, last], and close the gap" },
       restore_bars:onOff("Bring back everything trimmed or deleted, keeping corrections to the tab"),
       tempo:{ type:"number", minimum:30, maximum:400, description:"BPM. Halve or double it if the rhythm is right but written too fast or slow." },
@@ -219,16 +228,16 @@ async function callTool(name, args){
   }
   if(name === "update_tab"){
     const riff = await readRiff(args.id);
-    if([args.keep_bars, args.delete_bars, args.restore_bars].filter(Boolean).length > 1) throw new Error("Do one of keep_bars, delete_bars and restore_bars at a time.");
+    if([args.keep_bars, args.trim_to_loop, args.delete_bars, args.restore_bars].filter(Boolean).length > 1) throw new Error("Do one of keep_bars, trim_to_loop, delete_bars and restore_bars at a time.");
     correctTab(riff, args);
-    const pieces = barPieces(riff, args);                    // before saving anything, so a wrong bar number changes nothing
+    const pieces = args.trim_to_loop ? [riff.loop] : barPieces(riff, args);       // before saving anything, so a wrong bar number changes nothing
     let result = await updateRiff(args.id, { tab:riff.tab });
     if(pieces) result = await cutRiff(args.id, pieces);
     if(args.restore_bars && riff.pieces) result = await uncutRiff(args.id, true);
     tellPages(args.id);
     return describeTab(result);
   }
-  if(name === "save_riff") return callPage(name, args, 60000);
+  if(name === "save_riff" || name === "record_riff") return callPage(name, args, 60000);
   if(name === "open_riff") return callPage(name, { ...args, riff:await readRiff(args.id) });
   if(name !== "open_page") return callPage(name, args);
   if(currentTab()) return { message:"Hendrix is already open." };
@@ -283,7 +292,7 @@ function readJson(req){
     let size = 0; const parts = [];
     req.on("data", (c) => {
       size += c.length;
-      if(size > 1e6){ reject(new Error("Too large")); req.destroy(); } else parts.push(c);
+      if(size > 1e7){ reject(new Error("Too large")); req.destroy(); } else parts.push(c);
     });
     req.on("end", () => { try{ resolve(JSON.parse(Buffer.concat(parts).toString("utf8"))); }catch(e){ reject(new Error("Invalid JSON")); } });
     req.on("error", reject);
@@ -372,7 +381,7 @@ async function receiveMedia(req, id, name){
 function checkTab(tab){
   const num = Number.isFinite, ok = tab && num(tab.tempo) && tab.tempo >= 30 && tab.tempo <= 400 && num(tab.start) &&
     (tab.feel === 3 || tab.feel === 4) && Number.isInteger(tab.beats) && tab.beats >= 1 && tab.beats <= 12 &&
-    Array.isArray(tab.notes) && tab.notes.length <= 5000 && tab.notes.every((n) => n && num(n.t) && num(n.d) && Array.isArray(n.midis) &&
+    Array.isArray(tab.notes) && tab.notes.length <= 20000 && tab.notes.every((n) => n && num(n.t) && num(n.d) && Array.isArray(n.midis) &&
       n.midis.every(Number.isInteger) && (!n.at || (Array.isArray(n.at) && n.at.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger)))));
   const cuts = tab && tab.cuts;
   if(cuts !== undefined && !(Array.isArray(cuts) && cuts.length <= 200 && cuts.every((c) => Array.isArray(c) && c.length === 2 && c.every(num) && c[1] > c[0])))
@@ -444,10 +453,7 @@ async function trimRiff(id, { from, to }){
   to = Math.min(to, riff.duration);
   const ready = [], temp = (name) => path.join(dir, "trimmed-" + name);
   try{
-    await new Promise((resolve, reject) => execFile("/usr/bin/avconvert", ["--source", path.join(dir, riff.media),
-      "--output", temp(riff.media), "--preset", "PresetPassthrough", "--start", from.toFixed(3), "--duration", (to - from).toFixed(3), "--replace"],
-      { timeout:60000 }, (err) => err ? reject(new Error("The recording couldn't be trimmed.")) : resolve()));
-    if(!(await fsp.stat(temp(riff.media))).size) throw new Error("The recording couldn't be trimmed.");
+    await cutMedia(path.join(dir, riff.media), temp(riff.media), [[from, to]]);
     ready.push(riff.media);
     if(riff.di){
       const wav = await fsp.readFile(path.join(dir, riff.di)), rate = wav.readUInt32LE(24);
@@ -517,6 +523,11 @@ function nest(outer, inner){
   return out.map((p) => p.map((t) => Math.round(t * 1000) / 1000));
 }
 async function cutMedia(from, to, pieces){
+  const media = await fsp.readFile(from), even = path.join(path.dirname(to), "even-" + path.basename(from));
+  if(!spaceFrames(media)) return cutFile(from, to, pieces);
+  try{ await fsp.writeFile(even, media); await cutFile(even, to, pieces); } finally { await fsp.rm(even, { force:true }); }
+}
+async function cutFile(from, to, pieces){
   if(pieces.length === 1) await run("/usr/bin/avconvert", ["--source", from, "--output", to, "--preset", "PresetPassthrough",
     "--start", pieces[0][0].toFixed(3), "--duration", (pieces[0][1] - pieces[0][0]).toFixed(3), "--replace"]);
   else {

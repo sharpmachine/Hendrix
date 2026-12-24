@@ -164,6 +164,9 @@
 
   .riffs{flex-direction:column;align-items:stretch;margin-top:14px;}
   .riff-controls{display:flex;flex-wrap:wrap;gap:9px 18px;align-items:flex-end;}
+  #riffRecord::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:#E5483C;margin-right:7px;}
+  #riffRecord[aria-pressed="true"]{background:#B3362C;border-color:#B3362C;color:#fff;}
+  #riffRecord[aria-pressed="true"]::before{background:#fff;border-radius:1px;}
   .riff-status{font-size:11px;color:var(--muted);padding-bottom:7px;flex:1;min-width:180px;}
   .riff-status.bad{color:#E58B7B;}
   .riff-main{display:grid;grid-template-columns:minmax(0,1fr) 250px;gap:14px;}
@@ -341,8 +344,8 @@
     .simple .voice:has(#voiceToggle[aria-pressed="false"]) > :not(.gear),
     .simple #metroBar:not(:has(#wakeBtn[aria-pressed="true"])),.simple #metroBar .field:not(:has(#wakeBtn)),
     .simple #quizBar .field,.simple #quizBar .btns,
-    .simple #riffBar:not(:has(#riffRetry:not([hidden]))):not(:has(.riff-status.bad)):not(:has(#riffMain:not([hidden]))),
-    .simple #riffBar .riff-controls .field,
+    .simple #riffBar:not(:has(#riffRecord[aria-pressed="true"])):not(:has(#riffRetry:not([hidden]))):not(:has(.riff-status.bad)):not(:has(#riffMain:not([hidden]))),
+    .simple #riffBar:not(:has(#riffRecord[aria-pressed="true"])) .riff-controls .field,
     .simple #riffPlayer:not([hidden]) .riff-hint,.simple #riffTiming,.simple #riffKey,.simple #riffTrim,.simple #riffDelete,
     .simple .riff-main:has(#riffPlayer:not([hidden])) .riff-list,
     .simple #vizBar:not(:has(#vizToggle[aria-pressed="true"])),.simple .viz-controls{display:none;}
@@ -587,7 +590,9 @@
       <div class="field">
         <span class="group-label">Riffs</span>
         <div class="btns">
-          <button id="riffSave" type="button" disabled title="Saves the last minute or two of what you played">Save riff</button>
+          <button id="riffRecord" type="button" aria-pressed="false" disabled title="Records from now until you press Stop, then saves it">Record</button>
+          <button id="riffDiscard" type="button" title="Stops without saving" hidden>Discard</button>
+          <button id="riffSave" type="button" disabled title="For when you weren't recording: saves the last minute or two">Save what I just played</button>
           <button id="riffShow" type="button" aria-pressed="false">Saved riffs</button>
           <button id="riffPeek" type="button" aria-pressed="false" title="See what the camera sees" hidden>Camera view</button>
         </div>
@@ -606,11 +611,12 @@
               <button id="riffPlay" type="button">Play</button>
               <button id="riffLoop" type="button" aria-pressed="true">Loop</button>
               <button id="riffAll" type="button" title="Loop the whole recording">Whole take</button>
+              <button id="riffCut" type="button" title="Cuts away everything outside the loop. Undo brings it back">Trim to loop</button>
             </div>
             <div class="btns" id="riffSpeeds" role="group" aria-label="Speed"></div>
             <span class="riff-info" id="riffTime"></span>
           </div>
-          <div class="riff-hint">Drag across the notes to choose the part to loop, or drag either end of it. The tab below covers that part.</div>
+          <div class="riff-hint">Drag across the notes to choose the part to loop, or drag either end of it. The tab below covers that part. <b>Trim to loop</b> cuts the rest away.</div>
           <div class="riff-tools" id="riffTiming">
             <div class="field"><label for="riffTempo">Tempo</label>
               <div class="btns"><input id="riffTempo" type="number" min="30" max="400" step="0.1" autocomplete="off">
@@ -763,7 +769,7 @@
       <label for="riffCamera">Camera</label>
       <select id="riffCamera" autocomplete="off"></select>
     </div>
-    <div class="midi-hint">Point it at your fretting hand with the whole neck in view. An iPhone nearby shows up here too. The last minute or two is always kept ready to save, and thrown away unless you save it. The camera rests after ten minutes without playing. Riffs are saved on this Mac only, in Movies → Hendrix Riffs.</div>
+    <div class="midi-hint">Point it at your fretting hand with the whole neck in view. An iPhone nearby shows up here too. <b>Record</b> saves everything from when you press it until you press Stop, up to ten minutes. Even when you aren't recording, the last minute or two is kept ready to save, and thrown away unless you save it. The camera rests after ten minutes without playing. Riffs are saved on this Mac only, in Movies → Hendrix Riffs.</div>
   </section>
 
   <section>
@@ -1314,7 +1320,7 @@
     var ms = Date.now() - playingSince;
     if(playingMidi === null || ms < 80) return;   // too short to be deliberate
     played.push({ midi:playingMidi, at:playingSince, ms:ms });
-    if(played.length > 1500) played.shift();   // enough for a saved riff
+    if(played.length > 8000) played.shift();   // enough for a saved riff
   }
   function setPlaying(midiNote){
     if(midiNote === playingMidi) return;
@@ -1335,7 +1341,7 @@
     var ms = Date.now() - playingChordSince;
     if(playingChord && ms >= 150){
       playedChords.push({ chord:playingChord, at:playingChordSince, ms:ms });
-      if(playedChords.length > 500) playedChords.shift();
+      if(playedChords.length > 4000) playedChords.shift();
     }
     playingChord = chord;
     playingChordSince = Date.now();
@@ -1789,7 +1795,8 @@
     { key:"wake",    label:"Wake pad",    btn:"learnWake",    hint:"Hit the pad to bind the wake-interface toggle" },
     { key:"accent",  label:"Accent pad",  btn:"learnAccent",  hint:"Hit the pad to bind the accent-beat-1 toggle" },
     { key:"markers", label:"Markers pad", btn:"learnMarkers", hint:"Hit the pad to bind the names/degrees toggle" },
-    { key:"riff",    label:"Save riff pad", btn:"learnRiff",  hint:"Hit the pad to bind saving a riff" }
+    { key:"record",  label:"Record pad",  btn:"learnRecord",  hint:"Hit the pad to bind starting and stopping a recording" },
+    { key:"riff",    label:"Save riff pad", btn:"learnRiff",  hint:"Hit the pad to bind saving what you just played" }
   ];
   var ALL_SLOTS = CC_SLOTS.concat(NOTE_SLOTS);
 
@@ -1992,6 +1999,10 @@
       }
       if(midi.map.markers && midi.map.markers.type === "note" && d1 === midi.map.markers.number){
         setLabel(state.label === "name" ? "degree" : "name");
+        return;
+      }
+      if(midi.map.record && midi.map.record.type === "note" && d1 === midi.map.record.number){
+        toggleRecording();
         return;
       }
       if(midi.map.riff && midi.map.riff.type === "note" && d1 === midi.map.riff.number){
@@ -2621,11 +2632,11 @@
 
   // ---------- riffs ----------
   // The camera, the sound and the DI are always kept for a minute or two, so a riff can
-  // be saved after playing it. After a while without playing the camera and recorder
+  // be saved after playing it. Record (cap.take) runs beside that, from start to stop. After a while without playing the camera and recorder
   // rest, since there's nothing to keep, and the next note wakes them. server.js stores saved riffs as
   // ordinary files. The recorder itself is in riffs.js.
   var riffEl = {};
-  ["Peek","Save","Show","Status","Retry","Main","Live","LiveVideo","Trim","Tempo","Key","Half","Double","Beats","Feel","One","Copy","Export","Logic","TabInfo","Menu","Edit","Uncut","Whole","Here","Keep","Before","After","Drop","Picked","Help","Hint","Undo","Same","Places","Options","FretRow","Frets","Comment","Down","Up","Mute","Auto","Gone","Tab","Player","Name","Video","Timeline","Play","Loop","All","Speeds",
+  ["Peek","Record","Discard","Cut","Save","Show","Status","Retry","Main","Live","LiveVideo","Trim","Tempo","Key","Half","Double","Beats","Feel","One","Copy","Export","Logic","TabInfo","Menu","Edit","Uncut","Whole","Here","Keep","Before","After","Drop","Picked","Help","Hint","Undo","Same","Places","Options","FretRow","Frets","Comment","Down","Up","Mute","Auto","Gone","Tab","Player","Name","Video","Timeline","Play","Loop","All","Speeds",
    "Time","Notes","Info","Delete","Close","List","Camera"].forEach(function(k){ riffEl[k] = document.getElementById("riff" + k); });
   var RIFF_KEY = "hendrix_riffs", SPEEDS = [.25, .5, .75, 1];
   var riffPrefs = { camera:"default" };     // camera: "default", "none" or a device id
@@ -2633,23 +2644,33 @@
   delete riffPrefs.on;
   function saveRiffPrefs(){ try{ localStorage.setItem(RIFF_KEY, JSON.stringify(riffPrefs)); }catch(e){} }
 
-  var cap = { session:0, stream:null, recorder:null, starting:false, ring:null, timer:null, saving:false, warning:"", unsent:[],
+  var cap = { session:0, stream:null, recorder:null, starting:false, ring:null, take:null, timer:null, saving:0, warning:"", unsent:[],
     works:!!navigator.mediaDevices && !!window.MediaRecorder && /^http/.test(location.protocol), heardAt:performance.now(), resting:false, retry:null, peek:false };
-  var REST = 10*60000;
+  var REST = 10*60000, LONGEST = 10*60;      // seconds
   var riff = { open:null, list:[], loop:true, before:null, frame:0, saveTimer:null };
 
   function riffFeed(bytes, count){
     if(!cap.recorder) return;
-    if(!cap.ring || cap.ring.rate !== det.rate) cap.ring = new HendrixRiffs.SampleRing(det.rate);
+    if(!cap.ring || cap.ring.rate !== det.rate) cap.ring = new HendrixRiffs.SampleRing(det.rate, ringSeconds());
     cap.ring.push(new Float32Array(bytes.buffer, 0, count), performance.now());
   }
+  function ringSeconds(){ return cap.take ? LONGEST + 10 : HendrixRiffs.KEPT; }
+  function fitRing(){ if(cap.ring) cap.ring = cap.ring.resized(ringSeconds()); }
   function clock(sec){ sec = Math.max(0, Math.round(sec)); return Math.floor(sec/60) + ":" + ("0" + sec%60).slice(-2); }
   function riffStatus(text, bad){
     if(riffEl.Status.textContent !== text) riffEl.Status.textContent = text;
     riffEl.Status.classList.toggle("bad", !!bad);
   }
   function capTick(){
-    if(cap.saving || !cap.recorder) return;
+    if(!cap.recorder) return;
+    var also = cap.warning ? ". " + cap.warning : "";
+    if(cap.take){
+      var taken = takeSeconds();
+      if(taken >= LONGEST) saveRiff().catch(function(){});       // problems are shown on the page
+      else riffStatus("Recording " + clock(taken) + also, !!cap.warning);
+      return;
+    }
+    if(cap.saving) return;
     // Only when it can hear the guitar, or it wouldn't know when to wake.
     if(det.on && performance.now() - cap.heardAt > REST){
       stopCapture();
@@ -2658,8 +2679,9 @@
       return;
     }
     if(performance.now() < (cap.quietUntil || 0)) return;
-    riffStatus("Last " + clock(cap.recorder.seconds()) + " ready to save" + (cap.warning ? ". " + cap.warning : ""), !!cap.warning);
+    riffStatus("Listening. The last " + clock(cap.recorder.seconds()) + " can still be saved" + also, !!cap.warning);
   }
+  function takeSeconds(){ return (performance.now() - cap.take.at) / 1000; }
   function hearPlaying(now){
     cap.heardAt = now;
     if(cap.resting){ cap.resting = false; startCapture(); }
@@ -2667,6 +2689,12 @@
   function riffLayout(){
     var listed = !riffEl.List.hidden;
     var video = !!cap.stream && cap.stream.getVideoTracks().length > 0;
+    riffEl.Record.disabled = !cap.works;
+    riffEl.Record.setAttribute("aria-pressed", String(!!cap.take));
+    riffEl.Record.textContent = cap.take ? "Stop" : "Record";
+    riffEl.Discard.hidden = !cap.take;
+    riffEl.Save.hidden = !!cap.take;
+    riffEl.Save.disabled = !cap.recorder || cap.saving > 0;
     riffEl.Peek.hidden = !video;
     riffEl.Peek.setAttribute("aria-pressed", String(cap.peek));
     riffEl.Live.hidden = !video || !cap.peek;
@@ -2727,11 +2755,11 @@
     tracks.forEach(function(t){ t.onended = lost; });
     cap.recorder.onerror = lost;
     cap.timer = setInterval(capTick, 500);
-    riffEl.Save.disabled = false;
     riffEl.LiveVideo.srcObject = cap.stream;
     capTick(); riffLayout(); fillCameras();
   }
   function stopCapture(){
+    if(cap.take) saveRiff().catch(function(){});      // what was recorded up to now is worth keeping
     cap.session++;
     clearTimeout(cap.retry);
     cap.starting = false;
@@ -2740,17 +2768,37 @@
     if(cap.stream) cap.stream.getTracks().forEach(function(t){ t.onended = null; t.stop(); });
     cap.recorder = cap.stream = cap.ring = null;
     riffEl.LiveVideo.srcObject = null;
-    riffEl.Save.disabled = true;
     riffLayout();
   }
 
+  async function startRecording(){
+    if(!cap.recorder) await startCapture();             // it may be resting
+    if(cap.take) return;
+    if(!cap.recorder) throw new Error(cap.starting ? "The camera and sound are still starting. Try again in a moment." : "Can't record. " + riffEl.Status.textContent);
+    cap.take = cap.recorder.record();
+    fitRing();
+    capTick(); riffLayout();
+  }
+  function discardRecording(){
+    if(!cap.take) return;
+    HendrixRiffs.discard(cap.take);
+    cap.take = null;
+    fitRing(); riffLayout();
+    riffStatus("Discarded.");
+    cap.quietUntil = performance.now() + 3000;
+  }
+  function toggleRecording(){ (cap.take ? saveRiff() : startRecording().catch(function(err){ riffStatus(err.message, true); cap.quietUntil = performance.now() + 8000; })).catch(function(){}); }
+
+  // Saves the recording being made, ending it, or if there isn't one, what was just played.
   async function saveRiff(given){
     given = given || {};
+    var mine = cap.take;
     if(!cap.recorder) throw new Error(cap.resting ? "Nothing has been played for a while, so there's nothing to save." :
       "Hendrix isn't recording, so there's nothing to save. " + riffEl.Status.textContent);
-    if(cap.saving) throw new Error("Already saving a riff.");
-    cap.saving = true;
-    riffEl.Save.disabled = true;
+    if(cap.saving && !mine) throw new Error("Already saving a riff.");
+    cap.saving++;
+    cap.take = null;
+    riffLayout();
     riffStatus("Saving…");
     try{
       // Everything about this moment is noted before anything can change.
@@ -2763,7 +2811,7 @@
         tuning_notes:state.tuning.map(function(pc){ return SHARP[pc]; }), open_midi:stringMidis(),
         root:root().name, scale:plainScale(), tempo:metro.running ? metro.bpm : null
       };
-      var take = await cap.recorder.save();
+      var take = await (mine ? cap.recorder.finish(mine) : cap.recorder.save());
       var began = take.startedAt, duration = (take.endedAt - began) / 1000, di = null;
       try{
         var ctx = new OfflineAudioContext(1, 48000, 48000);
@@ -2791,7 +2839,7 @@
         events:notes.map(function(p){ return { t:at(p.at, 60), d:p.ms/1000, midi:p.midi }; }).filter(inside),
         chords:names.map(function(p){ return { t:at(p.at, 180), d:p.ms/1000, name:chordName(p.chord), midis:p.chord.midis }; }).filter(inside)
       });
-      info.loop = ((heard && HendrixRiffs.lastPhrase(heard, heardRate)) || [0, info.duration]).map(function(x){
+      info.loop = (mine ? span || [0, info.duration] : (heard && HendrixRiffs.lastPhrase(heard, heardRate)) || [0, info.duration]).map(function(x){
         return Math.round(Math.min(x, info.duration) * 100) / 100;
       });
       var mp4 = /mp4/.test(take.blob.type);
@@ -2813,8 +2861,8 @@
       cap.quietUntil = performance.now() + 15000;
       throw err;
     }finally{
-      cap.saving = false;
-      riffEl.Save.disabled = !cap.recorder;
+      cap.saving--;
+      fitRing(); riffLayout();
     }
   }
   function plainScale(){ return scale().name.replace(/\s*\([^)]*\)/g, ""); }
@@ -2969,6 +3017,7 @@
     else if(riff.plan && t >= r.loop[0] && t < r.loop[1]) setReplaying([]);
     else setReplaying(chord ? chord.midis : r.events.filter(function(e){ return t >= e.t && t < e.t + e.d; }).map(function(e){ return e.midi; }));
     riffEl.Play.textContent = v.paused ? "Play" : "Pause";
+    riffEl.Cut.disabled = r.loop[0] + r.duration - r.loop[1] < .1;
     var playing = at ? at.chord && chordName(at.chord) : chord && chord.name;       // the tab's own name, so they agree
     riffEl.Time.textContent = clock(t) + " / " + clock(r.duration) + (playing ? " · " + playing : "");
     markTab(t, at);
@@ -3012,7 +3061,8 @@
       if(r.di) HendrixTab.palmMutes(sound.getChannelData(0), rate, notes);      // an amp's distortion hides them
       var time = old && old.fixed ? { tempo:old.tempo, start:old.start, feel:old.feel, fixed:true } : HendrixTab.findTempo(notes, r.tempo);
       r.tab = Object.assign({ notes:notes, beats:old ? old.beats : r.beats || 4, comments:old && old.comments || [], cuts:old && old.cuts || [], range:[a, b], mutes:!!r.di }, time);
-      forgetPicks(); riff.past = []; riff.saved = null;
+      forgetPicks(); riff.saved = null;
+      if(riff.past[riff.past.length-1] !== "cut") riff.past = [];      // a trim can be undone however the tab was made
       keepRiff({ tab:r.tab });
       drawTab();
     }catch(err){ if(riff.open === r) riffEl.TabInfo.textContent = "Couldn't work out the tab: " + err.message; }
@@ -3356,24 +3406,28 @@
 
   // ----- trimming -----
   // The server cuts the video and sound to match, and keeps the original so it can be
-  // undone. If it can't, the tab alone is trimmed: the loop shortens, and bars from the
-  // middle are skipped (tab.cuts).
+  // undone. If it can't, `otherwise` trims the tab alone: the loop shortens, and bars from
+  // the middle are skipped (tab.cuts).
   async function cutRecording(pieces, said, otherwise){
     var r = riff.open;
     closeMenu(true);
-    if(pieces.reduce(function(sum, p){ return sum + p[1] - p[0]; }, 0) < .5){ riff.told = "That's too short to keep on its own."; drawTab(); return; }
+    if(pieces.reduce(function(sum, p){ return sum + p[1] - p[0]; }, 0) < .5){ tellRiff("That's too short to keep on its own."); return; }
     try{
       var past = riff.past.concat([riff.saved, "cut"]);
       if(!await remakeRiff(r, "Trimming the recording…", function(){ return riffCall("POST", riffPath(r.id, "cut"), JSON.stringify({ pieces:pieces })); })) return;
       riff.past = past;
-      riff.told = said + " Undo brings it back.";
-      drawTab();
+      tellRiff(said + " Undo brings it back.");
     }catch(err){
       if(riff.open !== r) return;
-      otherwise();
-      riff.told = "Only the tab was trimmed. " + err.message;
-      drawTab();
+      if(otherwise) otherwise();
+      tellRiff((otherwise ? "Only the tab was trimmed. " : "Couldn't trim it. ") + err.message);
     }
+  }
+  // Beside the tab, or by the riff buttons while there isn't one yet.
+  function tellRiff(text){
+    if(riff.open.tab){ riff.told = text; drawTab(); return; }
+    riffStatus(text);
+    cap.quietUntil = performance.now() + 8000;
   }
   // Runs something that changes a riff's recording, then shows the result in place.
   async function remakeRiff(r, doing, work){
@@ -3529,6 +3583,8 @@
     saveRiffPrefs();
     stopCapture(); startCapture();
   });
+  riffEl.Record.addEventListener("click", toggleRecording);
+  riffEl.Discard.addEventListener("click", discardRecording);
   riffEl.Save.addEventListener("click", function(){ saveRiff().catch(function(){}); });
   riffEl.Retry.addEventListener("click", async function(){
     riffEl.Retry.disabled = true;
@@ -3548,7 +3604,7 @@
     riffLayout();
   });
   window.addEventListener("focus", function(){ if(!riffEl.List.hidden && !riff.change) listRiffs().catch(function(){}); });
-  window.addEventListener("beforeunload", function(e){ if(cap.unsent.length || cap.saving) e.preventDefault(); });
+  window.addEventListener("beforeunload", function(e){ if(cap.unsent.length || cap.saving || cap.take) e.preventDefault(); });
   window.addEventListener("pagehide", flushRiff);
   SPEEDS.forEach(function(x){
     var b = document.createElement("button");
@@ -3562,11 +3618,12 @@
   riffEl.Video.addEventListener("ended", function(){ if(riff.open && riff.loop){ riffEl.Video.currentTime = riff.open.loop[0]; playRiff(); } });
   riffEl.Loop.addEventListener("click", function(){ riff.loop = !riff.loop; riffEl.Loop.setAttribute("aria-pressed", String(riff.loop)); });
   riffEl.All.addEventListener("click", function(){ setLoop(0, riff.open.duration); });
+  riffEl.Cut.addEventListener("click", function(){ cutRecording([riff.open.loop.slice()], "Trimmed."); });
   riffEl.Name.addEventListener("input", function(){ if(riffEl.Name.value.trim()){ riff.open.name = riffEl.Name.value.trim(); keepRiff({ name:riff.open.name }); } });
   riffEl.Notes.addEventListener("input", function(){ riff.open.notes = riffEl.Notes.value; keepRiff({ notes:riff.open.notes }); });
   riffEl.Live.addEventListener("click", function(){ riffEl.Live.classList.toggle("big"); });
   riffEl.Trim.addEventListener("click", async function(){
-    if(riff.open.tab) cutRecording(HendrixTab.pieces(riff.open.duration, riff.span[0], riff.span[1]), "Trimmed.", function(){});
+    if(riff.open.tab) cutRecording(HendrixTab.pieces(riff.open.duration, riff.span[0], riff.span[1]), "Trimmed.");
   });
   [2,3,4,5,6,7,9,12].forEach(function(n){ riffEl.Beats.appendChild(opt(n, n)); });
   riffEl.Tempo.addEventListener("change", function(){ if(riff.open.tab) setTempo(+riffEl.Tempo.value); });
@@ -3807,6 +3864,18 @@
     return { closed:name, note:name || listed ? undefined : "No riff was open." };
   }
 
+  async function agentRecord(a){
+    if(a.action === "start"){
+      if(cap.take) throw new Error("Already recording.");
+      await startRecording();
+      return { recording:true, video:cap.stream.getVideoTracks().length > 0 };
+    }
+    if(!cap.take) throw new Error("Nothing is being recorded. save_riff keeps what was just played.");
+    if(a.action === "stop") return saveRiff(a);
+    discardRecording();
+    return { discarded:true };
+  }
+
   // Claude changed a saved riff: show it if it's the one that's open.
   async function agentRiffChanged(a){
     if(!riffEl.List.hidden) await listRiffs();
@@ -4040,6 +4109,7 @@
       }),
       simple_view:simple.on,
       visualizer:{ running:!!viz.running, fullscreen:vizFullscreen() },
+      recording:cap.take ? { seconds:Math.round(takeSeconds()) } : false,
       ready_to_save:cap.recorder ? { seconds_ready:Math.round(cap.recorder.seconds()), video:cap.stream.getVideoTracks().length > 0 } : false,
       open_riff:riff.open ? { id:riff.open.id, name:riff.open.name } : null,
       showing_notes:shown ? shown.title || "untitled" : null,
@@ -4366,6 +4436,7 @@
     practice:agentPractice,
     practice_report:agentReport,
     save_riff:saveRiff,
+    record_riff:agentRecord,
     open_riff:agentOpenRiff,
     close_riff:agentCloseRiff,
     riff_changed:agentRiffChanged
