@@ -101,7 +101,18 @@ With Hendrix running (see below), connect it to Claude Code once:
 claude mcp add --scope user --transport http hendrix http://localhost:8080/mcp
 ```
 
-New Claude sessions will have it. The server only accepts connections from your own computer.
+New Claude Code sessions will have it.
+
+Chats in the Claude desktop app keep their own list. For those, open Settings → Developer → Edit Config, add this to `mcpServers` with your own paths (`which node` gives the first), then quit and reopen the app:
+
+```json
+"hendrix": {
+  "command": "/opt/homebrew/bin/node",
+  "args": ["/path/to/Hendrix/scripts/mcp-bridge.js"]
+}
+```
+
+The server only accepts connections from your own computer.
 
 ## Quick start
 
