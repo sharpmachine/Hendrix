@@ -397,6 +397,8 @@
     for(var i=1;i<shape.length;i++) cost += (shape[i][0] - shape[i-1][0] - 1) * .6;     // skipped strings
     var fretted = shape.filter(function(p){ return p[1]; }).map(function(p){ return p[1]; });
     if(fretted.length > 1) cost += (Math.max.apply(null, fretted) - Math.min.apply(null, fretted)) * .3;
+    // Open strings go with chords near the nut, not with a hand further up.
+    if(fretted.length && fretted.length < shape.length) cost += Math.max(0, Math.min.apply(null, fretted) - 4) * .4;
     return cost;
   }
   // Finds the least hand movement over the whole riff. Returns a shape, [[string, fret], …], per note.
@@ -433,6 +435,17 @@
     if(prev) prev.forEach(function(s, k){ if(s.cost < prev[at].cost) at = k; });
     for(var i=layers.length-1;i>=0;i--){ out[i] = layers[i][at].shape; at = layers[i][at].from; }
     return out;
+  }
+  // Puts a note exactly where the player says, [[string, fret], …], and takes its
+  // pitches from there. What was heard is kept, so `unplace` can go back to it.
+  function place(note, at, open){
+    if(!note.heard) note.heard = note.midis;
+    note.at = at.slice().sort(function(a, b){ return a[0] - b[0]; });
+    note.midis = note.at.map(function(p){ return open[p[0]] + p[1]; }).sort(function(a, b){ return a - b; });
+  }
+  function unplace(note){
+    if(note.heard) note.midis = note.heard;
+    delete note.at; delete note.heard;
   }
   // Other ways to play one note or chord, easiest first.
   function options(note, open){
@@ -542,7 +555,11 @@
   // A standard MIDI file for Odin, with the notes at the times they were played.
   function midi(tab, open, name, from, to, span){
     var PPQ = 960, tick = function(t){ return Math.max(0, Math.round((t - span.from)*tab.tempo/60*PPQ)); }, events = [];
-    var notes = exported(tab, from, to);
+    // The tab has the last word: a chord sounds as it's written there.
+    var notes = exported(tab, from, to), shapes = finger(notes, open);
+    notes = notes.map(function(n, i){
+      return shapes[i].length ? Object.assign({}, n, { midis:shapes[i].map(function(p){ return open[p[0]] + p[1]; }).sort(function(a, b){ return a - b; }) }) : n;
+    });
     notes.forEach(function(n, i){
       var end = Math.min(n.t + Math.max(.05, n.d), notes[i+1] ? notes[i+1].t : span.to), on = tick(n.t), off = Math.max(on + 30, tick(end));
       var range = n.pm ? ODIN.muted : [ODIN.soft, ODIN.hard];
@@ -570,5 +587,5 @@
     return new Uint8Array([77,84,104,100, 0,0,0,6, 0,0, 0,1, PPQ >> 8, PPQ & 255, 77,84,114,107, n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255].concat(out));
   }
 
-  global.HendrixTab = { palmMutes:palmMutes, brightness:brightness, span:span, midi:midi, tooLow:tooLow, transcribe:transcribe, findTempo:findTempo, finger:finger, options:options, layout:layout, chordNames:chordNames, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
+  global.HendrixTab = { palmMutes:palmMutes, brightness:brightness, span:span, midi:midi, tooLow:tooLow, transcribe:transcribe, findTempo:findTempo, finger:finger, place:place, unplace:unplace, options:options, layout:layout, chordNames:chordNames, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
 })(typeof window !== "undefined" ? window : globalThis);

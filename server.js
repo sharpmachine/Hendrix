@@ -106,7 +106,7 @@ const TOOLS = [
   tool("get_riff", "One saved riff in full, with the notes and chords Hendrix heard and when (seconds from the start). " +
     "`loop` is the part that matters; the rest is whatever came before it. `tab` is a draft of the loop: the pitches come from " +
     "the recording, but the strings and frets are a guess at the easiest fingering unless marked fixed, so the user should check them " +
-    "against the video. An m under a note means it was palm muted. `tab_notes` lists what's in it, numbered for update_tab. " + STRING_NOTE,
+    "against the video. An m under a note means it was palm muted. `comments` are corrections the user left on particular notes: make them with update_tab, then resolve them, and ask if one isn't clear. `tab_notes` lists what's in it, numbered for update_tab. " + STRING_NOTE,
     { id:{ type:"string" } }, ["id"], true),
   tool("update_riff", "Rename a saved riff or replace its notes.", {
       id:{ type:"string" }, name:{ type:"string", maxLength:100 }, notes:{ type:"string", maxLength:4000 }
@@ -118,6 +118,7 @@ const TOOLS = [
       beat_one:{ type:"number", description:"A time in seconds where a bar starts" },
       beats:{ type:"integer", minimum:1, maximum:12, description:"Beats per bar" },
       feel:{ type:"string", enum:["straight","triplet"] },
+      resolve_comments:{ type:"array", maxItems:200, items:{ type:"integer", minimum:0 }, description:"Numbers of the user's comments you've dealt with, to clear them" },
       notes:{ type:"array", maxItems:200, items:{ type:"object", additionalProperties:false, required:["note"], properties:{
         note:{ type:"integer", minimum:0, description:"Its number in tab_notes" },
         frets:{ type:"array", minItems:1, maxItems:8, description:"Exactly where it's played", items:{ type:"object", additionalProperties:false,
@@ -169,7 +170,7 @@ function callPage(name, args, wait = 8000){
 async function callTool(name, args){
   if(name === "list_riffs"){
     const want = String(args.search || "").toLowerCase();
-    const riffs = (await listRiffs()).map(({ events, chords, loop, tab, open_midi, tuning_notes, root, scale, ...rest }) => ({ ...rest, set_to:`${root} ${scale}`, ...(tab ? { likely_key:Tab.keyText(Tab.findKey(tab, loop[0], loop[1])) } : {}) }))
+    const riffs = (await listRiffs()).map(({ events, chords, loop, tab, open_midi, tuning_notes, root, scale, ...rest }) => ({ ...rest, set_to:`${root} ${scale}`, ...(tab ? { likely_key:Tab.keyText(Tab.findKey(tab, loop[0], loop[1])), comments_to_fix:(tab.comments || []).length || undefined } : {}) }))
       .filter((r) => !want || JSON.stringify([r.name, r.notes, r.tuning, r.set_to, r.likely_key]).toLowerCase().includes(want));
     return { count:riffs.length, riffs:riffs.slice(0, 100) };
   }
@@ -335,7 +336,9 @@ function checkTab(tab){
     (tab.feel === 3 || tab.feel === 4) && Number.isInteger(tab.beats) && tab.beats >= 1 && tab.beats <= 12 &&
     Array.isArray(tab.notes) && tab.notes.length <= 5000 && tab.notes.every((n) => n && num(n.t) && num(n.d) && Array.isArray(n.midis) &&
       n.midis.every(Number.isInteger) && (!n.at || (Array.isArray(n.at) && n.at.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger)))));
-  if(!ok) throw new Error("That isn't a valid tab.");
+  const said = tab && tab.comments, times = (list) => Array.isArray(list) && list.length <= 5000 && list.every(num);
+  if(!ok || (said !== undefined && !(Array.isArray(said) && said.length <= 200 && said.every((c) => c && times(c.at) && typeof c.text === "string" && c.text.length <= 500))))
+    throw new Error("That isn't a valid tab.");
   return tab;
 }
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
@@ -348,6 +351,7 @@ function describeTab(riff){
     tab:Tab.text(tab, open, riff.tuning_notes, tab.beats, riff.loop[0], riff.loop[1]),
     likely_key:Tab.keyText(Tab.findKey(tab, riff.loop[0], riff.loop[1])),
     tab_tempo:tab.tempo, tab_tempo_certain:!!(tab.sure || tab.fixed), beats_per_bar:tab.beats, feel:tab.feel === 3 ? "triplet" : "straight",
+    comments:(tab.comments || []).map((c, i) => ({ comment:i, text:c.text, notes:c.at.map((t) => tab.notes.findIndex((n) => !n.gone && Math.abs(n.t - t) < .03)).filter((n) => n >= 0) })),
     tab_notes:plan.bars.flatMap((bar) => bar.items.map((n) => ({
       note:n.index, bar:bar.number, beat:Math.round((1 + n.slot / tab.feel) * 100) / 100, time:Math.round(n.t * 100) / 100,
       pitches:n.midis.map(pitch), frets:n.shape.map(([s, fret]) => ({ string:open.length - s, fret })), palm_mute:n.pm || undefined, fixed:n.fixed || undefined
@@ -365,16 +369,17 @@ function correctTab(riff, args){
     const n = tab.notes[fix.note];
     if(!n) throw new Error(`There's no note ${fix.note} in this tab.`);
     if(fix.remove) n.gone = true;
-    if(fix.automatic) delete n.at;
+    if(fix.automatic) Tab.unplace(n);
     if(fix.palm_mute !== undefined){ n.pm = fix.palm_mute; n.pmFixed = true; }
     if(fix.frets){
       const at = fix.frets.map(({ string, fret }) => [open.length - string, fret]).sort((a, b) => a[0] - b[0]);
       if(at.some(([s, fret]) => !(s >= 0 && s < open.length && fret >= 0 && fret <= 24)) || new Set(at.map((p) => p[0])).size !== at.length)
         throw new Error(`Note ${fix.note}: this guitar has strings 1 to ${open.length}, frets 0 to 24, and one note per string.`);
-      n.at = at; n.midis = at.map(([s, fret]) => open[s] + fret).sort((a, b) => a - b);
+      Tab.place(n, at, open);
       delete n.gone;
     }
   }
+  if(args.resolve_comments) tab.comments = (tab.comments || []).filter((c, i) => !args.resolve_comments.includes(i));
 }
 // Lets open pages know a riff was changed from outside.
 function tellPages(id){
