@@ -27,7 +27,7 @@ const Tab = globalThis.HendrixTab;
 
 // ---------- tools ----------
 const SCALES = ["Natural Minor","Major","Dorian","Phrygian","Lydian","Mixolydian","Locrian","Harmonic Minor",
-  "Melodic Minor","Phrygian Dominant","Minor Pentatonic","Major Pentatonic","Blues","Whole Tone","Diminished","Chromatic"];
+  "Melodic Minor","Phrygian Dominant","Double Harmonic Major","Minor Pentatonic","Major Pentatonic","Blues","Whole Tone","Diminished","Chromatic"];
 const STRING_NOTE = "Strings are numbered the guitarist's way: 1 is the thinnest/highest, the largest number is the lowest.";
 const onOff = (description) => ({ type:"boolean", description });
 const tool = (name, description, properties = {}, required = [], readOnly = false) => ({

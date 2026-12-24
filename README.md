@@ -26,7 +26,7 @@ It's one HTML page. No install, no build step, no account, no framework.
 
 ### The fretboard
 - **4, 5, 6, 7 and 8 strings**, with tuning presets for each — standard, drop, and down-tuned (Drop G 7-string, Drop E 8-string, DADGAD, Open G, bass tunings and more) — plus a fully **custom tuning**, string by string.
-- **16 scales:** major and natural minor, all seven modes, harmonic and melodic minor, Phrygian dominant, major and minor pentatonic, blues, whole tone, diminished, and chromatic — in all 12 keys.
+- **17 scales:** major and natural minor, all seven modes, harmonic and melodic minor, Phrygian dominant, double harmonic major, major and minor pentatonic, blues, whole tone, diminished, and chromatic — in all 12 keys.
 - **Chord highlighting:** click any diatonic triad (Cm, D°, E♭…) and watch its tones light up everywhere on the neck, with the chord's root ringed.
 - **Positions:** pick 1st through 21st position and everything outside that four-fret box fades back, so you can drill one shape at a time.
 - **Note and chord detection:** plug in and play, and the note you're playing lights up everywhere it exists on the neck, including notes outside the scale. Strum and it names the chord: power chords, triads, sus, sevenths, sixths and add9, with the bass note if it isn't the root. Works best from a clean signal.
