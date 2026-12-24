@@ -126,7 +126,7 @@
         wide.fill(0);
         var pad = (analyser.n - count) >> 1, edge = Math.min(count >> 2, Math.round(rate * .02));
         for(k=0;k<count;k++) wide[pad+k] = x[from+k] * Math.min(1, (k+1)/edge, (count-k)/edge);
-        chord = Chords.match(analyser.notes(wide), null);
+        chord = Chords.match(analyser.notes(wide), null, Chords.TAB);
       }
       var isChord = chord && chord.midis.length > 1 && !(p.pitch !== null && p.pitch >= chord.midis[0]);
       if(isChord){
@@ -308,7 +308,7 @@
   function findKey(tab, from, to){
     var all = new Array(12).fill(0), roots = new Array(12).fill(0), sum = 0, count = 0, first = null, last = null, low = 999;
     tab.notes.forEach(function(n){
-      if(n.gone || !n.midis.length || n.t < from - .03 || n.t >= to) return;
+      if(!n.midis.length || !kept(tab, n, from, to)) return;
       var w = Math.sqrt(Math.min(n.d, 1.5)) * (.6 + Math.min(1, n.w || .5)), power = n.midis.length > 1 && n.midis[1] - n.midis[0] === 7;
       var seen = {};
       n.midis.forEach(function(m, i){
@@ -455,25 +455,77 @@
     });
   }
 
+  // ---------- deleted bars ----------
+  // Bars deleted from the middle are kept in tab.cuts as [from, to] in seconds, and
+  // the recording is left alone. Everything after a cut moves up to close the gap.
+  function cutsIn(tab, from, to){
+    return (tab.cuts || []).filter(function(c){ return c[1] > from + .001 && c[0] < to - .001; }).sort(function(a, b){ return a[0] - b[0]; });
+  }
+  function closeUp(cuts, t){          // a time in the recording -> with the gaps closed
+    var out = t;
+    cuts.forEach(function(c){ if(t > c[0]) out -= Math.min(t, c[1]) - c[0]; });
+    return out;
+  }
+  function openUp(cuts, t, end){      // and back. Right on a cut, `end` means the side before it.
+    cuts.forEach(function(c){ if(t > c[0] + (end ? 1e-3 : -1e-3)) t += c[1] - c[0]; });
+    return t;
+  }
+  function kept(tab, n, from, to){
+    return !n.gone && n.t >= from - .03 && n.t < to && !(tab.cuts || []).some(function(c){ return n.t >= c[0] && n.t < c[1]; });
+  }
+  function round(t){ return Math.round(t*1000)/1000; }
+  // The loop that leaves only bars i to j of a layout.
+  function keepBars(plan, loop, i, j){
+    var bars = plan.bars, before = bars.slice(0, i).reduce(function(all, b){ return all.concat(b.items); }, []).pop();
+    var after = bars.slice(j + 1).reduce(function(all, b){ return all.concat(b.items); }, [])[0];
+    var from = i > 0 ? Math.max(loop[0], bars[i].from + .03, before ? before.t + .04 : 0) : loop[0];
+    var to = j < bars.length - 1 ? Math.min(loop[1], bars[j].to + .03, after ? after.t - .01 : Infinity) : loop[1];
+    return [round(from), round(to)];
+  }
+  // Deletes bars i to j and returns the loop: bars at either end just shorten it.
+  function dropBars(tab, plan, loop, i, j){
+    var last = plan.bars.length - 1;
+    if(i === 0 && j === last) throw new Error("That's every bar in the tab.");
+    if(i === 0) return keepBars(plan, loop, j + 1, last);
+    if(j === last) return keepBars(plan, loop, 0, i - 1);
+    var cut = [round(plan.bars[i].from), round(plan.bars[j].to)];
+    tab.cuts = (tab.cuts || []).filter(function(c){
+      if(c[1] < cut[0] - .002 || c[0] > cut[1] + .002) return true;
+      cut = [Math.min(c[0], cut[0]), Math.max(c[1], cut[1])];
+    }).concat([cut]).sort(function(a, b){ return a[0] - b[0]; });
+    tab.fixed = true;                 // the cut fits these bars, so don't guess the tempo again
+    return loop;
+  }
+
+  // The parts of a recording left after keeping, or dropping, everything from a to b.
+  function pieces(length, a, b, drop){
+    a = Math.max(0, a); b = Math.min(length, b);
+    return (drop ? [[0, a], [b, length]] : [[a, b]]).map(function(p){ return p.map(round); }).filter(function(p){ return p[1] - p[0] > .02; });
+  }
+
   // ---------- bars ----------
-  // tab: { notes, tempo, start, feel }, start being the first beat of a bar.
+  // tab: { notes, tempo, start, feel, cuts }, start being the first beat of a bar.
   // Only notes between from and to are included. Bars are numbered from 1, at the
-  // one holding the first note.
+  // one holding the first note. Each has `from` and `to`, where it can be cut without
+  // losing a note played a little early.
   function layout(tab, open, beats, from, to){
-    var step = 60/tab.tempo/tab.feel, perBar = beats*tab.feel, notes = [];
-    tab.notes.forEach(function(n, i){ if(!n.gone && n.t >= from - .03 && n.t < to) notes.push(Object.assign({ index:i }, n)); });
+    var step = 60/tab.tempo/tab.feel, perBar = beats*tab.feel, notes = [], cuts = cutsIn(tab, from, to), start = closeUp(cuts, tab.start);
+    tab.notes.forEach(function(n, i){ if(kept(tab, n, from, to)) notes.push(Object.assign({ index:i }, n)); });
     var shapes = finger(notes, open), bars = [], first = null, taken = {};
     notes.forEach(function(n, i){
-      var slot = Math.round((n.t - tab.start)/step);
-      if(taken[slot] !== undefined && taken[slot + 1] === undefined && n.t > tab.start + slot*step) slot++;    // two strokes, one slot
+      var t = closeUp(cuts, n.t) - start, slot = Math.round(t/step);
+      if(taken[slot] !== undefined && taken[slot + 1] === undefined && t > slot*step) slot++;    // two strokes, one slot
       while(taken[slot] !== undefined && slot < taken.last + 1) slot++;
       taken[slot] = i; taken.last = slot;
       var bar = Math.floor(slot/perBar);
       if(first === null) first = bar;
-      while(bars.length <= bar - first) bars.push({ number:bars.length + 1, t:tab.start + (first + bars.length)*perBar*step, items:[] });
+      while(bars.length <= bar - first){
+        var at = start + (first + bars.length)*perBar*step;
+        bars.push({ number:bars.length + 1, t:openUp(cuts, at), from:openUp(cuts, at - step/2), to:openUp(cuts, at + (perBar - .5)*step, true), items:[] });
+      }
       bars[bar - first].items.push({ index:n.index, slot:slot - bar*perBar, t:n.t, d:n.d, slur:!!n.slur, pm:!!n.pm, fixed:!!n.at, shape:shapes[i], midis:n.midis, chord:n.midis.length > 1 ? Chords.name(n.midis) : null });
     });
-    return { bars:bars, perBar:perBar, step:step };
+    return { bars:bars, perBar:perBar, step:step, cuts:cuts };
   }
 
   // The chord names to write above one row of bars: [{ item, bar, label, line }].
@@ -533,12 +585,15 @@
 
   // ---------- export ----------
   // The whole bars an export covers, in seconds: the loop, with one bar before it so
-  // the first stroke isn't cut off. It can start before the recording does.
+  // the first stroke isn't cut off. It can start before the recording does. Times have
+  // the deleted bars closed up; `pieces` is what that is in the recording.
   function span(tab, open, from, to){
     var plan = layout(tab, open, tab.beats, from, to), bar = plan.perBar*plan.step;
     if(!plan.bars.length) return null;
-    var start = plan.bars[0].t - bar;
-    return { from:start, to:start + Math.ceil((to - start)/bar - .02)*bar };
+    var start = plan.bars[0].t - bar, end = start + Math.ceil((closeUp(plan.cuts, to) - start)/bar - .02)*bar, pieces = [], at = start, left = end - start;
+    plan.cuts.forEach(function(c){ pieces.push([at, c[0]]); left -= c[0] - at; at = c[1]; });
+    pieces.push([at, at + left]);
+    return { from:start, to:end, cuts:plan.cuts, pieces:pieces };
   }
   // How Solemn Tones' Odin III reads MIDI. It sounds an octave below the notes it is
   // sent, its lowest is F#, and velocity picks the technique: 127 is a pinch harmonic,
@@ -550,7 +605,7 @@
     while(low + up < ODIN.low) up += 12;
     return midis.map(function(m){ return m + up; });
   }
-  function exported(tab, from, to){ return tab.notes.filter(function(n){ return !n.gone && n.t >= from - .03 && n.t < to; }); }
+  function exported(tab, from, to){ return tab.notes.filter(function(n){ return kept(tab, n, from, to); }); }
   function tooLow(tab, from, to){ return exported(tab, from, to).filter(function(n){ return n.midis.some(function(m){ return m + ODIN.up < ODIN.low; }); }).length; }
   // A standard MIDI file for Odin, with the notes at the times they were played.
   function midi(tab, open, name, from, to, span){
@@ -558,6 +613,8 @@
     // The tab has the last word: a chord sounds as it's written there.
     var notes = exported(tab, from, to), shapes = finger(notes, open);
     notes = notes.map(function(n, i){
+      var t = closeUp(span.cuts, n.t);
+      n = Object.assign({}, n, { t:t, d:closeUp(span.cuts, n.t + n.d) - t });
       return shapes[i].length ? Object.assign({}, n, { midis:shapes[i].map(function(p){ return open[p[0]] + p[1]; }).sort(function(a, b){ return a - b; }) }) : n;
     });
     notes.forEach(function(n, i){
@@ -587,5 +644,5 @@
     return new Uint8Array([77,84,104,100, 0,0,0,6, 0,0, 0,1, PPQ >> 8, PPQ & 255, 77,84,114,107, n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255].concat(out));
   }
 
-  global.HendrixTab = { palmMutes:palmMutes, brightness:brightness, span:span, midi:midi, tooLow:tooLow, transcribe:transcribe, findTempo:findTempo, finger:finger, place:place, unplace:unplace, options:options, layout:layout, chordNames:chordNames, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
+  global.HendrixTab = { palmMutes:palmMutes, brightness:brightness, span:span, midi:midi, tooLow:tooLow, transcribe:transcribe, findTempo:findTempo, finger:finger, place:place, unplace:unplace, options:options, layout:layout, cutsIn:cutsIn, keepBars:keepBars, dropBars:dropBars, pieces:pieces, chordNames:chordNames, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
 })(typeof window !== "undefined" ? window : globalThis);

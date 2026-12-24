@@ -36,10 +36,12 @@ const tool = (name, description, properties = {}, required = [], readOnly = fals
   annotations:{ readOnlyHint:readOnly, destructiveHint:false, openWorldHint:false }
 });
 
+const BARS = { type:"array", items:{ type:"integer", minimum:1 }, minItems:2, maxItems:2 };
+
 const TOOLS = [
   tool("get_state",
     "See what's on the user's Hendrix guitar fretboard: tuning, key, scale and its notes, chords in the key, position, " +
-    "metronome, the note or chord being played right now, and the notes and chords played recently, oldest first. Chords are " +
+    "metronome, the note, interval or chord being played right now, and those played recently, oldest first. Chords are " +
     "recognised by ear, so treat unusual ones as a best guess. " +
     "Also lists the tuning presets available. " + STRING_NOTE, {}, [], true),
   tool("update",
@@ -60,9 +62,27 @@ const TOOLS = [
       metronome:onOff("Start or stop the metronome"),
       note_detection:onOff("Listen to the guitar"),
       visualizer:onOff("Show the live spectrum"),
-      riff_capture:onOff("Keep the last minute or two of playing ready to save. Turns on the user's camera if they've chosen one, so only when asked."),
+      visualizer_fullscreen:onOff("Make the visualizer fill the screen, starting it if needed, or put it back. Browsers only allow true full screen " +
+        "just after a click or key press, so it may fill the browser window instead; the reply says which."),
+      simple_view:onOff("The simple view hides the page's controls and enlarges the neck. It comes on by itself while you're in use, so only " +
+        "set this when the user asks to see the controls (false) or hide them (true)."),
       wake_interface:onOff("Loop a tone that keeps the audio interface awake. Loud, so only when asked.")
     }),
+  tool("show_shape",
+    "Show a chord, arpeggio or run by name, on the neck and as tab. Hendrix works out the frets for the current tuning, so prefer this " +
+    "to show_notes whenever the thing has a name. Replaces anything shown before. For another way to play it, call again with the next `shape`, up to shapes_available. " + STRING_NOTE, {
+      kind:{ type:"string", enum:["chord","arpeggio","run"] },
+      chord:{ type:"string", maxLength:20, description:"For a chord or arpeggio, e.g. \"E7#9\", \"Am(maj7)\", \"F#m7b5\", \"G5\", \"C/E\"" },
+      root:{ type:"string", description:"For a run. Defaults to the current key." },
+      scale:{ type:"string", enum:SCALES, description:"For a run. Defaults to the current scale." },
+      pattern:{ type:"string", enum:["up","down","up_down","thirds","groups_of_3","groups_of_4"], description:"Order for an arpeggio or run. Default up." },
+      position:{ type:"integer", minimum:0, maximum:21, description:"Fret to play near. Defaults to the position shown, or the easiest place." },
+      strings:{ ...BARS, description:"Only use these strings, [first, last], e.g. [1, 3] for a three-string sweep" },
+      notes_per_string:{ type:"integer", minimum:1, maximum:5, description:"Default 3 for runs in seven-note scales, otherwise whatever is under the hand" },
+      shape:{ type:"integer", minimum:1, maximum:99, description:"Which way of playing it, 1 being the easiest or most usual" },
+      view:{ type:"string", enum:["both","neck"], description:"Default both the neck and tab" },
+      hide_scale:onOff("Hide the scale behind it. Default true.")
+    }, ["kind"]),
   tool("show_notes",
     "Put your own notes on the fretboard, over a dimmed scale: a lick, chord shape, arpeggio or target notes. Replaces anything " +
     "shown before. Give exact places in `notes`, or `names` to mark those notes everywhere. Call get_state first if you're " +
@@ -77,6 +97,7 @@ const TOOLS = [
       names:{ type:"array", maxItems:12, items:{ type:"string" }, description:"Note names to mark everywhere, e.g. [\"E\",\"G\",\"B\"]. The first stands out." },
       min_fret:{ type:"integer", minimum:0, maximum:24, description:"With `names`, only from this fret" },
       max_fret:{ type:"integer", minimum:0, maximum:24, description:"With `names`, only up to this fret" },
+      tab:{ type:"string", enum:["in_order","together"], description:"Also write `notes` as tab: one after another in the order given, or as one chord" },
       hide_scale:onOff("Hide the scale completely instead of dimming it")
     }),
   tool("clear_notes", "Remove what show_notes put on the fretboard and bring the scale back."),
@@ -95,7 +116,7 @@ const TOOLS = [
     }, [], true),
   tool("save_riff",
     "Save what the user just played (the last minute or two, with video if a camera is on). Use it as soon as they say something " +
-    "like \"save that\". Riff capture has to be on; the update tool can switch it on, but that only records from then on.", {
+    "like \"save that\". Hendrix always keeps the last minute or two while its page is open, so there's nothing to turn on first.", {
       name:{ type:"string", maxLength:100, description:"Leave out unless the user gives one: it gets a random working title, which is in the reply" },
       notes:{ type:"string", maxLength:4000, description:"Anything worth remembering, e.g. how it's played" }
     }),
@@ -112,8 +133,12 @@ const TOOLS = [
       id:{ type:"string" }, name:{ type:"string", maxLength:100 }, notes:{ type:"string", maxLength:4000 }
     }, ["id"]),
   tool("update_tab", "Correct a riff's tab. When a note is moved to another string, the notes around it are re-fingered to suit, " +
-    "so fix one or two and look again before fixing more. Returns the new tab. " + STRING_NOTE, {
+    "so fix one or two and look again before fixing more. Bars can be trimmed off or deleted too, which cuts the video and sound to match and takes a few seconds; the original is kept. " +
+    "Returns the new tab, with its bars numbered from 1 again. " + STRING_NOTE, {
       id:{ type:"string" },
+      keep_bars:{ ...BARS, description:"Trim the riff to just these bars: [first, last]" },
+      delete_bars:{ ...BARS, description:"Delete these bars, [first, last], and close the gap" },
+      restore_bars:onOff("Bring back everything trimmed or deleted, keeping corrections to the tab"),
       tempo:{ type:"number", minimum:30, maximum:400, description:"BPM. Halve or double it if the rhythm is right but written too fast or slow." },
       beat_one:{ type:"number", description:"A time in seconds where a bar starts" },
       beats:{ type:"integer", minimum:1, maximum:12, description:"Beats per bar" },
@@ -136,13 +161,15 @@ const TOOLS = [
       to:{ type:"number", minimum:0, description:"Loop end, in seconds" },
       play:onOff("Default true")
     }, ["id"]),
+  tool("close_riff", "Stop playback and put the riff player and the saved riffs list away, when the user is done with a riff or asks to close or hide " +
+    "playback. The tuning and key they had before come back. Nothing is deleted. To only pause, use open_riff with play false."),
   tool("open_page", "Open Hendrix in the user's default browser. Only needed when another tool says it isn't open.")
 ];
 
 const INSTRUCTIONS =
   "Hendrix is the user's guitar fretboard app, open in a browser tab. They're usually holding a guitar and talking to you, " +
-  "so act right away and keep replies to a sentence or two. When explaining something on the neck, show it with show_notes " +
-  "rather than reading out fret numbers. Users may call you Hendrix.";
+  "so act right away and keep replies to a sentence or two. When explaining something on the neck, show it with show_shape " +
+  "(chords, arpeggios and runs by name) or show_notes rather than reading out fret numbers. Users may call you Hendrix.";
 
 // ---------- open tabs ----------
 const tabs = new Map();      // client id -> { res, activeAt }
@@ -167,6 +194,12 @@ function callPage(name, args, wait = 8000){
   });
 }
 
+// Lets the page the user is looking at know Claude is in use; it simplifies itself.
+function tellCurrent(name){
+  const tab = currentTab();
+  if(tab) tab.res.write(`data: ${JSON.stringify({ id:null, name, args:{} })}\n\n`);
+}
+
 async function callTool(name, args){
   if(name === "list_riffs"){
     const want = String(args.search || "").toLowerCase();
@@ -186,8 +219,12 @@ async function callTool(name, args){
   }
   if(name === "update_tab"){
     const riff = await readRiff(args.id);
+    if([args.keep_bars, args.delete_bars, args.restore_bars].filter(Boolean).length > 1) throw new Error("Do one of keep_bars, delete_bars and restore_bars at a time.");
     correctTab(riff, args);
-    const result = await updateRiff(args.id, { tab:riff.tab });
+    const pieces = barPieces(riff, args);                    // before saving anything, so a wrong bar number changes nothing
+    let result = await updateRiff(args.id, { tab:riff.tab });
+    if(pieces) result = await cutRiff(args.id, pieces);
+    if(args.restore_bars && riff.pieces) result = await uncutRiff(args.id, true);
     tellPages(args.id);
     return describeTab(result);
   }
@@ -222,6 +259,7 @@ async function handleRpc(msg){
     case "tools/list": return reply({ tools:TOOLS });
     case "tools/call": {
       if(!TOOLS.some((t) => t.name === params.name)) return fail(-32602, `Unknown tool: ${params.name}`);
+      tellCurrent("claude_active");
       try{
         const result = await callTool(params.name, params.arguments || {});
         return reply({ content:[{ type:"text", text:JSON.stringify(result) }] });
@@ -254,7 +292,7 @@ function readJson(req){
 
 const TYPES = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml",
   ".png":"image/png", ".gz":"application/gzip" };
-const FILES = new Set(["index.html","pitch.js","chords.js","riffs.js","tab.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
+const FILES = new Set(["index.html","pitch.js","chords.js","listen.js","shapes.js","riffs.js","tab.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
 
 function serveFile(req, res, pathname){
   const name = pathname === "/" ? "index.html" : pathname.slice(1);
@@ -336,6 +374,9 @@ function checkTab(tab){
     (tab.feel === 3 || tab.feel === 4) && Number.isInteger(tab.beats) && tab.beats >= 1 && tab.beats <= 12 &&
     Array.isArray(tab.notes) && tab.notes.length <= 5000 && tab.notes.every((n) => n && num(n.t) && num(n.d) && Array.isArray(n.midis) &&
       n.midis.every(Number.isInteger) && (!n.at || (Array.isArray(n.at) && n.at.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger)))));
+  const cuts = tab && tab.cuts;
+  if(cuts !== undefined && !(Array.isArray(cuts) && cuts.length <= 200 && cuts.every((c) => Array.isArray(c) && c.length === 2 && c.every(num) && c[1] > c[0])))
+    throw new Error("That isn't a valid tab.");
   const said = tab && tab.comments, times = (list) => Array.isArray(list) && list.length <= 5000 && list.every(num);
   if(!ok || (said !== undefined && !(Array.isArray(said) && said.length <= 200 && said.every((c) => c && times(c.at) && typeof c.text === "string" && c.text.length <= 500))))
     throw new Error("That isn't a valid tab.");
@@ -379,7 +420,17 @@ function correctTab(riff, args){
       delete n.gone;
     }
   }
+  if(args.restore_bars) delete tab.cuts;
   if(args.resolve_comments) tab.comments = (tab.comments || []).filter((c, i) => !args.resolve_comments.includes(i));
+}
+// The parts of the recording to keep for keep_bars or delete_bars.
+function barPieces(riff, args){
+  const name = args.delete_bars ? "delete_bars" : "keep_bars", range = args[name];
+  if(!range) return null;
+  const { bars } = Tab.layout(riff.tab, riff.open_midi, riff.tab.beats, riff.loop[0], riff.loop[1]), [i, j] = range;
+  if(!(i >= 1 && j >= i && j <= bars.length)) throw new Error(`${name}: this tab has bars 1 to ${bars.length}.`);
+  if(args.delete_bars && i === 1 && j === bars.length) throw new Error("That's every bar in the tab.");
+  return Tab.pieces(riff.duration, bars[i-1].from, bars[j-1].to, !!args.delete_bars);
 }
 // Lets open pages know a riff was changed from outside.
 function tellPages(id){
@@ -416,10 +467,172 @@ async function trimRiff(id, { from, to }){
   riff.events = move(riff.events); riff.chords = move(riff.chords);
   if(riff.loop) riff.loop = [Math.max(0, shift(riff.loop[0])), Math.min(length, shift(riff.loop[1]))];
   if(!riff.loop || riff.loop[1] - riff.loop[0] < .3) riff.loop = [0, length];
-  if(riff.tab) riff.tab = { ...riff.tab, start:shift(riff.tab.start), range:riff.tab.range && riff.tab.range.map(shift), notes:move(riff.tab.notes) };
+  if(riff.tab) riff.tab = { ...riff.tab, start:shift(riff.tab.start), range:riff.tab.range && riff.tab.range.map(shift), notes:move(riff.tab.notes),
+    cuts:(riff.tab.cuts || []).map((c) => c.map(shift)), comments:(riff.tab.comments || []).map((c) => ({ ...c, at:c.at.map(shift) })) };
   const { id:_, ...rest } = riff;
   await writeRiff(id, rest);
   return riff;
+}
+// ----- trimming that can be undone -----
+// The first time a riff is trimmed by hand, its recording goes in an Original folder
+// beside it, along with history.json: the riff as it was before each trim. Every cut is
+// made from the original, so trimming again never loses quality. `pieces` in a riff are
+// the parts of the original it's made of, in seconds.
+const CUTTER = path.join(os.homedir(), "Library/Application Support/Hendrix/HendrixCut");
+const run = (file, args) => new Promise((resolve, reject) => execFile(file, args, { timeout:180000 },
+  (err, _, said) => err ? reject(new Error("The recording couldn't be cut" + (said && said.trim() ? ": " + said.trim().slice(0, 200) : "."))) : resolve()));
+const span = (pieces) => pieces.reduce((sum, [a, b]) => sum + b - a, 0);
+// A time before cutting -> after. Times in a removed part land on the join.
+function through(pieces, t){
+  let out = 0;
+  for(let i = 0; i < pieces.length; i++){
+    const [a, b] = pieces[i];
+    if(t < a && i > 0) return out;
+    if(t <= b || i === pieces.length - 1) return out + t - a;
+    out += b - a;
+  }
+  return out;
+}
+function back(pieces, t){
+  for(let i = 0; i < pieces.length; i++){
+    const [a, b] = pieces[i];
+    if(t < b - a || i === pieces.length - 1) return a + t;
+    t -= b - a;
+  }
+}
+// What `inner`, cut out of the result of `outer`, is in the original.
+function nest(outer, inner){
+  const out = [];
+  for(const [from, to] of inner){
+    let at = 0;
+    for(const [a, b] of outer){
+      const lo = Math.max(from, at), hi = Math.min(to, at + b - a), last = out[out.length - 1];
+      if(hi - lo > .001){
+        const piece = [a + lo - at, a + hi - at];
+        if(last && Math.abs(last[1] - piece[0]) < .002) last[1] = piece[1]; else out.push(piece);
+      }
+      at += b - a;
+    }
+  }
+  return out.map((p) => p.map((t) => Math.round(t * 1000) / 1000));
+}
+async function cutMedia(from, to, pieces){
+  if(pieces.length === 1) await run("/usr/bin/avconvert", ["--source", from, "--output", to, "--preset", "PresetPassthrough",
+    "--start", pieces[0][0].toFixed(3), "--duration", (pieces[0][1] - pieces[0][0]).toFixed(3), "--replace"]);
+  else {
+    if(!fs.existsSync(CUTTER)) throw new Error("Taking out the middle needs a helper: run scripts/build-cut.sh.");
+    await run(CUTTER, [from, to, ...pieces.flat().map((t) => t.toFixed(3))]);
+  }
+  if(!(await fsp.stat(to)).size) throw new Error("The recording couldn't be cut.");
+}
+async function cutDI(from, to, pieces){
+  const wav = await fsp.readFile(from), rate = wav.readUInt32LE(24), fade = Math.round(rate * .004);
+  const parts = pieces.map(([a, b], k) => {
+    const part = Buffer.from(wav.subarray(44 + Math.round(a*rate)*2, 44 + Math.round(b*rate)*2)), n = part.length >> 1;
+    for(let i = 0; i < Math.min(fade, n); i++){
+      if(k > 0) part.writeInt16LE(Math.round(part.readInt16LE(i*2) * i/fade), i*2);
+      if(k < pieces.length - 1) part.writeInt16LE(Math.round(part.readInt16LE((n-1-i)*2) * i/fade), (n-1-i)*2);
+    }
+    return part;
+  });
+  const data = Buffer.concat(parts), head = Buffer.from(wav.subarray(0, 44));
+  head.writeUInt32LE(36 + data.length, 4); head.writeUInt32LE(data.length, 40);
+  await fsp.writeFile(to, Buffer.concat([head, data]));
+}
+const originals = (id) => path.join(riffDir(id), "Original");
+async function readHistory(id){
+  try{ return JSON.parse(await fsp.readFile(path.join(originals(id), "history.json"), "utf8")); }
+  catch(err){ if(err.code === "ENOENT") return []; throw err; }
+}
+async function writeHistory(id, history){
+  const file = path.join(originals(id), "history.json");
+  await fsp.writeFile(file + ".part", JSON.stringify(history));
+  await fsp.rename(file + ".part", file);
+}
+// Makes a riff's files afresh from `pieces` of its original, or puts the original back if
+// that's all of it. `ready` runs once they're made, just before they replace the old ones.
+async function remake(id, riff, pieces, ready){
+  const dir = riffDir(id), kept = fs.existsSync(path.join(originals(id), riff.media)) ? originals(id) : dir;
+  const files = [riff.media, riff.di].filter(Boolean), temp = (name) => path.join(dir, "trimmed-" + name);
+  try{
+    for(const name of files){
+      if(!pieces) await fsp.copyFile(path.join(kept, name), temp(name));
+      else if(name === riff.di) await cutDI(path.join(kept, name), temp(name), pieces);
+      else await cutMedia(path.join(kept, name), temp(name), pieces);
+    }
+    await ready();
+  }catch(err){
+    for(const name of files) await fsp.rm(temp(name), { force:true });
+    throw err;
+  }
+  for(const name of files) await fsp.rename(temp(name), path.join(dir, name));
+}
+const cutting = new Set();
+async function oneAtATime(id, work){
+  if(cutting.has(id)) throw new Error("This riff is already being trimmed.");
+  cutting.add(id);
+  try{ return await work(); } finally { cutting.delete(id); }
+}
+const save = async (id, riff) => { const { id:_, ...rest } = riff; await writeRiff(id, rest); return riff; };
+
+// Leaves only `pieces`, [[from, to], …] in seconds, of a riff and everything known about it.
+function cutRiff(id, pieces){
+  return oneAtATime(id, async () => {
+    const before = await readRiff(id), length = before.duration;
+    if(!(Array.isArray(pieces) && pieces.length && pieces.length <= 200 && pieces.every((p, i) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) &&
+      p[0] >= 0 && p[1] > p[0] && p[1] <= length + .1 && (!i || p[0] >= pieces[i-1][1])))) throw new Error("That's not a part of this riff.");
+    // Bars that were only hidden, because the recording couldn't be cut then, go too.
+    for(const [a, b] of before.tab && before.tab.cuts || [])
+      pieces = pieces.flatMap(([from, to]) => [[from, Math.min(to, a)], [Math.max(from, b), to]].filter((p) => p[1] - p[0] > .001));
+    if(!pieces.length || span(pieces) < .5) throw new Error("That would leave almost nothing.");
+    const whole = nest(before.pieces || [[0, length]], pieces), history = await readHistory(id);
+    let riff;
+    await remake(id, before, whole, async () => {
+      if(!history.length){
+        await fsp.mkdir(originals(id), { recursive:true });
+        for(const name of [before.media, before.di]) if(name) await fsp.copyFile(path.join(riffDir(id), name), path.join(originals(id), name));
+      }
+      riff = await readRiff(id);                           // the name or notes may have changed meanwhile
+      await writeHistory(id, history.concat([riff]));
+    });
+    const t = (x) => Math.round(through(pieces, x) * 1000) / 1000, inside = (x) => pieces.some(([a, b]) => x >= a && x < b), end = Math.round(span(pieces) * 100) / 100;
+    const move = (list) => (list || []).filter((e) => inside(e.t) || inside(e.t + e.d - .01)).map((e) => ({ ...e, t:t(e.t), d:Math.round((t(e.t + e.d) - t(e.t)) * 1000) / 1000 }));
+    riff = { ...riff, duration:end, pieces:whole, events:move(riff.events), chords:move(riff.chords) };
+    const loop = (riff.loop || [0, length]).map((x) => Math.max(0, Math.min(end, t(x))));
+    riff.loop = loop[1] - loop[0] < .3 ? [0, end] : loop;
+    if(riff.tab){
+      const { cuts, ...tab } = riff.tab;
+      riff.tab = { ...tab, start:t(tab.start), range:tab.range && tab.range.map(t), fixed:true,        // the tempo was good enough to cut by
+        notes:tab.notes.filter((n) => inside(n.t)).map((n) => ({ ...n, t:t(n.t), d:Math.max(.02, Math.round((t(n.t + n.d) - t(n.t)) * 1000) / 1000) })),
+        comments:(tab.comments || []).map((c) => ({ ...c, at:c.at.filter(inside).map(t) })).filter((c) => c.at.length) };
+    }
+    return save(id, riff);
+  });
+}
+// Undoes the last trim, or with `all`, every one. Undoing one puts the riff back exactly
+// as it was. Undoing all keeps corrections made to the tab since.
+function uncutRiff(id, all){
+  return oneAtATime(id, async () => {
+    const now = await readRiff(id), history = await readHistory(id);
+    if(!history.length) throw new Error("This riff hasn't been trimmed.");
+    const was = all ? history[0] : history.pop(), first = all || !history.length;
+    await remake(id, now, first ? null : was.pieces, async () => { if(!first) await writeHistory(id, history); });
+    const riff = { ...was, id, name:now.name, notes:now.notes };
+    if(all && riff.tab && now.tab){
+      const pieces = now.pieces, { tempo, feel, beats, fixed } = now.tab, near = (t) => riff.tab.notes.findIndex((n) => Math.abs(n.t - t) < .012);
+      riff.tab = { ...riff.tab, tempo, feel, beats, fixed, start:Math.round(back(pieces, now.tab.start) * 1000) / 1000, notes:riff.tab.notes.slice() };
+      delete riff.tab.cuts;
+      for(const n of now.tab.notes){
+        const t = back(pieces, n.t), i = near(t);
+        if(i >= 0) riff.tab.notes[i] = { ...n, t:riff.tab.notes[i].t, d:riff.tab.notes[i].d };
+      }
+      const gone = (c) => !c.at.some((t) => pieces.some(([a, b]) => t >= a && t < b));
+      riff.tab.comments = (riff.tab.comments || []).filter(gone).concat((now.tab.comments || []).map((c) => ({ ...c, at:c.at.map((t) => Math.round(back(pieces, t) * 1000) / 1000) })));
+    }
+    await save(id, riff);
+    if(first) await fsp.rm(originals(id), { recursive:true, force:true });       // it's back where it was
+    return riff;
+  });
 }
 function serveMedia(req, res, id, name){
   const file = path.join(riffDir(id), name);
@@ -505,6 +718,8 @@ async function handleRiffs(req, res, pathname){
     return send(res, 200, { deleted:id });
   }
   if(parts.length === 2 && name === "trim" && req.method === "POST") return send(res, 200, await trimRiff(id, await readJson(req)));
+  if(parts.length === 2 && name === "cut" && req.method === "POST") return send(res, 200, await cutRiff(id, (await readJson(req)).pieces));
+  if(parts.length === 2 && name === "uncut" && req.method === "POST") return send(res, 200, await uncutRiff(id, !!(await readJson(req)).all));
   if(parts.length === 3 && name === "export" && Object.hasOwn(EXPORTS, parts[2]) && req.method === "PUT") return send(res, 200, await exportFile(req, id, parts[2]));
   if(parts.length === 2 && name === "logic" && req.method === "POST") return send(res, 200, await logicProject(id));
   if(parts.length === 2 && name === "export" && req.method === "POST"){

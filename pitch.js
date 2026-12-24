@@ -47,6 +47,19 @@
   function detect(input, sampleRate){
     return detectFast(recent(input), sampleRate) || detectLow(input, sampleRate);
   }
+  // The same for live listening, where every millisecond shows: looks at the last ~30 ms
+  // first. That's only long enough for notes from about F2 up, and only believed when it's
+  // very clean. Also says how unsure it is: two notes at once never look quite like one.
+  var QUICK_MS = 30, QUICK_MIN = 85, QUICK_DOUBT = .06;
+  function read(input, sampleRate, fresh, skipLow){
+    if(fresh >= QUICK_MS){
+      var hz = detectFast(input.subarray(input.length - Math.round(sampleRate * QUICK_MS/1000)), sampleRate);
+      if(hz && hz > QUICK_MIN && doubt < QUICK_DOUBT) return { hz:hz, doubt:doubt, quick:true };
+    }
+    hz = detectFast(recent(input), sampleRate) || (skipLow ? null : detectLow(input, sampleRate));
+    return { hz:hz, doubt:hz ? doubt : 1 };
+  }
+  var doubt = 1;       // left by the last detect
 
   function detectLow(input, sampleRate){
     var step = Math.max(1, Math.round(sampleRate / 6000));
@@ -67,6 +80,7 @@
       if(d[tau] < d[best] + 0.06 && d[tau] <= d[tau-1] && d[tau] <= d[tau+1]){ best = tau; break; }
     }
     if(best <= minTau || best >= maxTau - 1) return null;   // edge of the range, not a dip
+    doubt = d[best];
     return sr / refine(d, best);
   }
 
@@ -100,6 +114,7 @@
         for(var t=best;t<=tau*2+3;t++) if(d[t] < d[best]) best = t;
         if(d[best] < d[tau] * 0.3) tau = best;
       }
+      doubt = d[tau];
       return sr / refine(d, tau);
     }
     return null;
@@ -133,5 +148,5 @@
     return this.note;
   };
 
-  global.HendrixPitch = { detect:detect, level:level, windowSize:windowSize, Tracker:Tracker };
+  global.HendrixPitch = { detect:detect, read:read, level:level, windowSize:windowSize, Tracker:Tracker };
 })(typeof window !== "undefined" ? window : globalThis);

@@ -177,19 +177,25 @@
     return name + " " + i;
   }
 
-  // Cuts [from, to] seconds out of a decoded recording as a 24-bit WAV, with silence
-  // where that's outside the recording.
-  function cut(channels, rate, from, to){
-    var n = Math.round((to - from)*rate), first = Math.round(from*rate), count = channels.length, size = n*count*3;
+  // Joins pieces of a decoded recording, [[from, to], …] in seconds, as a 24-bit WAV,
+  // with silence where that's outside the recording.
+  function cut(channels, rate, pieces){
+    var spans = pieces.map(function(p){ return [Math.round(p[0]*rate), Math.round((p[1] - p[0])*rate)]; });
+    var n = spans.reduce(function(sum, s){ return sum + s[1]; }, 0), count = channels.length, size = n*count*3, fade = Math.round(rate*.004);
     var bytes = new Uint8Array(44 + size), view = new DataView(bytes.buffer), at = 44;
     function word(p, s){ for(var i=0;i<4;i++) bytes[p+i] = s.charCodeAt(i); }
     word(0, "RIFF"); view.setUint32(4, 36 + size, true); word(8, "WAVE"); word(12, "fmt "); view.setUint32(16, 16, true);
     view.setUint16(20, 1, true); view.setUint16(22, count, true); view.setUint32(24, rate, true); view.setUint32(28, rate*count*3, true);
     view.setUint16(32, count*3, true); view.setUint16(34, 24, true); word(36, "data"); view.setUint32(40, size, true);
-    for(var i=0;i<n;i++) for(var c=0;c<count;c++){
-      var v = Math.round(Math.max(-1, Math.min(1, channels[c][first + i] || 0))*8388607);
-      bytes[at++] = v & 255; bytes[at++] = v >> 8 & 255; bytes[at++] = v >> 16 & 255;
-    }
+    spans.forEach(function(s, k){
+      for(var i=0;i<s[1];i++){
+        var gain = Math.min(1, k ? i/fade : 1, k < spans.length - 1 ? (s[1] - 1 - i)/fade : 1);      // no click at a join
+        for(var c=0;c<count;c++){
+          var v = Math.round(Math.max(-1, Math.min(1, channels[c][s[0] + i] || 0))*gain*8388607);
+          bytes[at++] = v & 255; bytes[at++] = v >> 8 & 255; bytes[at++] = v >> 16 & 255;
+        }
+      }
+    });
     return bytes;
   }
 
