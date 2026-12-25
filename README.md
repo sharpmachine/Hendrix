@@ -24,24 +24,30 @@ It's one HTML page. No install, no build step, no account, no framework.
 
 ## What it does
 
+### Finding your way around
+- **Neck** is where you play: click the key or the tuning to change it. The visualizer runs underneath.
+- **Practice** has Find the Note and the shapes you've saved.
+- **Riffs** has everything you've recorded, with search.
+- The metronome, **Save last** and **Record** are along the bottom on every screen.
+
 ### The fretboard
 - **4, 5, 6, 7 and 8 strings**, with tuning presets for each — standard, drop, and down-tuned (Drop G 7-string, Drop E 8-string, DADGAD, Open G, bass tunings and more) — plus a fully **custom tuning**, string by string.
 - **17 scales:** major and natural minor, all seven modes, harmonic and melodic minor, Phrygian dominant, double harmonic major, major and minor pentatonic, blues, whole tone, diminished, and chromatic — in all 12 keys.
 - **Chord highlighting:** click any diatonic triad (Cm, D°, E♭…) and watch its tones light up everywhere on the neck, with the chord's root ringed.
 - **Positions:** pick 1st through 21st position and everything outside that four-fret box fades back, so you can drill one shape at a time.
 - **Note, interval and chord detection:** plug in and play, and the note you're playing lights up everywhere it exists on the neck, including notes outside the scale. Play two notes and it names the interval. Strum and it names the chord: power chords, triads, sus, sixths, sevenths, ninths and the dissonant ones (7♯9, 7♭9, m(maj7), maj7♯11, 5(♭9)…), with the bass note if it isn't the root. Works best from a clean signal. Minor 2nds are the hardest for it to hear.
-- **Shapes on request:** ask Claude for a chord, arpeggio or run ("show me E7♯9 around the seventh fret", "an A minor sweep on the top three strings", "this scale in thirds") and it appears on the neck and as tab. Hendrix works out the frets for your tuning, and ‹ › step through other ways to play it.
+- **Shapes on request:** ask Claude for a chord, arpeggio or run ("show me E7♯9 around the seventh fret", "an A minor sweep on the top three strings", "this scale in thirds") and it appears on the neck and as tab. Hendrix works out the frets for your tuning, and ‹ › step through other ways to play it. *Save to Practice* keeps it under **Practice → Saved shapes**, and one click there puts it back on the neck in its own tuning and key.
 - **Helix DI:** on a Mac with a Line 6 Helix, note detection can listen to your dry guitar signal instead of the processed tone, so distortion and delay don't confuse it. See [Helix DI](#helix-di).
-- **Find the Note:** a practice mode for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere or on one string.
+- **Find the Note:** under Practice, for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere or on one string. Your slowest notes are listed below, with a button to drill just those.
 - **Tuning-aware key:** picking a tuning sets the root to match it — Drop G starts in G, Drop E in E.
 - **Remembers your setup:** tuning, key, scale, position, chord, and metronome settings survive a reload.
 - **Names or degrees:** label every dot as a note name or as a scale degree (1, ♭3, 5…).
 - **Print it:** a clean, ink-friendly landscape sheet for the music stand.
 
 ### Practice tools
-- **Settings:** the gear icon at the top right holds the audio input, note detection, visualizer, and MIDI options.
+- **Settings:** the gear icon at the top right holds the audio input, microphone switch, note detection, visualizer, camera, voice, and MIDI options.
 - **Metronome** from 30–300 BPM with tap tempo, 1–8 beats per measure, an optional accented downbeat, and a look-ahead Web Audio scheduler that stays locked in time.
-- **Live visualizer** powered by [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer). Plug your guitar into your interface and watch your playing as rainbow bars, one per semitone, labeled with note names. Four styles, adjustable sensitivity and smoothing, and a fullscreen mode. Play back a riff and it shows the riff instead.
+- **Live visualizer** powered by [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer). Plug your guitar into your interface and watch your playing as rainbow bars, one per semitone, labeled with note names. Four styles, adjustable sensitivity and smoothing, and full screen with a double-click. Play back a riff and it shows the riff instead.
 
 <p align="center">
   <img src="docs/visualizer.png" alt="The live spectrum visualizer showing rainbow bars labeled with note names">
@@ -53,7 +59,7 @@ It's one HTML page. No install, no build step, no account, no framework.
 There are two ways to keep a riff:
 
 - **Record**, when you know you're about to play one. Press **Record** (or hit a MIDI pad, or tell Claude "record this"), play, then press **Stop** and it's saved. *Discard* throws away a bad take. A recording can last ten minutes, then it stops and saves itself.
-- **Save what I just played**, for when you play something good and weren't recording. Hendrix always keeps the last minute or two in memory; press it (or hit a MIDI pad, or tell Claude "save that") *after* you've played it. Anything you don't save is thrown away.
+- **Save last**, for when you play something good and weren't recording. Hendrix always keeps the last minute or two in memory, and the button shows how much; press it (or hit a MIDI pad, or tell Claude "save that") *after* you've played it. Anything you don't save is thrown away.
 
 What you get, and what you can do with it:
 
@@ -63,15 +69,15 @@ What you get, and what you can do with it:
 - **Fix the tab:** click a chord or note, drag across several, or click a bar number to take whole bars, then right-click (or press *Edit selection*). The menu lets you pick where it's played, type the frets, move it up or down a fret, mark it palm muted, or select every copy of a chord to fix them all at once. Shift-click or Shift and the arrow keys stretch the selection. If it's easier to explain, leave a comment there and ask Claude to fix the comments on that riff. Names, playback, exports and Logic projects all follow the tab.
 - **Trim it:** drag across the notes to choose the part you want, then press *Trim to loop* to cut the rest away. Or from the tab's menu, keep only what's selected, trim everything before or after it, or delete bars from the middle. The saved video, sound and DI are cut to match. *Undo* (⌘Z) steps back, and *Restore full recording* brings everything back at any time, because the untrimmed recording stays in an `Original` folder inside the riff's own. Delete that folder if you want the space back. This works on a Mac; deleting bars from the middle also needs `scripts/build-cut.sh` run once. Without them only the tab is trimmed, and playback skips the deleted bars.
 - **Key:** Hendrix suggests the keys that fit the looped part, up to three, and says so when there's no clear one (power chords often leave it open). Click one to see it on the neck.
-- **Export:** *Export audio + MIDI* makes a folder with the amp sound, the DI and a MIDI file of the looped part, ready to drag into Logic or another DAW. They all start one bar before the riff, so they line up if you drop them at the same place in a project set to the riff's tempo. The MIDI keeps your timing; it isn't quantized. It's written for Solemn Tones' Odin III: an octave up, with velocities that Odin plays as normal picking, muted strokes as dead mutes, and hammer-ons and pull-offs on their keyswitches. Odin has nothing below F#, so lower strokes go up one more octave, and Hendrix tells you how many. Palm mutes play as Odin's palm mutes.
+- **Export:** *Export → Audio + MIDI* makes a folder with the amp sound, the DI and a MIDI file of the looped part, ready to drag into Logic or another DAW. They all start one bar before the riff, so they line up if you drop them at the same place in a project set to the riff's tempo. The MIDI keeps your timing; it isn't quantized. It's written for Solemn Tones' Odin III: an octave up, with velocities that Odin plays as normal picking, muted strokes as dead mutes, and hammer-ons and pull-offs on their keyswitches. Odin has nothing below F#, so lower strokes go up one more octave, and Hendrix tells you how many. Palm mutes play as Odin's palm mutes.
 - **Chord names** appear above the tab wherever the chord changes, taken from the notes in the tab, so correcting a chord corrects its name.
 - **Palm mutes:** strokes marked PM under the tab were palm muted. Hendrix hears it in the DI, where the palm kills the bright overtones first, so riffs without a DI aren't marked. Very fast strokes can be missed, and only notes up to the E below middle C are checked. Click a note and use *Palm mute* to correct it; your corrections are kept.
-- **New Logic project:** makes the same files, then a project in `~/Music/Logic` named after the riff, at its tempo and time signature, with the MIDI on *Odin Gtrs*, the DI on *Gtr Tracking* and the amp sound on *Helix Amp*. It works Logic's menus for you, so leave the mouse and keyboard alone for the half minute it takes. If something goes wrong it says so and opens the files in Finder to drag in. To set it up:
+- **Logic project** (also under Export): makes the same files, then a project in `~/Music/Logic` named after the riff, at its tempo and time signature, with the MIDI on *Odin Gtrs*, the DI on *Gtr Tracking* and the amp sound on *Helix Amp*. It works Logic's menus for you, so leave the mouse and keyboard alone for the half minute it takes. If something goes wrong it says so and opens the files in Finder to drag in. To set it up:
   - Save an empty Logic project with those three tracks as `~/Library/Application Support/Hendrix/Riff Template.logicx`. Put the playhead at bar 1 and turn on *File > Project Settings > Assets > Copy audio files into project*, so later exports can't change its audio.
   - Run `scripts/build-logic.sh`, then allow *Hendrix Logic* in System Settings > Privacy & Security > Accessibility. macOS forgets this whenever the helper is rebuilt: remove it from the list with the minus button and add it again.
 - **Working titles:** new riffs get a random name like *Copper Lantern*, so they're easy to tell apart and to ask Claude for. Rename them whenever you like.
 - **Resting:** after ten minutes without playing, the camera and recorder rest until your next note.
-- **Stay in frame:** *Camera view* puts a camera preview in the corner. Click it to enlarge it. To leave the camera out altogether, choose *No camera* in Settings.
+- **Stay in frame:** while you record, the camera shows beside the visualizer. To check it beforehand, press *Camera view* on the Riffs screen. Click the picture to enlarge it. To leave the camera out altogether, choose *No camera* in Settings.
 - **No dead air:** silence at both ends is trimmed when a riff is saved (on a Mac).
 - **Write it down:** add notes on position and fingering. They save as you type.
 - **Your files:** everything is stored on your computer, in `Movies/Hendrix Riffs`, as ordinary video, audio and JSON files. Deleted riffs go to a `Deleted` folder inside it.
@@ -112,7 +118,7 @@ claude mcp add --scope user --transport http hendrix http://localhost:8080/mcp
 
 New Claude Code sessions will have it.
 
-**Simple view:** while Claude is in control, the page hides the controls you can ask for instead and makes the neck bigger. What you're playing, the metronome, the drill, the riff or the visualizer still show while they're in use. *Show controls* brings everything back, and so do 15 minutes without Claude, or just asking. Turn it off under Settings → Claude.
+**Simple view:** while Claude is in control, the page hides the controls you can ask for instead and makes the neck bigger. The key, what you're playing and the visualizer stay, and the tempo shows while the metronome runs. The sliders button at the top right switches it on or off yourself; it's lit while it's on. The controls also come back after 15 minutes without Claude, or if you just ask. To stop it coming on by itself, see Settings → Claude and voice.
 
 Chats in the Claude desktop app keep their own list. For those, open Settings → Developer → Edit Config, add this to `mcpServers` with your own paths (`which node` gives the first), then quit and reopen the app:
 
@@ -147,7 +153,7 @@ The Helix sends its dry guitar signal over USB channels 7 and 8, but browsers on
 scripts/build-audio.sh
 ```
 
-Then choose **Settings → Note detection listens to → Helix DI** and allow the microphone when macOS asks. The visualizer stays on the normal input. The helper only runs while a page is listening, and Hendrix reconnects by itself if the Helix is unplugged or restarted.
+Then choose **Settings → Audio → Listens to → Helix DI** and allow the microphone when macOS asks. The visualizer stays on the normal input. The helper only runs while a page is listening, and Hendrix reconnects by itself if the Helix is unplugged or restarted.
 
 For another interface, change the device name and channel in `DI` in [`server.js`](server.js).
 
@@ -156,7 +162,7 @@ For another interface, change the device name and channel in `DI` in [`server.js
 - **Browser:** Web MIDI and the voice engine need a Chromium-based browser (Chrome, Edge, Arc, Brave). The fretboard itself works anywhere.
 - **Picking your interface in Arc:** Arc hides the list of audio inputs from web pages, so the input dropdown only offers "System default". Choose your interface in **macOS System Settings → Sound → Input** instead — Hendrix shows the name of the input it's hearing in Settings.
 - **First load:** the voice model (~40 MB) ships in this repo, so recognition stays local. The page pulls its speech and visualizer libraries and its fonts from a CDN, so the first load needs an internet connection.
-- **Listening starts by itself:** note detection and the visualizer turn on when the page opens, unless you've switched them off. The browser asks for the microphone the first time, and may need one click on the page before audio flows.
+- **Listening starts by itself:** note detection, the visualizer and the last-minute recorder turn on when the page opens, unless you've turned the microphone off in Settings. The browser asks for the microphone the first time, and may need one click on the page before audio flows.
 - **Audio from MIDI pads:** browsers won't start audio until you've clicked or typed on the page once. Do that first and the metronome will start from a pad every time.
 
 ## Under the hood

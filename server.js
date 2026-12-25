@@ -41,13 +41,13 @@ const BARS = { type:"array", items:{ type:"integer", minimum:1 }, minItems:2, ma
 
 const TOOLS = [
   tool("get_state",
-    "See what's on the user's Hendrix guitar fretboard: tuning, key, scale and its notes, chords in the key, position, " +
+    "See what's on the user's Hendrix guitar fretboard: which screen they're on, tuning, key, scale and its notes, chords in the key, position, " +
     "metronome, the note, interval or chord being played right now, and those played recently, oldest first. Chords are " +
     "recognised by ear, so treat unusual ones as a best guess. " +
     "Also lists the tuning presets available. " + STRING_NOTE, {}, [], true),
   tool("update",
     "Change anything in Hendrix; pass several fields to change them together. If any value is invalid nothing changes. " +
-    "Changing the tuning also moves the root to suit it unless you pass a root.", {
+    "Changing the tuning also moves the root to suit it unless you pass a root. Changes to the neck bring the Neck screen up.", {
       strings:{ type:"integer", minimum:4, maximum:8, description:"Number of strings. Picks that instrument's usual tuning." },
       tuning:{ description:"A preset name such as \"Drop E\", or a custom tuning as an array of note names from lowest to highest string.",
         anyOf:[{ type:"string" },{ type:"array", items:{ type:"string" } }] },
@@ -61,17 +61,16 @@ const TOOLS = [
       beats:{ type:"integer", minimum:1, maximum:8, description:"Beats per measure" },
       accent:onOff("Accent beat 1"),
       metronome:onOff("Start or stop the metronome"),
-      note_detection:onOff("Listen to the guitar"),
-      visualizer:onOff("Show the live spectrum"),
-      visualizer_fullscreen:onOff("Make the visualizer fill the screen, starting it if needed, or put it back. Browsers only allow true full screen " +
+      note_detection:onOff("The microphone. Off means Hendrix hears nothing: no notes on the neck, no visualizer, and nothing kept for save_riff."),
+      visualizer_fullscreen:onOff("Make the visualizer fill the screen, or put it back. Browsers only allow true full screen " +
         "just after a click or key press, so it may fill the browser window instead; the reply says which."),
-      simple_view:onOff("The simple view hides the page's controls and enlarges the neck. It comes on by itself while you're in use, so only " +
+      simple_view:onOff("The simple view hides the controls and enlarges the neck. It comes on by itself while you're in use, so only " +
         "set this when the user asks to see the controls (false) or hide them (true)."),
       wake_interface:onOff("Loop a tone that keeps the audio interface awake. Loud, so only when asked.")
     }),
   tool("show_shape",
     "Show a chord, arpeggio or run by name, on the neck and as tab. Hendrix works out the frets for the current tuning, so prefer this " +
-    "to show_notes whenever the thing has a name. Replaces anything shown before. For another way to play it, call again with the next `shape`, up to shapes_available. " + STRING_NOTE, {
+    "to show_notes whenever the thing has a name. Replaces anything shown before, and the user can press Save to Practice to keep it. For another way to play it, call again with the next `shape`, up to shapes_available. " + STRING_NOTE, {
       kind:{ type:"string", enum:["chord","arpeggio","run"] },
       chord:{ type:"string", maxLength:20, description:"For a chord or arpeggio, e.g. \"E7#9\", \"Am(maj7)\", \"F#m7b5\", \"G5\", \"C/E\"" },
       root:{ type:"string", description:"For a run. Defaults to the current key." },
@@ -88,9 +87,9 @@ const TOOLS = [
     "Put your own notes on the fretboard, over a dimmed scale: a lick, chord shape, arpeggio or target notes. Replaces anything " +
     "shown before. Give exact places in `notes`, or `names` to mark those notes everywhere. Call get_state first if you're " +
     "not sure of the tuning, and check each fret against it. For a lick, set labels to 1, 2, 3… to show the order. " + STRING_NOTE, {
-      title:{ type:"string", description:"Short caption shown above the neck", maxLength:80 },
+      title:{ type:"string", description:"A short name for it, used if the user saves it", maxLength:80 },
       notes:{ type:"array", maxItems:64, items:{ type:"object", additionalProperties:false, required:["string","fret"], properties:{
-        string:{ type:"integer", minimum:1, maximum:9 },
+        string:{ type:"integer", minimum:1, maximum:8 },
         fret:{ type:"integer", minimum:0, maximum:24 },
         label:{ type:"string", maxLength:3, description:"Text on the marker. Defaults to the note name." },
         emphasis:onOff("Make this one stand out, e.g. the root")
@@ -103,13 +102,13 @@ const TOOLS = [
     }),
   tool("clear_notes", "Remove what show_notes put on the fretboard and bring the scale back."),
   tool("practice",
-    "Run Find the Note, a fretboard memory drill: the markers disappear, Hendrix names a note, and the user finds it on the guitar. " +
+    "Run Find the Note, a fretboard memory drill, on the Practice screen: the markers disappear, Hendrix names a note, and the user finds it on the guitar. " +
     "It checks answers and moves on by itself. Use `notes` to drill weak spots found with practice_report. " + STRING_NOTE, {
       action:{ type:"string", enum:["start","stop","skip","reveal"], description:"start also applies new settings to a running drill" },
       pool:{ type:"string", enum:["all","naturals","scale"], description:"Which notes to ask for" },
       notes:{ type:"array", minItems:2, maxItems:12, items:{ type:"string" }, description:"Ask only for these notes, instead of a pool" },
       where:{ description:"\"anywhere\", \"random\" for a random string each time, or one string number",
-        anyOf:[{ type:"string", enum:["anywhere","random"] },{ type:"integer", minimum:1, maximum:9 }] }
+        anyOf:[{ type:"string", enum:["anywhere","random"] },{ type:"integer", minimum:1, maximum:8 }] }
     }, ["action"]),
   tool("practice_report",
     "How the user is doing at Find the Note: average time, wrong answers and give-ups for each note and string, slowest first.", {
@@ -124,7 +123,7 @@ const TOOLS = [
     }, ["action"]),
   tool("save_riff",
     "Save what the user just played (the last minute or two, with video if a camera is on), or the recording if one is being made. Use it as soon as they say something " +
-    "like \"save that\". Hendrix always keeps the last minute or two while its page is open, so there's nothing to turn on first.", {
+    "like \"save that\". Hendrix always keeps the last minute or two while its microphone is on, so there's nothing to turn on first.", {
       name:{ type:"string", maxLength:100, description:"Leave out unless the user gives one: it gets a random working title, which is in the reply" },
       notes:{ type:"string", maxLength:4000, description:"Anything worth remembering, e.g. how it's played" }
     }),
@@ -156,13 +155,13 @@ const TOOLS = [
       notes:{ type:"array", maxItems:200, items:{ type:"object", additionalProperties:false, required:["note"], properties:{
         note:{ type:"integer", minimum:0, description:"Its number in tab_notes" },
         frets:{ type:"array", minItems:1, maxItems:8, description:"Exactly where it's played", items:{ type:"object", additionalProperties:false,
-          required:["string","fret"], properties:{ string:{ type:"integer", minimum:1, maximum:9 }, fret:{ type:"integer", minimum:0, maximum:24 } } } },
+          required:["string","fret"], properties:{ string:{ type:"integer", minimum:1, maximum:8 }, fret:{ type:"integer", minimum:0, maximum:24 } } } },
         remove:onOff("Take it out of the tab"),
         palm_mute:onOff("Whether it's palm muted"),
         automatic:onOff("Undo earlier corrections to where it's played")
       } } }
     }, ["id"]),
-  tool("open_riff", "Show a saved riff on the page and play it on a loop, lighting up its notes on the neck. " +
+  tool("open_riff", "Open a saved riff on the Riffs screen and play it on a loop, following along in its tab. " +
     "Also changes the speed or loop of the one that's open.", {
       id:{ type:"string" },
       speed:{ type:"number", minimum:0.25, maximum:1, description:"1 is full speed. The pitch stays the same." },
@@ -170,7 +169,7 @@ const TOOLS = [
       to:{ type:"number", minimum:0, description:"Loop end, in seconds" },
       play:onOff("Default true")
     }, ["id"]),
-  tool("close_riff", "Stop playback and put the riff player and the saved riffs list away, when the user is done with a riff or asks to close or hide " +
+  tool("close_riff", "Stop playback, put the riff away and go back to the neck, when the user is done with a riff or asks to close or hide " +
     "playback. The tuning and key they had before come back. Nothing is deleted. To only pause, use open_riff with play false."),
   tool("open_page", "Open Hendrix in the user's default browser. Only needed when another tool says it isn't open.")
 ];
