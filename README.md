@@ -41,6 +41,8 @@ It runs on your own computer: a web page and a small Node server, with no accoun
 - **Positions:** pick 1st through 21st position and everything outside that four-fret box fades back, so you can drill one shape at a time.
 - **Note, interval and chord detection:** plug in and play, and the note you're playing lights up everywhere it exists on the neck, including notes outside the scale. Play two notes and it names the interval. Strum and it names the chord: power chords, triads, sus, sixths, sevenths, ninths and the dissonant ones (7♯9, 7♭9, m(maj7), maj7♯11, 5(♭9)…), with the bass note if it isn't the root. Works best from a clean signal. Minor 2nds are the hardest for it to hear.
 - **Shapes on request:** ask your [AI agent](#ai-agents-mcp) for a chord, arpeggio or run ("show me E7♯9 around the seventh fret", "an A minor sweep on the top three strings", "this scale in thirds") and it appears on the neck and as tab. Hendrix works out the frets for your tuning, and ‹ › step through other ways to play it. *Save to Practice* keeps it under **Practice → Saved shapes**, and one click there opens it in Practice, in its own tuning and key, ready to play. Your own tuning comes back when you leave it.
+- **Real guitar sound:** play runs and chords with recordings of a real guitar, clean or through an amp, and switch amps while they play. See [Guitar sounds](#guitar-sounds).
+- **Your own guitar:** Settings → My guitar records your guitar one note at a time through the Helix DI. It shows the string and fret, checks the note, trims and saves it, and moves on by itself. A 138-note pass covers an 8-string, with palm mutes, and runs and chords use whatever you've recorded so far.
 - **Helix DI:** on a Mac with a Line 6 Helix, note detection can listen to your dry guitar signal instead of the processed tone, so distortion and delay don't confuse it. See [Helix DI](#helix-di).
 - **Find the Note:** under Practice, for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere or on one string. Your slowest notes are listed below, with a button to drill just those.
 - **Tuning-aware key:** picking a tuning sets the root to match it — Drop G starts in G, Drop E in E.
@@ -192,6 +194,16 @@ Then open **http://localhost:8080** in Chrome, Edge, Arc, or another Chromium br
 No Node? `python3 -m http.server 8080` works too, without the agent connection, riff capture or the Helix DI.
 
 > **Why a server instead of double-clicking the file?** Browsers only grant microphone access — needed for voice control and the visualizer — to pages served over `http://localhost` or HTTPS. Opened straight from disk, the fretboard still works, but voice and the visualizer won't.
+
+## Guitar sounds
+
+The guitar and amp sounds come from a `guitar` folder that isn't in this repository, because the amp captures aren't ours to share. Without it, runs and chords use the built-in plucked string. To make your own:
+
+- `guitar/engine`: `index.js`, `nam-worklet.js` and `nam-engine.wasm` from the `dist` folder of [neural-amp-modeler-wasm](https://www.npmjs.com/package/neural-amp-modeler-wasm).
+- `guitar/amps`: three [Neural Amp Modeler](https://www.neuralampmodeler.com) captures, named `5150.nam`, `5150-boost.nam` and `jcm800.nam`. Use full-rig captures, with the cabinet included.
+- `guitar/notes`: clean recordings of single notes, with a `notes.json` listing each one's `file`, `midi` pitch, `cents` out of tune and `gain`. Ours are the public domain [FreePats direct electric guitar](https://freepats.zenvoid.org/ElectricGuitar/clean-electric-guitar.html).
+
+Notes you record in Settings → My guitar are saved in `~/Music/Hendrix Guitar` and used first.
 
 ## Helix DI
 

@@ -319,13 +319,15 @@ function readJson(req){
 }
 
 const TYPES = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml",
-  ".png":"image/png", ".webp":"image/webp", ".gz":"application/gzip" };
-const FILES = new Set(["index.html","pitch.js","chords.js","listen.js","shapes.js","riffs.js","tab.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
+  ".png":"image/png", ".webp":"image/webp", ".gz":"application/gzip",
+  ".wasm":"application/wasm", ".flac":"audio/flac", ".nam":"application/json; charset=utf-8", ".json":"application/json; charset=utf-8" };
+const FILES = new Set(["index.html","pitch.js","chords.js","listen.js","shapes.js","guitar.js","sampler.js","riffs.js","tab.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
 const HISTORY = /^evolution\/(index\.html|data\.js|shots\/[\w-]+\.webp)$/;      // the flip book in Settings
+const GUITAR = /^guitar\/(engine|amps|notes)\/[\w-]+\.(js|wasm|nam|json|flac)$/;
 
 function serveFile(req, res, pathname){
   const name = pathname.slice(1).replace(/^$|^evolution\/$/, "$&index.html");
-  if(!FILES.has(name) && !HISTORY.test(name)) return send(res, 404, "Not found");
+  if(!FILES.has(name) && !HISTORY.test(name) && !GUITAR.test(name)) return send(res, 404, "Not found");
   const file = path.join(ROOT, name);
   fs.stat(file, (err, stat) => {
     if(err) return send(res, err.code === "ENOENT" ? 404 : 500, `Can't read ${name}: ${err.code}`);
@@ -795,6 +797,68 @@ async function handleRiffs(req, res, pathname){
   return send(res, 404, "Not found");
 }
 
+// ---------- the user's own guitar ----------
+// Notes recorded in Settings, used to play runs and chords. A folder of ordinary WAVs, with
+// guitar.json saying what each one is: { open:[midi, …], tuning, notes:{ id:{ midi, open, muted, cents, gain } } }.
+const GUITAR_DIR = process.env.HENDRIX_GUITAR || path.join(os.homedir(), "Music", "Hendrix Guitar");
+const NOTE_ID = /^s\d{1,2}-f\d{1,2}-(ring|mute)-\d$/;
+async function readGuitar(){
+  try{ return JSON.parse(await fsp.readFile(path.join(GUITAR_DIR, "guitar.json"), "utf8")); }
+  catch(err){ if(err.code === "ENOENT") return { open:null, notes:{} }; throw err; }
+}
+async function writeGuitar(guitar){
+  const file = path.join(GUITAR_DIR, "guitar.json");
+  await fsp.writeFile(file + ".part", JSON.stringify(guitar, null, 1));
+  await fsp.rename(file + ".part", file);
+}
+let guitarTurn = Promise.resolve();                        // one change at a time, so no note is lost from the list
+function changeGuitar(work){ return guitarTurn = guitarTurn.catch(() => {}).then(work); }
+
+async function handleGuitar(req, res, url){
+  const id = url.pathname.slice("/my-guitar/".length).replace(/\.wav$/, ""), read = req.method === "GET" || req.method === "HEAD";
+  if(!id){
+    if(read) return send(res, 200, await readGuitar(), { "Cache-Control":"no-store" });
+    if(req.method === "POST"){                             // a new guitar. The old one is kept in Deleted, which the user can empty
+      const { open, tuning } = await readJson(req);
+      if(!Array.isArray(open) || open.length < 4 || open.length > 9 || !open.every((m) => Number.isInteger(m) && m > 10 && m < 90)) return send(res, 400, "That isn't a tuning.");
+      return send(res, 200, await changeGuitar(async () => {
+        const old = await readGuitar();
+        if(old.open){
+          const bin = path.join(GUITAR_DIR, "Deleted", new Date().toISOString().slice(0, 19).replace(/:/g, "."));
+          await fsp.mkdir(bin, { recursive:true });
+          for(const f of await fsp.readdir(GUITAR_DIR)) if(f === "guitar.json" || f.endsWith(".wav")) await fsp.rename(path.join(GUITAR_DIR, f), path.join(bin, f));
+        }
+        await fsp.mkdir(GUITAR_DIR, { recursive:true });
+        const guitar = { open, tuning:String(tuning || "").slice(0, 60), notes:{} };
+        await writeGuitar(guitar);
+        return guitar;
+      }));
+    }
+    return send(res, 405, "Method not allowed");
+  }
+  if(!NOTE_ID.test(id)) return send(res, 404, "Not found");
+  const file = path.join(GUITAR_DIR, id + ".wav");
+  if(read){
+    try{ const wav = await fsp.readFile(file); res.writeHead(200, { "Content-Type":"audio/wav", "Cache-Control":"no-store" }); return res.end(wav); }
+    catch(err){ return send(res, err.code === "ENOENT" ? 404 : 500, "Can't read that note."); }
+  }
+  if(req.method !== "PUT") return send(res, 405, "Method not allowed");
+  const num = (name) => Number(url.searchParams.get(name)), note = { midi:num("midi"), open:num("open"), muted:id.includes("-mute-"), cents:num("cents"), gain:num("gain") };
+  if(!Object.values(note).every((v) => typeof v === "boolean" || Number.isFinite(v)) || !(note.midi > 10 && note.gain > 0)) return send(res, 400, "That isn't a note.");
+  const part = file + "." + randomUUID() + ".part";
+  try{
+    await pipeline(req, fs.createWriteStream(part));
+    await changeGuitar(async () => {
+      const guitar = await readGuitar();
+      if(!guitar.open) throw new Error("There's no guitar to add that note to.");
+      await fsp.rename(part, file);
+      guitar.notes[id] = note;
+      await writeGuitar(guitar);
+    });
+  }catch(err){ await fsp.rm(part, { force:true }); throw err; }
+  return send(res, 200, { saved:id });
+}
+
 // ---------- guitar DI ----------
 // Browsers only hand over an interface's first two channels, and the Helix's dry
 // signal is on 7 and 8. The Hendrix Audio app (native/HendrixAudio.swift) reads
@@ -867,6 +931,8 @@ async function handle(req, res){
   }
 
   if(url.pathname === "/riffs" || url.pathname.startsWith("/riffs/")) return handleRiffs(req, res, url.pathname);
+
+  if(url.pathname.startsWith("/my-guitar/")) return handleGuitar(req, res, url);
 
   if(url.pathname === "/di" && req.method === "GET"){
     // Other sites can request a URL without an Origin header, but can't add this one.

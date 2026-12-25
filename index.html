@@ -322,6 +322,27 @@
   .settings-page section > .field > select{width:360px;max-width:100%;}
   .settings-row{display:flex;flex-wrap:wrap;gap:11px 28px;}
   .with-hint{display:flex;align-items:center;gap:12px;}
+  .take-done{width:100%;display:flex;flex-direction:column;gap:8px;}
+  .take-bar{height:4px;background:var(--panel);}
+  .take-bar i{display:block;height:100%;width:0;background:var(--brass);transition:width .3s;}
+  .take{width:100%;background:var(--screen);border:1px solid var(--line);padding:18px;display:flex;flex-direction:column;gap:14px;}
+  .take[hidden]{display:none;}
+  .take-ask{display:flex;justify-content:space-between;align-items:center;}
+  .take-ask > div{display:flex;flex-direction:column;gap:4px;}
+  .take-ask b{font-family:var(--title);font-size:30px;line-height:1.1;color:var(--bone);}
+  .take-ask span{font-size:12.5px;color:var(--text);}
+  .take-ask strong{font-family:var(--title);font-size:52px;line-height:1;color:var(--teal);}
+  .take .detect-meter{width:100%;}
+  .take-says{font-size:13px;line-height:1.5;min-height:40px;color:var(--text);}
+  .take-says.good{color:var(--teal);}
+  .take-says.bad{color:#E58B7B;}
+  #takeNeck svg{display:block;width:100%;height:auto;}
+  #takeNeck line{stroke:var(--line);stroke-width:1;}
+  #takeNeck .nut{stroke:var(--nut);stroke-width:3;}
+  #takeNeck .string{stroke:var(--muted);}
+  #takeNeck .string.on{stroke:var(--brass);stroke-width:2;}
+  #takeNeck text{fill:var(--muted);font:10px var(--mono);text-anchor:middle;}
+  #takeNeck circle{fill:var(--teal);}
   .checkbox-row{display:flex;align-items:center;gap:8px;cursor:pointer;}
   .checkbox-row input{accent-color:var(--brass);cursor:pointer;margin:0;}
   .detect-meter{position:relative;width:120px;height:8px;margin-top:4px;border:1px solid var(--line);border-radius:2px;}
@@ -503,6 +524,7 @@
   <symbol id="i-skip" viewBox="0 0 24 24"><path d="M19 5v14M7.6 17.92l5.838 -4.67c0.534 -0.428 0.801 -0.641 0.898 -0.9a1 1 0 0 0 0 -0.7c-0.097 -0.259 -0.364 -0.472 -0.898 -0.9L7.6 6.08c-0.833 -0.666 -1.25 -1 -1.6 -1a1 1 0 0 0 -0.783 0.377C5 5.73 5 6.263 5 7.329v9.342c0 1.066 0 1.599 0.218 1.872a1 1 0 0 0 0.783 0.376c0.35 0 0.766 -0.333 1.599 -0.999Z"/></symbol>
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M19.748 5A11.946 11.946 0 0 1 22 12c0 2.612 -0.835 5.03 -2.252 7M15.745 8A6.968 6.968 0 0 1 17 12a6.967 6.967 0 0 1 -1.255 4M9.635 5.366L6.468 8.53c-0.173 0.173 -0.26 0.26 -0.36 0.322a1 1 0 0 1 -0.29 0.12C5.704 9 5.582 9 5.337 9H3.6c-0.56 0 -0.84 0 -1.054 0.109a1 1 0 0 0 -0.437 0.437C2 9.76 2 10.04 2 10.6v2.8c0 0.56 0 0.84 0.109 1.054a1 1 0 0 0 0.437 0.437C2.76 15 3.04 15 3.6 15h1.737c0.245 0 0.367 0 0.482 0.028a1 1 0 0 1 0.29 0.12c0.1 0.061 0.187 0.148 0.36 0.32l3.165 3.166c0.429 0.429 0.643 0.643 0.827 0.657a0.5 0.5 0 0 0 0.42 -0.174c0.119 -0.14 0.119 -0.443 0.119 -1.048V5.93c0 -0.606 0 -0.908 -0.12 -1.049a0.5 0.5 0 0 0 -0.42 -0.173c-0.183 0.014 -0.397 0.228 -0.826 0.657Z"/></symbol>
   <symbol id="i-bars" viewBox="0 0 24 24"><path d="M8 15v2m4 -6v6m4 -10v10m-8.2 4h8.4c1.68 0 2.52 0 3.162 -0.327a3 3 0 0 0 1.311 -1.311C21 18.72 21 17.88 21 16.2V7.8c0 -1.68 0 -2.52 -0.327 -3.162a3 3 0 0 0 -1.311 -1.311C18.72 3 17.88 3 16.2 3H7.8c-1.68 0 -2.52 0 -3.162 0.327a3 3 0 0 0 -1.311 1.311C3 5.28 3 6.12 3 7.8v8.4c0 1.68 0 2.52 0.327 3.162a3 3 0 0 0 1.311 1.311C5.28 21 6.12 21 7.8 21Z"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l12 -2v13M9 18a3 3 0 1 1 -6 0a3 3 0 0 1 6 0ZM21 16a3 3 0 1 1 -6 0a3 3 0 0 1 6 0Z"/></symbol>
   <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4.5 -8v12M12 3v18m4.5 -15v12m4.5 -8v4"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></symbol>
@@ -635,6 +657,8 @@
       <button id="shownPlay" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Play</span></button>
       <button id="shownLoop" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-loop"/></svg>Loop</button>
       <select id="shownPer" aria-label="Notes per beat" title="How fast it plays. The tempo is the metronome's" autocomplete="off"><option value="1">1 per beat</option><option value="2">2 per beat</option><option value="3">3 per beat</option><option value="4">4 per beat</option></select>
+      <select id="shownSound" aria-label="Sound" title="What it sounds like" autocomplete="off"><option value="synth">Plucked string</option><option value="clean">Clean guitar</option><option value="5150">5150</option><option value="boost">5150, boosted</option><option value="jcm800">JCM 800</option></select>
+      <button id="shownMute" type="button" aria-pressed="false" title="Plays it palm muted, with the mutes you recorded" hidden>Palm mute</button>
       <button id="shownSave" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg><span>Save to Practice</span></button>
       <button id="shownClear" type="button">Clear</button>
     </div>
@@ -747,6 +771,7 @@
       <button type="button" data-section="audio"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Audio</button>
       <button type="button" data-section="visualizer"><svg class="icon" aria-hidden="true"><use href="#i-bars"/></svg>Visualizer</button>
       <button type="button" data-section="capture"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg>Riff capture</button>
+      <button type="button" data-section="guitar"><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg>My guitar</button>
       <button type="button" data-section="claude"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Claude and voice</button>
       <button type="button" data-section="midi"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>MIDI controller</button>
       <button type="button" data-section="history"><svg class="icon" aria-hidden="true"><use href="#i-rewind"/></svg>App history</button>
@@ -820,6 +845,32 @@
           <div class="hint"><b>Record</b> saves everything from when you press it until you press Stop, up to ten minutes.</div>
           <div class="hint"><b>Save last</b> is for when you weren't recording. Hendrix always keeps the last minute or two while the microphone is on, and throws it away unless you save it. The camera rests after ten minutes without playing.</div>
           <div class="hint">Riffs are saved on this Mac only, in Movies → Hendrix Riffs.</div>
+        </section>
+      </div>
+      <div data-section="guitar">
+        <section>
+          <h3>My guitar</h3>
+          <div class="hint">Record your own guitar and Hendrix plays runs and chords with it. You play one note at a time through the Helix, and Hendrix checks each one and moves on by itself. Your recordings stay on this Mac, in Music → Hendrix Guitar.</div>
+          <div class="field">
+            <label class="group-label" for="takeTuning">Guitar and tuning</label>
+            <select id="takeTuning" autocomplete="off"></select>
+          </div>
+          <div class="take-done"><div class="take-bar"><i id="takeBar"></i></div><span class="hint" id="takeCount"></span></div>
+          <div class="take" id="take" hidden>
+            <div class="take-ask"><div><b id="takeWhere"></b><span id="takeHow"></span></div><strong id="takeNote"></strong></div>
+            <div id="takeNeck"></div>
+            <div class="detect-meter"><i id="takeLevel"></i></div>
+            <div class="take-says" id="takeSays" role="status"></div>
+          </div>
+          <div class="btns">
+            <button id="takeStart" class="main" type="button"></button>
+            <button id="takeRedo" type="button" hidden>Redo last note</button>
+            <button id="takeHear" type="button" hidden>Hear last note</button>
+            <button id="takeSkip" type="button" hidden>Skip this note</button>
+          </div>
+          <label class="checkbox-row" id="takeUseRow"><input id="takeUse" type="checkbox" autocomplete="off"> Play with my guitar</label>
+          <div class="hint" id="takeUseHint">Used wherever you've recorded something close. The Fender samples fill in the rest.</div>
+          <div class="with-hint" id="takeOverRow"><button id="takeOver" type="button">Start over</button><span class="hint" id="takeOverHint">For a different guitar or tuning. The old recordings move to a Deleted folder.</span></div>
         </section>
       </div>
       <div data-section="claude">
@@ -919,6 +970,8 @@
 <script src="chords.js"></script>
 <script src="listen.js"></script>
 <script src="shapes.js"></script>
+<script src="guitar.js"></script>
+<script src="sampler.js"></script>
 <script src="riffs.js"></script>
 <script src="tab.js"></script>
 <script>
@@ -1025,9 +1078,10 @@
     7:[35,40,45,50,55,59,64],
     8:[30,35,40,45,50,55,59,64]
   };
-  function stringMidis(){
-    return state.tuning.map(function(pc,i){
-      var ref = STANDARD_MIDI[state.count][i];
+  function stringMidis(){ return openMidis(state.count, state.tuning); }
+  function openMidis(count, tuning){
+    return tuning.map(function(pc,i){
+      var ref = STANDARD_MIDI[count][i];
       var up = ((pc - ref) % 12 + 12) % 12;      // 0..11 semitones above standard
       return ref + (up >= 6 ? up - 12 : up);     // detuning is far more common, so ties go down
     });
@@ -1483,7 +1537,7 @@
   // { title, name, kind, key, notes:[{row, fret, label, emphasis}], steps, hideScale, tuning, turn, saved }
   var shown = null;
   var shownEl = {};
-  ["Bar","Prev","Next","Play","Loop","Per","Save","Clear","Tab"].forEach(function(k){ shownEl[k.toLowerCase()] = document.getElementById("shown" + k); });
+  ["Bar","Prev","Next","Play","Loop","Per","Sound","Mute","Save","Clear","Tab"].forEach(function(k){ shownEl[k.toLowerCase()] = document.getElementById("shown" + k); });
   function setShown(next){
     stopRun();
     shown = next;
@@ -1498,8 +1552,9 @@
     drawShownTab();
     if(!on){ stopRun(); return; }
     shownEl.prev.hidden = shownEl.next.hidden = !shown.turn;
-    shownEl.play.hidden = shownEl.loop.hidden = shownEl.per.hidden = !shown.order;
+    shownEl.play.hidden = shownEl.loop.hidden = shownEl.sound.hidden = shownEl.per.hidden = !shown.order;
     shownEl.per.hidden = shownEl.per.hidden || shown.order.length < 2;
+    drawMute();
     shownEl.bar.setAttribute("aria-label", shown.title || "Notes on the neck");
     shownEl.save.disabled = !!shown.saved;
     setIcon(shownEl.save, shown.saved ? "bookmarked" : "bookmark");
@@ -1543,18 +1598,22 @@
   // A plucked string plays the notes in order, on the metronome's clock, so the two stay
   // together and either can start first.
   var RUN_KEY = "hendrix_run";
-  var run = { on:false, i:0, rest:0, waiting:false, loop:true, per:2, spots:[], timers:[], out:null, plucks:{} };
+  var myGuitar = { open:null, tuning:"", notes:{}, mutes:false };      // what's recorded of the user's guitar; see Settings
+  var run = { on:false, i:0, rest:0, waiting:false, loop:true, per:2, spots:[], timers:[], out:null, plucks:{}, sound:"synth", mute:false, guitar:null, loading:null };
   try{
     var savedRun = JSON.parse(localStorage.getItem(RUN_KEY) || "null");
-    if(savedRun){ run.loop = savedRun.loop !== false; if([1,2,3,4].indexOf(savedRun.per) >= 0) run.per = savedRun.per; }
+    if(savedRun){ run.loop = savedRun.loop !== false; if([1,2,3,4].indexOf(savedRun.per) >= 0) run.per = savedRun.per; if(HendrixGuitar.SOUNDS.indexOf(savedRun.sound) >= 0) run.sound = savedRun.sound; }
   }catch(e){}
-  function saveRun(){ try{ localStorage.setItem(RUN_KEY, JSON.stringify({ loop:run.loop, per:run.per })); }catch(e){} }
+  function saveRun(){ try{ localStorage.setItem(RUN_KEY, JSON.stringify({ loop:run.loop, per:run.per, sound:run.sound })); }catch(e){} }
   function syncRun(){
     press(shownEl.play, run.on);
     setIcon(shownEl.play, run.on ? "stop" : "play"); setWords(shownEl.play, run.on ? "Stop" : "Play");
     press(shownEl.loop, run.loop);
     shownEl.per.value = String(run.per);
+    shownEl.sound.value = run.sound;
+    drawMute();
   }
+  function drawMute(){ shownEl.mute.hidden = shownEl.sound.hidden || run.sound === "synth" || !HendrixGuitar.mine.on || !myGuitar.mutes; if(shownEl.mute.hidden) run.mute = false; press(shownEl.mute, run.mute); }
   function setRunLoop(on){ run.loop = on; saveRun(); syncRun(); }
   function setRunPer(n){ run.per = n; saveRun(); syncRun(); }
   // Karplus-Strong: a burst of noise going round a loop as long as one cycle of the note.
@@ -1574,12 +1633,18 @@
   }
   function playStep(step, time, length){
     var ctx = metro.audioCtx;
-    if(!run.out || run.out.context !== ctx){ run.out = ctx.createGain(); run.out.connect(ctx.destination); }
-    step.map(function(p){ return board.open[p[0]] + p[1]; }).sort(function(a, b){ return a - b; }).forEach(function(midiNote, k){
-      var p = pluck(midiNote, ctx.sampleRate), src = ctx.createBufferSource(), gain = ctx.createGain(), at = time + k*.012;       // a strum, low to high
+    var guitar = run.sound === "synth" ? null : HendrixGuitar.ready(ctx), loud = guitar ? 1 : step.length > 1 ? .35 : .6;
+    if(guitar) HendrixGuitar.use(guitar, run.sound);
+    if(!run.out || run.out.context !== ctx || run.guitar !== guitar){
+      hushRun();
+      run.out = ctx.createGain(); run.out.connect(guitar ? guitar.input : ctx.destination); run.guitar = guitar;
+    }
+    step.map(function(p){ return [board.open[p[0]] + p[1], board.open[p[0]]]; }).sort(function(a, b){ return a[0] - b[0]; }).forEach(function(note, k){
+      var midiNote = note[0];
+      var p = guitar ? HendrixGuitar.pick(guitar, midiNote, note[1], run.mute) : pluck(midiNote, ctx.sampleRate), src = ctx.createBufferSource(), gain = ctx.createGain(), at = time + k*.012;       // a strum, low to high
       src.buffer = p.buffer; src.playbackRate.value = p.speed;
-      gain.gain.setValueAtTime(step.length > 1 ? .35 : .6, at);
-      gain.gain.setValueAtTime(step.length > 1 ? .35 : .6, at + length);
+      gain.gain.setValueAtTime(loud*(p.gain || 1), at);
+      gain.gain.setValueAtTime(loud*(p.gain || 1), at + length);
       gain.gain.exponentialRampToValueAtTime(.001, at + length + .06);
       src.connect(gain); gain.connect(run.out);
       src.start(at); src.stop(at + length + .08);
@@ -1619,20 +1684,39 @@
     run.ending = true;
     runLater(stopRun, time + (chord ? length*metro.beatsPerMeasure : length));
   }
+  function loadGuitar(ctx){
+    return HendrixGuitar.load(ctx).catch(function(e){
+      console.error("Can't load the guitar sounds:", e);
+      run.sound = "synth"; syncRun();
+    });
+  }
+  // The run keeps going: the new sound takes over as soon as it's loaded.
+  function setRunSound(sound){
+    run.sound = sound; saveRun(); syncRun();
+    if(!run.on || sound === "synth") return;
+    var rig = HendrixGuitar.ready(metro.audioCtx);
+    if(rig) HendrixGuitar.use(rig, sound); else loadGuitar(metro.audioCtx);
+  }
   function startRun(){
     if(!shown || !shown.order) return;
     stopRun();
     riffVideo.pause();
-    ensureAudio();
+    var ctx = ensureAudio();
+    if(run.sound !== "synth" && !HendrixGuitar.ready(ctx)){
+      var loading = run.loading = loadGuitar(ctx).then(function(){ if(run.loading === loading){ run.loading = null; startRun(); } });
+      return;
+    }
     run.on = true; run.order = shown.order; run.i = run.rest = 0; run.waiting = true; run.ending = false;
     syncRun();
     startClock();
   }
+  function hushRun(){ if(run.out) run.out.gain.setTargetAtTime(0, run.out.context.currentTime, .02); }       // silences what's already scheduled
   function stopRun(){
+    run.loading = null;
     if(!run.on) return;
     run.on = false;
     run.timers.forEach(clearTimeout); run.timers = [];
-    if(run.out && !run.ending) run.out.gain.setTargetAtTime(0, run.out.context.currentTime, .02);       // silences what's already scheduled
+    if(!run.ending) hushRun();
     run.out = null;
     unlightRun(); syncRun(); stopClock();
   }
@@ -1641,6 +1725,8 @@
   shownEl.play.addEventListener("click", function(){ if(run.on) stopRun(); else startRun(); });
   shownEl.loop.addEventListener("click", function(){ setRunLoop(!run.loop); });
   shownEl.per.addEventListener("change", function(){ setRunPer(+shownEl.per.value); });
+  shownEl.mute.addEventListener("click", function(){ run.mute = !run.mute; drawMute(); });
+  shownEl.sound.addEventListener("change", function(){ setRunSound(shownEl.sound.value); });
 
   // ---------- note or chord being played ----------
   // Lights up every place on the neck that produces the detected pitch (the
@@ -2193,6 +2279,7 @@
     var home = document.getElementById(view === "settings" && section === "visualizer" ? "vizPreview" : "vizRow");
     if(vizEl.stage.parentNode !== home) home.insertBefore(vizEl.stage, home.firstChild);
     drawHistory(view === "settings" && section === "history");
+    if(view !== "settings" || section !== "guitar") stopTakes();
     riffLayout();
   }
   // The flip book in evolution/ is a page of its own. It is loaded afresh each time the section
@@ -3066,6 +3153,181 @@
     document.addEventListener("pointerdown", resumeListening);
     document.addEventListener("keydown", resumeListening);
   }
+
+  // ---------- recording the user's guitar ----------
+  // sampler.js decides what to ask for and listens; this shows it. While `takes` is set, the
+  // Helix DI is being read and one note is being asked for.
+  var takes = null, takeEl = {}, lastTake = null, takeSkips = {}, PAGE_TAKES = "my-guitar/";
+  ["Tuning","Bar","Count","","Where","How","Note","Neck","Level","Says","Start","Redo","Hear","Skip","Use","UseRow","UseHint","Over","OverRow","OverHint"].forEach(function(k){ takeEl[k] = document.getElementById("take" + k); });
+  var PROBLEMS = {
+    wrong:function(p, n){ return "That sounded like " + midiName(p.heard) + ". This one is " + midiName(n.midi) + ", " + placeWords(n) + "."; },
+    tuning:function(p){ return "That string is " + (p.cents < 0 ? "flat" : "sharp") + ". Tune it, then play the note again."; },
+    loud:function(){ return "Too loud, so it distorted. Pick a little softer, or turn the input down on the Helix."; },
+    short:function(){ return "Let it ring for longer, until this says it's done."; },
+    twice:function(){ return "Heard two notes. Pick it once and let it ring."; },
+    rang:function(){ return "That one rang out. Rest your palm on the strings by the bridge."; },
+    faint:function(){ return "Too quiet to use. Pick it a bit harder."; },
+    unclear:function(){ return "Couldn't hear a clear note. Keep the other strings quiet and play it again."; }
+  };
+  function midiName(m){ return nameOf(m) + (Math.floor(m/12) - 1); }
+  function placeWords(n){ return "string " + n.string + (n.fret ? ", fret " + n.fret : ", open"); }
+  function samePlace(a, b){ return a.string === b.string && a.fret === b.fret && a.muted === b.muted; }
+  function guitarPlan(){ return myGuitar.open ? HendrixSampler.plan(myGuitar.open) : []; }
+  function nextTake(){ return guitarPlan().find(function(n){ return !myGuitar.notes[n.id] && !takeSkips[n.id]; }); }
+  function fillTunings(){
+    takeEl.Tuning.textContent = "";
+    [8, 7, 6].forEach(function(count){
+      var group = document.createElement("optgroup");
+      group.label = count + "-string";
+      TUNINGS[count].forEach(function(t, i){ var o = opt(count + ":" + i, count + "-string " + t.n); o.selected = count === 8 && i === defaultPresetIdx(8); group.appendChild(o); });
+      takeEl.Tuning.appendChild(group);
+    });
+  }
+  function tuningPicked(){
+    var at = takeEl.Tuning.value.split(":").map(Number), t = TUNINGS[at[0]][at[1]];
+    return { open:openMidis(at[0], t.p), tuning:at[0] + "-string " + t.n };
+  }
+  async function readGuitar(){
+    var res = await fetch(PAGE_TAKES);
+    if(!res.ok) throw new Error("Can't read your recordings.");
+    var g = await res.json();
+    myGuitar.open = g.open; myGuitar.tuning = g.tuning; myGuitar.notes = g.notes;
+    drawGuitar();
+  }
+  function drawGuitar(){
+    var plan = guitarPlan(), done = plan.filter(function(n){ return myGuitar.notes[n.id]; }).length, note = takes && takes.note;
+    myGuitar.mutes = plan.some(function(n){ return n.muted && myGuitar.notes[n.id]; });
+    drawMute();
+    takeEl.Tuning.disabled = !!done || !!takes;
+    if(myGuitar.open) each(takeEl.Tuning, "option", function(o){ if(o.textContent === myGuitar.tuning) o.selected = true; });
+    var total = plan.length || HendrixSampler.plan(tuningPicked().open).length;
+    takeEl.Bar.style.width = done/total*100 + "%";
+    takeEl.Count.textContent = done === total ? "All " + total + " notes recorded" : done ? done + " of " + total + " notes recorded" : total + " notes, about 15 minutes. Stop whenever you like and carry on later.";
+    takeEl[""].hidden = !takes;
+    takeEl.Start.textContent = takes ? "Stop" : done ? "Carry on recording" : "Start recording";
+    takeEl.Start.hidden = !takes && done === total;
+    takeEl.Skip.hidden = !note;
+    takeEl.Redo.hidden = takeEl.Hear.hidden = !lastTake;
+    takeEl.UseRow.hidden = takeEl.UseHint.hidden = takeEl.OverRow.hidden = !done;
+    takeEl.OverRow.hidden = !done || !!takes;
+    takeEl.Use.checked = HendrixGuitar.mine.on;
+    if(!note) return;
+    takeEl.Where.textContent = "String " + note.string + (note.fret ? ", fret " + note.fret : ", open");
+    takeEl.How.textContent = (note.muted ? "Palm mute it" : "Pick it once and let it ring") + " · take " + note.take + " of 2";
+    takeEl.Note.innerHTML = bigName(nameOf(note.midi));
+    drawTakeNeck(note);
+  }
+  // The neck with one spot on it, lowest string at the bottom like the big one.
+  function drawTakeNeck(note){
+    var n = myGuitar.open.length, last = note.string === 1 ? 24 : 12, W = 620, left = 30, gap = 15, H = (n - 1)*gap + 34, w = (W - left - 4)/last, svg = "";
+    for(var f=0;f<=last;f++) svg += '<line class="' + (f ? "fret" : "nut") + '" x1="' + (left + f*w) + '" x2="' + (left + f*w) + '" y1="10" y2="' + (10 + (n - 1)*gap) + '"/>' +
+      (f && (DOT_SET.indexOf(f) >= 0 || DBL_SET.indexOf(f) >= 0) ? '<text x="' + (left + (f - .5)*w) + '" y="' + (H - 4) + '">' + f + "</text>" : "");
+    for(var s=1;s<=n;s++) svg += '<line class="string' + (s === note.string ? " on" : "") + '" x1="' + left + '" x2="' + (W - 4) + '" y1="' + (10 + (s - 1)*gap) + '" y2="' + (10 + (s - 1)*gap) + '"/>';
+    svg += '<circle cx="' + (note.fret ? left + (note.fret - .5)*w : 14) + '" cy="' + (10 + (note.string - 1)*gap) + '" r="8"/>';
+    takeEl.Neck.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + placeWords(note) + '">' + svg + "</svg>";
+  }
+  function takeSays(text, kind){ takeEl.Says.textContent = text; takeEl.Says.className = "take-says" + (kind ? " " + kind : ""); }
+  function askNext(){
+    takes.note = nextTake();
+    if(takes.note){ drawGuitar(); return; }
+    stopTakes();
+  }
+  async function startTakes(redo){
+    var t = takes = { stop:new AbortController(), note:null, saving:false }, words = "";
+    stopRun();
+    if(metro.running) stopMetro();
+    try{
+      await readGuitar();                                  // another tab may have recorded some
+      if(t !== takes) return;
+      if(!Object.keys(myGuitar.notes).length) await newGuitar(tuningPicked());
+      if(t !== takes) return;
+      if(redo) delete myGuitar.notes[redo.id];
+      takeSkips = {}; takes.note = redo || nextTake();
+      drawGuitar(); takeSays("Connecting to the Helix…");
+      var res = await fetch("/di", { headers:{ "X-Hendrix":"1" }, signal:t.stop.signal });
+      if(!res.ok || !res.headers.get("X-Sample-Rate")) throw new Error(await res.text());
+      var rate = +res.headers.get("X-Sample-Rate"), catcher = new HendrixSampler.Catcher(rate), reader = res.body.getReader(), left = new Uint8Array(0), heardAt = performance.now();
+      takeSays("Ready. Play the note.");
+      for(;;){
+        var part = await reader.read();
+        if(t !== takes) return;
+        if(part.done) throw new Error("The Helix stopped sending sound.");
+        var bytes = new Uint8Array(left.length + part.value.length);         // chunks can split a sample
+        bytes.set(left); bytes.set(part.value, left.length);
+        var count = bytes.length >> 2;
+        left = bytes.slice(count*4);
+        if(t.saving || !t.note) continue;
+        var result = catcher.push(new Float32Array(bytes.buffer, 0, count), t.note);
+        takeEl.Level.style.width = meterPct(20*Math.log10(catcher.level || 1e-9)) + "%";
+        if(catcher.level > 0) heardAt = performance.now();
+        else if(performance.now() - heardAt > 4000) takeSays("No signal at all from the Helix. Check it's on and connected.", "bad");
+        if(result === "start") takeSays(t.note.muted ? "Got it…" : "Let it ring…");
+        else if(result) await finishTake(t, result, rate);
+        if(t !== takes) return;
+      }
+    }catch(err){
+      if(t !== takes) return;
+      words = err instanceof TypeError ? "Can't reach the Hendrix server." : err.message.replace(/\.?$/, ".");
+      stopTakes();
+      takeEl.Count.textContent = words;
+    }
+  }
+  async function finishTake(t, result, rate){
+    var note = t.note, good = result.problem ? result : HendrixSampler.check(result.samples, rate, note);
+    if(good.problem){ takeSays(PROBLEMS[good.problem](good, note), "bad"); return; }
+    var pcm = new Int16Array(good.samples.length);
+    for(var i=0;i<pcm.length;i++) pcm[i] = Math.max(-1, Math.min(1, good.samples[i]))*32767;
+    var about = { midi:note.midi, open:note.open, cents:good.cents, gain:good.gain };
+    t.saving = true;
+    try{
+      var res = await fetch(PAGE_TAKES + note.id + ".wav?" + new URLSearchParams(about), { method:"PUT", body:HendrixRiffs.wav(pcm, rate) });
+      if(!res.ok) throw new Error("Couldn't save that note: " + await res.text());
+    }finally{ t.saving = false; }
+    myGuitar.notes[note.id] = Object.assign({ muted:note.muted }, about);
+    HendrixGuitar.changed();
+    lastTake = note;
+    if(t !== takes){ drawGuitar(); return; }
+    askNext();
+    if(takes) takeSays("Got it. " + (samePlace(takes.note, note) ? "Same note once more." : "Next one."), "good");
+  }
+  function stopTakes(){
+    if(!takes) return;
+    takes.stop.abort(); takes = null;
+    takeEl.Level.style.width = "0";
+    drawGuitar();
+  }
+  async function newGuitar(which){
+    var res = await fetch(PAGE_TAKES, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(which) });
+    if(!res.ok) throw new Error("Couldn't start: " + await res.text());
+    var g = await res.json();
+    myGuitar.open = g.open; myGuitar.tuning = g.tuning; myGuitar.notes = {};
+    lastTake = null;
+    HendrixGuitar.changed();
+  }
+  takeEl.Start.addEventListener("click", function(){ if(takes) stopTakes(); else startTakes(); });
+  takeEl.Skip.addEventListener("click", function(){
+    guitarPlan().forEach(function(n){ if(samePlace(n, takes.note)) takeSkips[n.id] = true; });
+    askNext(); if(takes) takeSays("Skipped. It comes back next time.");
+  });
+  takeEl.Redo.addEventListener("click", function(){
+    var redo = lastTake;
+    delete myGuitar.notes[redo.id]; delete takeSkips[redo.id];               // the saved one stays until it's replaced
+    lastTake = null;
+    if(takes){ takes.note = redo; drawGuitar(); takeSays("Play it again."); } else startTakes(redo);
+  });
+  takeEl.Hear.addEventListener("click", function(){ new Audio(PAGE_TAKES + lastTake.id + ".wav?" + Date.now()).play().catch(function(){}); });
+  takeEl.Use.addEventListener("change", function(){ HendrixGuitar.useMine(takeEl.Use.checked); drawMute(); });
+  takeEl.Tuning.addEventListener("change", drawGuitar);
+  takeEl.Over.addEventListener("click", async function(){
+    if(!takeEl.Over.dataset.sure){
+      takeEl.Over.dataset.sure = "1"; takeEl.Over.textContent = "Yes, start over";
+      setTimeout(function(){ delete takeEl.Over.dataset.sure; takeEl.Over.textContent = "Start over"; }, 5000);
+      return;
+    }
+    try{ await newGuitar(tuningPicked()); drawGuitar(); }catch(err){ takeEl.OverHint.textContent = err.message; }
+  });
+  fillTunings(); drawGuitar();
+  readGuitar().catch(function(err){ takeEl.Count.textContent = err.message; });
 
   // ---------- riffs ----------
   // The camera, the sound and the DI are always kept for a minute or two, so a riff can
