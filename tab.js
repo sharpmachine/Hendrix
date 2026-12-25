@@ -507,7 +507,7 @@
   // tab: { notes, tempo, start, feel, cuts }, start being the first beat of a bar.
   // Only notes between from and to are included. Bars are numbered from 1, at the
   // one holding the first note. Each has `from` and `to`, where it can be cut without
-  // losing a note played a little early.
+  // losing a note played a little early. time() does the same for any slot from the start.
   function layout(tab, open, beats, from, to){
     var step = 60/tab.tempo/tab.feel, perBar = beats*tab.feel, notes = [], cuts = cutsIn(tab, from, to), start = closeUp(cuts, tab.start);
     tab.notes.forEach(function(n, i){ if(kept(tab, n, from, to)) notes.push(Object.assign({ index:i }, n)); });
@@ -525,7 +525,8 @@
       }
       bars[bar - first].items.push({ index:n.index, slot:slot - bar*perBar, t:n.t, d:n.d, slur:!!n.slur, pm:!!n.pm, fixed:!!n.at, shape:shapes[i], midis:n.midis, chord:n.midis.length > 1 ? Chords.name(n.midis) : null });
     });
-    return { bars:bars, perBar:perBar, step:step, cuts:cuts };
+    return { bars:bars, perBar:perBar, step:step, cuts:cuts,
+      time:function(slot, end){ return openUp(cuts, start + ((first || 0)*perBar + slot - .5)*step, end); } };
   }
 
   // The chord names to write above one row of bars: [{ item, bar, label, line }].

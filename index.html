@@ -95,6 +95,8 @@
   .claude{display:flex;align-items:center;gap:8px;font-size:11px;color:var(--muted);cursor:default;}
   .claude i{width:11px;height:11px;border-radius:50%;background:#3B3730;border:1px solid #4A443C;}
   .claude.on i{background:#5BC44F;border-color:#5BC44F;}
+  .claude.using i{box-shadow:0 0 0 3px rgba(91,196,79,.3);}
+  .claude.using{color:var(--text);}
 
   /* ---- places: one shows at a time ---- */
   main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;gap:var(--pad);padding:var(--pad);overflow:auto;}
@@ -154,13 +156,13 @@
   .key-notes{border-spacing:0;font-size:11.5px;}
   .key-notes th{font-weight:400;color:var(--muted);text-align:left;padding:2px 28px 2px 0;}
   .key-notes td{padding:2px 14px 2px 0;}
-  .tuning-menu{top:64px;width:330px;padding:16px;}
+  .tuning-menu{top:64px;width:max-content;min-width:330px;max-width:calc(100vw - 2*var(--pad));padding:16px;}
   .tuning-menu .group-label{display:block;}
   .tuning-menu .btns{margin:8px 0 14px;}
   .tuning-menu .btns button{width:42px;padding:0;}
   .tuning-menu .indent{padding-left:33px;}
-  .tuning-row{display:flex;gap:4px;padding:8px 0 0 33px;flex-wrap:wrap;}
-  .tuning-row select{width:58px;padding:0 20px 0 8px;background-position:right 2px center;}
+  .tuning-row{display:flex;gap:4px;padding:8px 0 0 33px;}
+  .tuning-row select{flex:0 1 54px;min-width:0;width:54px;padding:0 18px 0 7px;background-position:right 1px center;}
 
   /* ---- shape shown by Claude ---- */
   .shown{display:flex;flex-direction:column;gap:13px;margin-top:1px;}
@@ -198,6 +200,7 @@
   .page-head h2{margin-right:auto;}
   .page-head select{width:150px;}
   .list-wrap{flex:1;min-height:0;overflow:auto;}
+  body:has(.riff-live:not([hidden])) .list-wrap{padding-bottom:210px;}      /* so the last rows can be scrolled clear of the camera */
   .list{width:100%;border-spacing:0;table-layout:fixed;}
   .list th{position:sticky;top:0;z-index:1;background:var(--bg);height:30px;padding:0 14px;text-align:left;border-bottom:1px solid var(--line);}
   .list td{height:52px;padding:0 14px;border-bottom:1px solid var(--line);color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
@@ -241,6 +244,8 @@
   .riff-tab{border:1px solid var(--line);background:var(--screen);padding:12px 10px;overflow:auto;min-height:0;}
   .riff-tab svg{display:block;font-family:var(--mono);user-select:none;}
   .riff-tab .hit,.riff-tab .bar-head{cursor:pointer;}
+  .riff-tab .shade{fill:rgba(12,14,16,.58);pointer-events:none;}
+  .riff-tab .grip{cursor:ew-resize;}
   .riff-tab .bar-head rect{fill:transparent;}
   .riff-tab .bar-head:hover rect{fill:rgba(79,216,196,.12);}
   .riff-tab .bar-head:hover text{fill:var(--teal);}
@@ -270,7 +275,7 @@
   .riff-menu input{width:100%;padding:6px 7px;}
   .riff-menu .riff-frets input{width:30px;padding:5px 1px;text-align:center;font-size:13px;}
 
-  /* ---- visualizer and camera ---- */
+  /* ---- visualizer ---- */
   .viz-row{flex:1 1 0;min-height:96px;display:flex;gap:14px;}
   .viz-stage{
     position:relative;flex:1;min-width:0;height:100%;
@@ -287,14 +292,19 @@
   @keyframes viz-hint{0%,70%{opacity:.8;}100%{opacity:0;}}
   .viz-stage:fullscreen{border:0;}
   .viz-placeholder{position:absolute;inset:0;display:flex;align-items:center;justify-content:center;padding:0 60px;text-align:center;color:var(--muted);}
-  .riff-live{position:relative;flex:0 0 22.3%;min-height:0;height:100%;padding:0;background:var(--screen);overflow:hidden;}
-  .riff-live.big{flex-basis:50%;}
-  .riff-live video{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;}
-  .riff-live span{position:absolute;left:9px;top:9px;display:flex;align-items:center;gap:7px;padding:3px 6px 3px 0;font-size:11px;font-weight:400;}
+  /* The camera floats over whatever's on screen, in the corner it was last dragged to. */
+  .riff-live{
+    position:fixed;z-index:30;width:clamp(200px,24vw,320px);aspect-ratio:16/9;padding:0;overflow:hidden;cursor:grab;touch-action:none;
+    background:var(--screen);border-color:var(--muted);border-radius:6px;box-shadow:0 8px 26px rgba(0,0,0,.6);
+  }
+  .riff-live.big{width:min(860px,calc(100vw - 28px));}
+  .riff-live.dragging{cursor:grabbing;transition:none;}
+  .riff-live[data-corner^="t"]{top:66px;} .riff-live[data-corner^="b"]{bottom:74px;}
+  .riff-live[data-corner$="l"]{left:14px;} .riff-live[data-corner$="r"]{right:14px;}
+  .riff-live video{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;pointer-events:none;}
+  .riff-live span{position:absolute;left:9px;top:7px;display:none;align-items:center;gap:7px;padding:3px 7px;border-radius:3px;background:rgba(12,14,16,.7);font-size:11px;font-weight:400;}
+  .riff-live.recording span{display:flex;}
   .riff-live span::before,.dot-red{content:"";width:8px;height:8px;border-radius:50%;background:var(--red);}
-  /* From the riff list, where there's no visualizer to sit beside, it floats in the corner. */
-  #cameraFloat .riff-live{position:fixed;right:14px;bottom:74px;z-index:15;width:320px;height:auto;aspect-ratio:16/9;border-color:var(--muted);box-shadow:0 6px 22px rgba(0,0,0,.55);}
-  #cameraFloat .riff-live.big{width:min(860px,calc(100vw - 30px));}
 
   /* ---- settings ---- */
   #settings{flex:1 1 0;min-height:0;display:grid;grid-template-columns:220px minmax(0,1fr);gap:32px;}
@@ -393,6 +403,8 @@
   .showing .note:not(.shown):not(.playing){opacity:.14;}
   .showing.solo .note:not(.shown):not(.playing){visibility:hidden;}
   .note.shown{background:var(--brass);color:#17120C;border-color:#E0A55E;font-weight:700;z-index:1;}
+  .note.shown{transition:none;}
+  .note.shown.sounding,.note.shown.emphasis.sounding{background:#B79CFF;color:#160D2B;border-color:#E3D8FF;z-index:3;box-shadow:0 0 0 3px rgba(183,156,255,.35),0 0 14px 2px rgba(183,156,255,.5);}
   .note.shown.emphasis{background:var(--bone);border-color:var(--bone);box-shadow:0 0 0 3px rgba(201,135,63,.9);}
   /* note being played, from live detection */
   .note.playing{
@@ -413,11 +425,11 @@
   }
 
   /* ================= SIMPLE VIEW =================
-     Only what you'd look at while Claude or your hands do the rest. The bottom bar
+     Only what you'd look at while Claude or your hands do the rest, and the key and
+     tuning menus. The bottom bar
      comes back while it has something to say, or something running that needs stopping. */
-  .simple .places,.simple .opener > .icon,.simple #quizFilters,.simple .slowest,.simple .riff-side,
+  .simple .places,.simple #quizFilters,.simple .slowest,.simple .riff-side,
   .simple .bottombar:not(:has(#riffRecord[aria-pressed="true"],#wakeStop:not([hidden]),#riffRetry:not([hidden]),.notices .bad:not(:empty))){display:none;}
-  .simple .opener{pointer-events:none;}
   .simple .simple-bpm.on{display:flex;}
   .simple .riff-bottom{grid-template-columns:minmax(0,1fr);}
 
@@ -471,7 +483,7 @@
   <symbol id="i-trash" viewBox="0 0 24 24"><path d="M16 6v-0.8c0 -1.12 0 -1.68 -0.218 -2.108a2 2 0 0 0 -0.874 -0.874C14.48 2 13.92 2 12.8 2h-1.6c-1.12 0 -1.68 0 -2.108 0.218a2 2 0 0 0 -0.874 0.874C8 3.52 8 4.08 8 5.2V6m2 5.5v5m4 -5v5M3 6h18m-2 0v11.2c0 1.68 0 2.52 -0.327 3.162a3 3 0 0 1 -1.311 1.311C16.72 22 15.88 22 14.2 22H9.8c-1.68 0 -2.52 0 -3.162 -0.327a3 3 0 0 1 -1.311 -1.311C5 19.72 5 18.88 5 17.2V6"/></symbol>
   <symbol id="i-expand" viewBox="0 0 24 24"><path d="m14 10l7 -7m0 0h-6m6 0v6m-11 5l-7 7m0 0h6m-6 0v-6"/></symbol>
   <symbol id="i-search" viewBox="0 0 24 24"><path d="m21 21l-6 -6m2 -5a7 7 0 1 1 -14 0a7 7 0 0 1 14 0Z"/></symbol>
-  <symbol id="i-camera" viewBox="0 0 24 24"><path d="M22 8.931c0 -0.605 0 -0.908 -0.12 -1.049a0.5 0.5 0 0 0 -0.42 -0.173c-0.183 0.014 -0.397 0.228 -0.826 0.657L17 12l3.634 3.634c0.429 0.429 0.643 0.643 0.827 0.657a0.5 0.5 0 0 0 0.42 -0.173c0.119 -0.14 0.119 -0.444 0.119 -1.05V8.932ZM2 9.8c0 -1.68 0 -2.52 0.327 -3.162a3 3 0 0 1 1.311 -1.311C4.28 5 5.12 5 6.8 5h5.4c1.68 0 2.52 0 3.162 0.327a3 3 0 0 1 1.311 1.311C17 7.28 17 8.12 17 9.8v4.4c0 1.68 0 2.52 -0.327 3.162a3 3 0 0 1 -1.311 1.311C14.72 19 13.88 19 12.2 19H6.8c-1.68 0 -2.52 0 -3.162 -0.327a3 3 0 0 1 -1.311 -1.311C2 16.72 2 15.88 2 14.2V9.8Z"/></symbol>
+  <symbol id="i-film" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v12a2 2 0 0 1 -2 2H5a2 2 0 0 1 -2 -2V6a2 2 0 0 1 2 -2ZM10 9v6l5 -3Z"/></symbol>
   <symbol id="i-loop" viewBox="0 0 24 24"><path d="M12 20.5a8.5 8.5 0 0 0 5 -15.375M13 22.4l-2 -2l2 -2M12 3.5a8.5 8.5 0 0 0 -5 15.375M11 5.6l2 -2l-2 -2"/></symbol>
   <symbol id="i-cut" viewBox="0 0 24 24"><path d="M20 4L8.5 15.5m0 -7L20 20M6 3a3 3 0 1 1 0 6a3 3 0 0 1 0 -6Zm0 12a3 3 0 1 1 0 6a3 3 0 0 1 0 -6Z"/></symbol>
   <symbol id="i-edit" viewBox="0 0 24 24"><path d="M11 4H6.8c-1.68 0 -2.52 0 -3.162 0.327a3 3 0 0 0 -1.311 1.311C2 6.28 2 7.12 2 8.8v8.4c0 1.68 0 2.52 0.327 3.162a3 3 0 0 0 1.311 1.311C4.28 22 5.12 22 6.8 22h8.4c1.68 0 2.52 0 3.162 -0.327a3 3 0 0 0 1.311 -1.311C20 19.72 20 18.88 20 17.2V13M8 16h1.675c0.489 0 0.733 0 0.963 -0.055c0.204 -0.05 0.4 -0.13 0.579 -0.24c0.201 -0.123 0.374 -0.296 0.72 -0.642L21.5 5.5a2.121 2.121 0 0 0 -3 -3l-9.563 9.563c-0.346 0.346 -0.519 0.519 -0.642 0.72a2 2 0 0 0 -0.24 0.579c-0.055 0.23 -0.055 0.474 -0.055 0.963V16Z"/></symbol>
@@ -609,6 +621,9 @@
     <div class="btns">
       <button id="shownPrev" class="icon-only" type="button" aria-label="Previous way to play it" title="Previous way to play it"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
       <button id="shownNext" class="icon-only" type="button" aria-label="Next way to play it" title="Next way to play it"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+      <button id="shownPlay" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Play</span></button>
+      <button id="shownLoop" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-loop"/></svg>Loop</button>
+      <select id="shownPer" aria-label="Notes per beat" title="How fast it plays. The tempo is the metronome's" autocomplete="off"><option value="1">1 per beat</option><option value="2">2 per beat</option><option value="3">3 per beat</option><option value="4">4 per beat</option></select>
       <button id="shownSave" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-bookmark"/></svg><span>Save to Practice</span></button>
       <button id="shownClear" type="button">Clear</button>
     </div>
@@ -620,9 +635,6 @@
       <button id="vizFullscreen" class="icon-only" type="button" aria-label="Fill the screen" title="Fill the screen. Esc to come back"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
       <div class="viz-placeholder" id="vizPlaceholder"></div>
     </div>
-    <button class="riff-live" id="riffLive" type="button" title="Click to make it bigger or smaller" hidden>
-      <video id="riffLiveVideo" autoplay muted playsinline></video><span>Camera</span>
-    </button>
   </div>
   <div class="slowest">
     <div class="slowest-text"><b>Your slowest notes</b><span id="quizScore"></span></div>
@@ -647,7 +659,6 @@
       <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="riffSearch" type="search" placeholder="Search names, notes, keys…" aria-label="Search riffs" autocomplete="off"></label>
       <select id="riffTuning" autocomplete="off" aria-label="Tuning"></select>
       <select id="riffSort" autocomplete="off" aria-label="Order"><option value="new">Newest first</option><option value="old">Oldest first</option><option value="name">By name</option></select>
-      <button id="riffPeek" type="button" aria-pressed="false" title="See what the camera sees" hidden><svg class="icon" aria-hidden="true"><use href="#i-camera"/></svg>Camera view</button>
     </div>
     <div class="list-wrap">
       <table class="list">
@@ -668,6 +679,7 @@
       <div class="popover" id="riffExportMenu" hidden>
         <button class="item" id="riffLogic" type="button" title="Starts a Logic project from your template, named after the riff and at its tempo, with the MIDI, DI and amp sound on their tracks"><svg class="icon" aria-hidden="true"><use href="#i-project"/></svg>Logic project</button>
         <button class="item" id="riffExport" type="button" title="Audio and MIDI of the looped part, ready to drag into Logic"><svg class="icon" aria-hidden="true"><use href="#i-download"/></svg>Audio + MIDI</button>
+        <button class="item" id="riffClip" type="button" title="A video of the looped part with its sound, ready to share"><svg class="icon" aria-hidden="true"><use href="#i-film"/></svg>Video clip</button>
         <button class="item" id="riffCopy" type="button"><svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg>Copy tab</button>
       </div>
       <div class="popover" id="riffMoreMenu" hidden>
@@ -682,8 +694,8 @@
         <div class="riff-row">
           <div class="btns">
             <button id="riffPlay" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Play</span></button>
-            <button id="riffLoop" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-loop"/></svg>Loop</button>
-            <button id="riffAll" type="button" title="Loop the whole recording">Whole take</button>
+            <button id="riffLoop" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-loop"/></svg><span>Loop</span></button>
+            <button id="riffAll" type="button" title="Loop the whole recording, not just this part">Whole take</button>
             <button id="riffCut" type="button" title="Cuts away everything outside the loop. Undo brings it back"><svg class="icon" aria-hidden="true"><use href="#i-cut"/></svg>Trim to loop</button>
           </div>
           <div class="btns" id="riffSpeeds" role="group" aria-label="Speed"></div>
@@ -735,7 +747,9 @@
             <label class="group-label" for="audioInput">Input</label>
             <select id="audioInput" autocomplete="off"><option value="">System default</option></select>
           </div>
-          <div class="with-hint"><button id="wakeBtn" type="button" aria-pressed="false">Wake Interface</button><span class="hint">Plays a short tone if your interface has gone to sleep.</span></div>
+          <div class="with-hint"><button id="wakeBtn" type="button" aria-pressed="false">Wake Interface</button><span class="hint">Plays a short tone until you stop it.</span></div>
+          <label class="checkbox-row"><input id="autoWake" type="checkbox" autocomplete="off"> Wake it automatically</label>
+          <div class="hint">When the input goes completely dead while you're here, Hendrix plays the tone for a few seconds until the signal comes back.</div>
           <div class="with-hint"><button id="micToggle" type="button"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span>Turn microphone off</span></button><span class="hint">Hendrix stops hearing you and keeps nothing.</span></div>
         </section>
         <section>
@@ -816,6 +830,8 @@
             <label class="group-label" for="midiDevice">Listen to</label>
             <select id="midiDevice" autocomplete="off"></select>
           </div>
+          <div class="with-hint"><button id="midiToggle" type="button">Turn MIDI controller off</button><span class="hint">Your knobs and pads stop changing Hendrix.</span></div>
+          <label class="checkbox-row"><input id="midiLogic" type="checkbox" autocomplete="off"> Turn it off while Logic Pro is open</label>
           <div class="hint"><span id="midiStatus"></span><br><span id="midiLast">Last message: none yet</span></div>
           <div class="midi-grid" id="midiGrid"></div>
           <div class="btns">
@@ -828,7 +844,9 @@
     </div>
   </div>
 </main>
-<div id="cameraFloat"></div>
+<button class="riff-live" id="riffLive" type="button" aria-label="Camera" title="Drag it to another corner. Click to make it bigger or smaller" hidden>
+  <video id="riffLiveVideo" autoplay muted playsinline></video><span>Recording</span>
+</button>
 
 <footer class="bottombar">
   <button id="metroToggle" class="icon-only" type="button" aria-pressed="false" aria-label="Start the metronome"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
@@ -1125,6 +1143,10 @@
     was.button.setAttribute("aria-expanded", "false");
     if(refocus) was.button.focus();
   }
+  // Under its button, or as near as fits in the window.
+  function keepIn(button, panel){
+    panel.style.left = Math.max(0, Math.min(button.offsetLeft, panel.offsetParent.clientWidth - panel.offsetWidth)) + "px";
+  }
   function popoverButton(button, panel, atButton){
     button.setAttribute("aria-haspopup", "dialog");
     button.setAttribute("aria-expanded", "false");
@@ -1133,8 +1155,8 @@
       var open = panel.hidden;
       closePopover();
       if(!open) return;
-      if(atButton) panel.style.left = button.offsetLeft + "px";
       panel.hidden = false;
+      if(atButton) keepIn(button, panel);
       button.setAttribute("aria-expanded", "true");
       popover = { button:button, panel:panel };
     });
@@ -1273,6 +1295,7 @@
       });
     });
     each(el.tuningRow, "select", function(s, i){ s.value = String(state.tuning[i]); });
+    if(popover && popover.panel.id === "tuningMenu") keepIn(popover.button, popover.panel);     // custom tunings make it wider
 
     el.chordField.hidden = !list.length;
     refill(el.chordBtns, list.map(function(c){ return c.label; }).join(), function(box){
@@ -1442,8 +1465,9 @@
   // { title, name, kind, key, notes:[{row, fret, label, emphasis}], steps, hideScale, tuning, turn, saved }
   var shown = null;
   var shownEl = {};
-  ["Bar","Prev","Next","Save","Clear","Tab"].forEach(function(k){ shownEl[k.toLowerCase()] = document.getElementById("shown" + k); });
+  ["Bar","Prev","Next","Play","Loop","Per","Save","Clear","Tab"].forEach(function(k){ shownEl[k.toLowerCase()] = document.getElementById("shown" + k); });
   function setShown(next){
+    stopRun();
     shown = next;
     paint();
   }
@@ -1454,15 +1478,17 @@
     row.classList.toggle("solo", on && shown.hideScale);
     shownEl.bar.hidden = !on;
     drawShownTab();
-    if(!on) return;
+    if(!on){ stopRun(); return; }
     shownEl.prev.hidden = shownEl.next.hidden = !shown.turn;
+    shownEl.play.hidden = shownEl.loop.hidden = shownEl.per.hidden = !shown.order;
+    shownEl.per.hidden = shownEl.per.hidden || shown.order.length < 2;
     shownEl.bar.setAttribute("aria-label", shown.title || "Notes on the neck");
     shownEl.save.disabled = !!shown.saved;
     setIcon(shownEl.save, shown.saved ? "bookmarked" : "bookmark");
     setWords(shownEl.save, shown.saved ? "Saved to Practice" : "Save to Practice");
     shown.notes.forEach(function(n){
       placeMarker(n.row, n.fret, "shown" + (n.emphasis ? " emphasis" : ""),
-        n.label || nameOf(board.open[n.row] + n.fret));
+        n.label || nameOf(board.open[n.row] + n.fret)).dataset.spot = n.row + ":" + n.fret;
     });
   }
   shownEl.clear.addEventListener("click", function(){ setShown(null); });
@@ -1472,6 +1498,7 @@
   function drawShownTab(){
     var box = shownEl.tab, steps = shown && !quiz.on && shown.steps;
     box.hidden = !steps;
+    run.spots = [];
     if(!steps) return;
     var GAP = 13, left = 25, wide = (box.clientWidth || 900) - 3, high = (state.count - 1)*GAP, out = [];
     var perRow = Math.min(steps.length, Math.floor((wide - left)/27)), slot = Math.min(70, (wide - left)/perRow);
@@ -1483,15 +1510,119 @@
       });
       [left, wide].forEach(function(x){ out.push('<line x1="'+x+'" y1="'+y0+'" x2="'+x+'" y2="'+(y0+high)+'" stroke="#8B877E"/>'); });
       steps.slice(i*perRow, (i+1)*perRow).forEach(function(step, k){
+        run.spots.push({ x:left + 2 + k*slot, y:y0 - 6 });
         step.forEach(function(p){
           var x = left + 2 + (k + .5)*slot, y = y0 + p[0]*GAP, w = String(p[1]).length*7 + 3;
-          out.push('<rect x="'+(x-w/2)+'" y="'+(y-6)+'" width="'+w+'" height="12" fill="#14161A"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="#EDE6D6" font-size="12" font-weight="600">'+p[1]+'</text>');
+          out.push('<rect x="'+(x-w/2)+'" y="'+(y-6)+'" width="'+w+'" height="12" fill="#14161A" fill-opacity=".75"/><text x="'+x+'" y="'+(y+4)+'" text-anchor="middle" fill="#EDE6D6" font-size="12" font-weight="600">'+p[1]+'</text>');
         });
       });
     }
-    box.innerHTML = '<svg role="img" aria-label="Tab" width="'+(wide + 2)+'" height="'+(rows*rowH - 10)+'">' + out.join("") + "</svg>";
+    box.innerHTML = '<svg role="img" aria-label="Tab" width="'+(wide + 2)+'" height="'+(rows*rowH - 10)+'"><rect id="shownHead" width="'+slot+'" height="0" rx="2" fill="rgba(183,156,255,.32)"/>' + out.join("") + "</svg>";
   }
   window.addEventListener("resize", drawShownTab);
+
+  // ---------- playing what's shown ----------
+  // A plucked string plays the notes in order, on the metronome's clock, so the two stay
+  // together and either can start first.
+  var RUN_KEY = "hendrix_run";
+  var run = { on:false, i:0, rest:0, waiting:false, loop:true, per:2, spots:[], timers:[], out:null, plucks:{} };
+  try{
+    var savedRun = JSON.parse(localStorage.getItem(RUN_KEY) || "null");
+    if(savedRun){ run.loop = savedRun.loop !== false; if([1,2,3,4].indexOf(savedRun.per) >= 0) run.per = savedRun.per; }
+  }catch(e){}
+  function saveRun(){ try{ localStorage.setItem(RUN_KEY, JSON.stringify({ loop:run.loop, per:run.per })); }catch(e){} }
+  function syncRun(){
+    press(shownEl.play, run.on);
+    setIcon(shownEl.play, run.on ? "stop" : "play"); setWords(shownEl.play, run.on ? "Stop" : "Play");
+    press(shownEl.loop, run.loop);
+    shownEl.per.value = String(run.per);
+  }
+  function setRunLoop(on){ run.loop = on; saveRun(); syncRun(); }
+  function setRunPer(n){ run.per = n; saveRun(); syncRun(); }
+  // Karplus-Strong: a burst of noise going round a loop as long as one cycle of the note.
+  function pluck(midiNote, rate){
+    var key = midiNote + "@" + rate;
+    if(run.plucks[key]) return run.plucks[key];
+    var hz = 440*Math.pow(2, (midiNote - 69)/12), n = Math.floor(rate/hz), ring = new Float32Array(n), total = 0, i;
+    for(i=0;i<n;i++){ ring[i] = Math.random()*2 - 1; if(i) ring[i] = ring[i]*.55 + ring[i-1]*.45; total += ring[i]; }
+    for(i=0;i<n;i++) ring[i] -= total/n;                  // or it would start with a thump
+    var buffer = new AudioBuffer({ length:Math.round(rate*2.5), sampleRate:rate, numberOfChannels:1 }), x = buffer.getChannelData(0), keep = Math.pow(.001, 1/(hz*2.4));
+    for(i=0;i<x.length;i++){
+      var at = i % n, next = (at + 1) % n;
+      x[i] = ring[at]*Math.min(1, (x.length - i)/2000);
+      ring[at] = (ring[at] + ring[next])/2*keep;
+    }
+    return run.plucks[key] = { buffer:buffer, speed:hz*(n - .5)/rate };      // the loop is a whole number of samples; this puts it in tune
+  }
+  function playStep(step, time, length){
+    var ctx = metro.audioCtx;
+    if(!run.out || run.out.context !== ctx){ run.out = ctx.createGain(); run.out.connect(ctx.destination); }
+    step.map(function(p){ return board.open[p[0]] + p[1]; }).sort(function(a, b){ return a - b; }).forEach(function(midiNote, k){
+      var p = pluck(midiNote, ctx.sampleRate), src = ctx.createBufferSource(), gain = ctx.createGain(), at = time + k*.012;       // a strum, low to high
+      src.buffer = p.buffer; src.playbackRate.value = p.speed;
+      gain.gain.setValueAtTime(step.length > 1 ? .35 : .6, at);
+      gain.gain.setValueAtTime(step.length > 1 ? .35 : .6, at + length);
+      gain.gain.exponentialRampToValueAtTime(.001, at + length + .06);
+      src.connect(gain); gain.connect(run.out);
+      src.start(at); src.stop(at + length + .08);
+    });
+  }
+  function runLater(work, time){ run.timers.push(setTimeout(work, Math.max(0, (time - metro.audioCtx.currentTime)*1000))); if(run.timers.length > 64) run.timers.splice(0, 32); }
+  function lightStep(i){
+    unlightRun();
+    var step = run.order[i], head = document.getElementById("shownHead"), spot = run.spots[i];
+    step.forEach(function(p){ each(document, '.note.shown[data-spot="' + p[0] + ":" + p[1] + '"]', function(n){ n.classList.add("sounding"); }); });
+    if(!head || !spot || shown.steps !== run.order) return;
+    head.setAttribute("x", spot.x); head.setAttribute("y", spot.y); head.setAttribute("height", (state.count - 1)*13 + 12);
+    var box = shownEl.tab;
+    if(spot.y < box.scrollTop || spot.y + 110 > box.scrollTop + box.clientHeight) box.scrollTop = spot.y - 6;
+  }
+  function unlightRun(){
+    each(document, ".note.sounding", function(n){ n.classList.remove("sounding"); });
+    var head = document.getElementById("shownHead");
+    if(head) head.setAttribute("height", 0);
+  }
+  // One beat of it, called as the metronome schedules that beat.
+  function runBeat(beat, time){
+    if(run.waiting && beat !== 0) return;                 // comes in on beat 1
+    run.waiting = false;
+    if(run.rest > 0){ run.rest--; return; }
+    var length = 60/metro.bpm, chord = run.order.length === 1;
+    for(var k=0;k<(chord ? 1 : run.per) && run.i<run.order.length;k++){
+      var at = time + k*length/run.per;
+      playStep(run.order[run.i], at, chord ? length*(metro.beatsPerMeasure - .1) : length/run.per);
+      runLater(lightStep.bind(null, run.i), at);
+      run.i++;
+    }
+    if(run.i < run.order.length) return;
+    run.i = 0;
+    if(chord) run.rest = metro.beatsPerMeasure - 1;       // once a bar
+    if(run.loop) return;
+    run.ending = true;
+    runLater(stopRun, time + (chord ? length*metro.beatsPerMeasure : length));
+  }
+  function startRun(){
+    if(!shown || !shown.order) return;
+    stopRun();
+    riffVideo.pause();
+    ensureAudio();
+    run.on = true; run.order = shown.order; run.i = run.rest = 0; run.waiting = true; run.ending = false;
+    syncRun();
+    startClock();
+  }
+  function stopRun(){
+    if(!run.on) return;
+    run.on = false;
+    run.timers.forEach(clearTimeout); run.timers = [];
+    if(run.out && !run.ending) run.out.gain.setTargetAtTime(0, run.out.context.currentTime, .02);       // silences what's already scheduled
+    run.out = null;
+    unlightRun(); syncRun(); stopClock();
+  }
+  var riffVideo = document.getElementById("riffVideo");
+  riffVideo.addEventListener("play", stopRun);
+  shownEl.play.addEventListener("click", function(){ if(run.on) stopRun(); else startRun(); });
+  shownEl.loop.addEventListener("click", function(){ setRunLoop(!run.loop); });
+  shownEl.per.addEventListener("change", function(){ setRunPer(+shownEl.per.value); });
 
   // ---------- note or chord being played ----------
   // Lights up every place on the neck that produces the detected pitch (the
@@ -1791,26 +1922,38 @@
   function metroTick(){
     checkAudioClock();
     while(metro.nextNoteTime < metro.audioCtx.currentTime + metro.scheduleAhead){
-      scheduleClick(metro.currentBeat, metro.nextNoteTime);
+      if(metro.running) scheduleClick(metro.currentBeat, metro.nextNoteTime);
+      if(run.on && !run.ending) runBeat(metro.currentBeat, metro.nextNoteTime);
       metro.nextNoteTime += 60.0 / metro.bpm;
       metro.currentBeat = (metro.currentBeat + 1) % metro.beatsPerMeasure;
     }
     metro.timerId = setTimeout(metroTick, metro.lookahead);
   }
 
+  // The clock runs for the metronome, a shape being played, or both.
+  function startClock(){
+    if(metro.ticking) return;
+    metro.ticking = true;
+    metro.clockTime = -1;
+    metro.currentBeat = 0;
+    metro.nextNoteTime = metro.audioCtx.currentTime + 0.05;
+    metroTick();
+  }
+  function stopClock(){
+    if(metro.running || run.on) return;
+    metro.ticking = false;
+    clearTimeout(metro.timerId);
+  }
   function startMetro(){
     if(metro.running) return;
     ensureAudio();
     metro.running = true;
-    metro.clockTime = -1;
-    metro.currentBeat = 0;
-    metro.nextNoteTime = metro.audioCtx.currentTime + 0.05;
     syncMetro();
-    metroTick();
+    startClock();
   }
   function stopMetro(){
     metro.running = false;
-    clearTimeout(metro.timerId);
+    stopClock();
     syncMetro();
   }
   function syncMetro(){
@@ -1847,8 +1990,8 @@
   // Manual "wake up" for an audio interface that's gone idle/USB-suspended —
   // loops a short, clearly audible rising tone (so its own idle detection
   // keeps seeing real signal) until you click it again, since there's no way
-  // for the page to know when the interface has actually resumed. Deliberately
-  // manual/toggle rather than automatic, so it never fires unattended.
+  // for the page to know when the interface has actually resumed. autoWake, below,
+  // does it unasked, but only for a few seconds and only while someone's around.
   var wakeLoop = { active:false, timerId:null };
 
   function playWakeTone(){
@@ -1888,6 +2031,31 @@
   }
   function toggleWake(){
     if(wakeLoop.active) stopWake(); else startWake();
+  }
+  // A live input always carries a little noise, so one that has gone completely dead has
+  // probably nodded off. One short burst per sleep: if that doesn't bring the signal back
+  // the input is just silent (a noise gate, say), and it's left alone until something changes.
+  var BURST = 6, AROUND = 10*60000;
+  var autoWake = { left:0, timer:null, endedAt:0, useless:false, hereAt:performance.now() };
+  function someoneHere(){ autoWake.hereAt = performance.now(); }
+  ["pointerdown","pointermove","keydown"].forEach(function(e){ document.addEventListener(e, someoneHere, { passive:true }); });
+  window.addEventListener("focus", someoneHere);
+  function wakeAgain(){ autoWake.useless = false; }       // a new device, or the computer slept
+  function inputAlive(now){
+    if(autoWake.timer){ clearInterval(autoWake.timer); autoWake.timer = null; autoWake.endedAt = now; }
+    if(autoWake.useless && now - autoWake.endedAt < 10000) autoWake.useless = false;      // it did work, just slowly
+  }
+  function inputDead(now){
+    if(detPrefs.wake === false || autoWake.timer || autoWake.useless || wakeLoop.active || now - autoWake.hereAt > AROUND) return;
+    if(ensureAudio().state !== "running") return;         // the browser isn't allowing sound yet
+    autoWake.left = BURST;
+    var tone = function(){
+      if(autoWake.left-- > 0){ playWakeTone(); return; }
+      clearInterval(autoWake.timer); autoWake.timer = null;
+      autoWake.endedAt = performance.now(); autoWake.useless = true;
+    };
+    autoWake.timer = setInterval(tone, 700);
+    tone();
   }
   mEl.wake.addEventListener("click", toggleWake);
   mEl.wakeStop.addEventListener("click", stopWake);
@@ -1949,6 +2117,8 @@
   midiEl.status        = document.getElementById("midiStatus");
   midiEl.last          = document.getElementById("midiLast");
   midiEl.device        = document.getElementById("midiDevice");
+  midiEl.toggle        = document.getElementById("midiToggle");
+  midiEl.logic         = document.getElementById("midiLogic");
 
   function emptyMidiMap(){
     var m = { rootKeys:false };
@@ -1960,7 +2130,10 @@
     learning:null, learnTimer:null, map:emptyMidiMap(), deviceNames:[],
     access:null,          // kept so the browser can't garbage-collect the connection
     connectId:0, connectedAt:0,
-    device:localStorage.getItem(MIDI_DEVICE_KEY) || "auto"
+    device:localStorage.getItem(MIDI_DEVICE_KEY) || "auto",
+    off:localStorage.getItem("hendrix_midi_off") === "on",               // switched off by hand
+    yields:localStorage.getItem("hendrix_midi_logic") !== "off",         // switches off while Logic is open
+    logic:false                                                          // whether it is; server.js says
   };
 
   // ---------- places ----------
@@ -1975,6 +2148,7 @@
     var was = view;
     closePopover(); closeMenu();
     if(midi.learning){ setLearning(null); refreshMidiStatus(); }
+    if(was === "neck") stopRun();
     if(was === "riff" && riffEl.Video.paused) undressNeck();      // while it plays, the neck and visualizer follow it
     if(next === "settings") cameFrom = was;
     if(PLACE[next] === "practice") practiceView = next;
@@ -2051,10 +2225,29 @@
   }
   function refreshMidiStatus(extra){
     renderMidiRows();
-    var deviceLine = midi.deviceNames.length
+    var deviceLine = midi.off ? "Off." : midiPaused() ? "Off while Logic Pro is open. It comes back when you quit Logic." : midi.deviceNames.length
       ? "Connected: " + midi.deviceNames.join(", ")
       : "No MIDI controller detected — plug it in and it will connect by itself.";
     midiEl.status.textContent = (extra ? extra + " — " : "") + deviceLine;
+  }
+
+  function midiPaused(){ return midi.off || midi.yields && midi.logic; }
+  function setMidiOff(off){
+    midi.off = off;
+    try{ localStorage.setItem("hendrix_midi_off", off ? "on" : "off"); }catch(e){}
+    syncMidi();
+  }
+  function setMidiYields(on){
+    midi.yields = on;
+    try{ localStorage.setItem("hendrix_midi_logic", on ? "on" : "off"); }catch(e){}
+    syncMidi();
+  }
+  function syncMidi(){
+    midiEl.toggle.textContent = midi.off ? "Turn MIDI controller on" : "Turn MIDI controller off";
+    midiEl.logic.checked = midi.yields;
+    if(midiPaused() && midi.learning) setLearning(null);
+    ALL_SLOTS.forEach(function(s){ midiEl[s.btn].disabled = midiPaused(); });
+    attachMidiInputs();
   }
 
   function setLearning(key, btn){
@@ -2081,7 +2274,8 @@
 
   function handleMidiMessage(e){
     var data = e.data;
-    if(data[0] >= 0xF0) return;   // clock, active sensing, sysex
+    if(data[0] >= 0xF0 || midiPaused()) return;   // clock, active sensing, sysex
+    someoneHere();
     var type = data[0] & 0xF0;
     var d1 = data[1], d2 = data[2];
     if(type === 0xB0 || (type === 0x90 && d2 > 0)){
@@ -2214,7 +2408,7 @@
   function attachMidiInputs(){
     var access = midi.access;
     if(!access) return;
-    var wanted = wantedInputs(access);
+    var wanted = midiPaused() ? [] : wantedInputs(access);
     midi.deviceNames = wanted.map(function(i){ return i.name || "MIDI device"; });
     access.inputs.forEach(function(input){
       if(wanted.indexOf(input) > -1){
@@ -2249,6 +2443,9 @@
     });
   }
 
+  midiEl.toggle.addEventListener("click", function(){ setMidiOff(!midi.off); });
+  midiEl.logic.addEventListener("change", function(){ setMidiYields(midiEl.logic.checked); });
+  syncMidi();
   if(navigator.requestMIDIAccess){
     connectMidi();
     // Connections can go quiet after the computer sleeps or the browser parks
@@ -2264,7 +2461,7 @@
     var lastTick = Date.now();
     setInterval(function(){
       var now = Date.now();
-      if(now - lastTick > 90000) reconnectMidi();
+      if(now - lastTick > 90000){ wakeAgain(); reconnectMidi(); }
       lastTick = now;
     }, 5000);
     midiEl.device.addEventListener("change", function(){
@@ -2628,7 +2825,13 @@
   }
 
   function detectTick(){
+    if(det.ctx && det.ctx.state === "running"){
+      // After sleep the clock can stand still while claiming to run, and only a fresh start helps.
+      if(det.ctx.currentTime !== det.clock){ det.clock = det.ctx.currentTime; det.clockAt = performance.now(); }
+      else if(performance.now() - det.clockAt > 3000){ stopDetect(); stopViz(); stopCapture(); listen(); return; }
+    }
     if(det.ctx && det.ctx.state !== "running"){
+      det.clockAt = performance.now();
       setDetStatus("Click anywhere on the page to start listening.", true);
       showDetected(null);
       return;
@@ -2638,12 +2841,13 @@
     var gate = Math.pow(10, gateDb() / 20), now = performance.now();
     var r = det.listener.push(det.buf, gate, now, { single:quiz.on, scale:scalePcs(), lowest:lowestString });       // practice asks for single notes
     if(r.level >= gate) hearPlaying(now);
-    if(r.level > 0) det.silentSince = now;
+    if(r.level > 0){ det.silentSince = now; inputAlive(now); }
+    else if(now - det.silentSince > 4000) inputDead(now);
     if(++det.tick % 3 === 0){
       detEl.level.style.width = meterPct(20 * Math.log10(r.level || 1e-9)) + "%";
       // Real inputs always carry some noise, so pure digital zero means no signal at all.
       if(now - det.silentSince > 2000){
-        setDetStatus("No signal at all from " + det.label + " — check the input in Settings and the microphone permission.", true);
+        setDetStatus(autoWake.timer ? "Waking the audio interface…" : "No signal at all from " + det.label + " — check the input in Settings and the microphone permission.", true);
       } else setDetStatus("Listening to: " + det.label);
     }
     showDetected(r.chord ? r.under : r.note, r.chord);
@@ -2651,7 +2855,8 @@
 
   function detectReady(){
     det.listener = new HendrixListen.Listener(det.rate);
-    det.silentSince = performance.now();
+    det.silentSince = det.clockAt = performance.now();
+    det.clock = -1;
     det.timer = setInterval(detectTick, HendrixListen.TICK);
     det.on = true;
     det.starting = false;
@@ -2789,7 +2994,10 @@
     setDetStatus("Audio input isn't available in this browser.", true);
   } else {
     refreshVizInputs();
-    navigator.mediaDevices.addEventListener("devicechange", refreshVizInputs);
+    navigator.mediaDevices.addEventListener("devicechange", function(){ refreshVizInputs(); wakeAgain(); });
+    var wakeBox = document.getElementById("autoWake");
+    wakeBox.checked = detPrefs.wake !== false;
+    wakeBox.addEventListener("change", function(){ detPrefs.wake = wakeBox.checked; saveDetPrefs(); wakeAgain(); });
     vizEl.input.addEventListener("pointerdown", unlockVizInputs);
     vizEl.input.addEventListener("focus", unlockVizInputs);
     vizEl.input.addEventListener("change", function(){ setAudioInput(vizEl.input.value); });
@@ -2817,7 +3025,7 @@
   // rest, since there's nothing to keep, and the next note wakes them. server.js stores saved riffs as
   // ordinary files. The recorder itself is in riffs.js.
   var riffEl = {};
-  ["Peek","Record","Discard","Cut","Save","Status","Retry","Live","LiveVideo","Trim","Tempo","Guess","Key","Half","Double","Beats","Feel","Copy","Export","Logic","TabInfo","Menu","Edit","Uncut","Whole","Here","Keep","Before","After","Drop","Picked","Hint","Undo","Same","Places","Options","FretRow","Frets","Comment","Down","Up","Mute","Auto","Gone","Tab","Player","Name","Video","Screen","Timeline","Play","Loop","All","Speeds",
+  ["Record","Discard","Cut","Save","Status","Retry","Live","LiveVideo","Trim","Tempo","Guess","Key","Half","Double","Beats","Feel","Copy","Clip","Export","Logic","TabInfo","Menu","Edit","Uncut","Whole","Here","Keep","Before","After","Drop","Picked","Hint","Undo","Same","Places","Options","FretRow","Frets","Comment","Down","Up","Mute","Auto","Gone","Tab","Player","Name","Video","Screen","Timeline","Play","Loop","All","Speeds",
    "Time","Notes","Info","Delete","Close","List","Empty","Search","Tuning","Sort","Camera"].forEach(function(k){ riffEl[k] = document.getElementById("riff" + k); });
   var RIFF_KEY = "hendrix_riffs", SPEEDS = [.25, .5, .75, 1];
   var riffPrefs = { camera:"default" };     // camera: "default", "none" or a device id
@@ -2826,7 +3034,7 @@
   function saveRiffPrefs(){ try{ localStorage.setItem(RIFF_KEY, JSON.stringify(riffPrefs)); }catch(e){} }
 
   var cap = { session:0, stream:null, recorder:null, starting:false, ring:null, take:null, timer:null, saving:0, hush:null, unsent:[],
-    works:!!navigator.mediaDevices && !!window.MediaRecorder && /^http/.test(location.protocol), heardAt:performance.now(), resting:false, retry:null, peek:false, lost:false, savedAs:"" };
+    works:!!navigator.mediaDevices && !!window.MediaRecorder && /^http/.test(location.protocol), heardAt:performance.now(), resting:false, retry:null, lost:false, savedAs:"" };
   var REST = 10*60000, LONGEST = 10*60;      // seconds
   var riff = { open:null, list:[], loop:true, before:null, dressed:null, frame:0, saveTimer:null };
 
@@ -2867,7 +3075,7 @@
   }
   function takeSeconds(){ return (performance.now() - cap.take.at) / 1000; }
   function hearPlaying(now){
-    cap.heardAt = now;
+    cap.heardAt = autoWake.hereAt = now;
     if(cap.resting){ cap.resting = false; startCapture(); }
   }
   function riffLayout(){
@@ -2875,15 +3083,51 @@
     riffEl.Record.disabled = !cap.works;
     riffEl.Discard.hidden = !cap.take;
     riffEl.Save.hidden = !!cap.take;
-    riffEl.Peek.hidden = !video;
-    press(riffEl.Peek, cap.peek);
-    // Beside the visualizer while recording, or in the corner of the riff list to set it up.
-    riffEl.Live.hidden = !video || !(view === "riffs" ? cap.peek : cap.take || cap.peek);
-    var home = document.getElementById(view === "riffs" ? "cameraFloat" : "vizRow");
-    if(riffEl.Live.parentNode !== home) home.appendChild(riffEl.Live);
-    if(!riffEl.Live.hidden && riffEl.LiveVideo.paused) riffEl.LiveVideo.play().catch(function(){});      // moving it pauses it
+    // Whenever the camera is on. An open riff has its own video in its place.
+    riffEl.Live.hidden = !video || view === "riff";
+    riffEl.Live.classList.toggle("recording", !!cap.take);
+    if(!riffEl.Live.hidden && riffEl.LiveVideo.paused) riffEl.LiveVideo.play().catch(function(){});
     syncSave();
   }
+
+  // The camera picture can be dragged to any corner, and a click makes it bigger or smaller.
+  (function(){
+    var box = riffEl.Live, from = null, dragged = false;
+    function place(){
+      box.dataset.corner = /^[tb][lr]$/.test(riffPrefs.corner) ? riffPrefs.corner : "br";
+      box.classList.toggle("big", !!riffPrefs.big);
+    }
+    function drop(){ from = null; box.classList.remove("dragging"); box.style.transform = ""; }
+    place();
+    box.addEventListener("pointerdown", function(e){
+      dragged = false;
+      if(e.button !== 0) return;
+      from = [e.clientX, e.clientY];
+      box.setPointerCapture(e.pointerId);
+    });
+    box.addEventListener("pointermove", function(e){
+      if(!from) return;
+      var x = e.clientX - from[0], y = e.clientY - from[1];
+      if(!dragged && Math.abs(x) + Math.abs(y) < 6) return;
+      dragged = true;
+      box.classList.add("dragging");
+      box.style.transform = "translate(" + x + "px," + y + "px)";
+    });
+    box.addEventListener("pointerup", function(){
+      if(!from) return;
+      var at = box.getBoundingClientRect();
+      drop();
+      if(!dragged) return;
+      riffPrefs.corner = (at.top + at.height/2 < window.innerHeight/2 ? "t" : "b") + (at.left + at.width/2 < window.innerWidth/2 ? "l" : "r");
+      place(); saveRiffPrefs();
+    });
+    box.addEventListener("pointercancel", drop);
+    box.addEventListener("click", function(){
+      if(dragged){ dragged = false; return; }
+      riffPrefs.big = !riffPrefs.big;
+      place(); saveRiffPrefs();
+    });
+  })();
 
   function fillCameras(){
     return navigator.mediaDevices.enumerateDevices().then(function(devices){
@@ -3183,11 +3427,13 @@
       "Hendrix was set to " + r.root + " " + r.scale, r.tempo ? r.tempo + " BPM" : ""].filter(Boolean).join(" · ");
     riffEl.Video.src = "/riffs" + riffPath(r.id, r.media) + "?length=" + r.duration;    // a new address once trimmed
     riffEl.Screen.classList.toggle("sound", !/^video/.test(r.media));
+    riffEl.Clip.hidden = !/^video/.test(r.media);
     riffEl.Video.currentTime = r.loop[0];
     setSpeed(1);
     setWords(riffEl.Delete, "Delete riff");
     offerTrim(r).catch(function(){});
-    forgetPicks(); riff.past = []; riff.saved = null;
+    forgetPicks(); riff.past = []; riff.saved = riff.section = null;
+    setWords(riffEl.Loop, "Loop");
     dressNeck();
     showView("riff");
     makeTab();
@@ -3199,7 +3445,7 @@
     cancelAnimationFrame(riff.frame);
     riffEl.Video.pause();
     riffEl.Video.removeAttribute("src"); riffEl.Video.load();
-    riff.open = riff.plan = riff.tabJob = null;
+    riff.open = riff.plan = riff.tabJob = riff.section = null;
     riffEl.Tab.innerHTML = riffEl.Key.innerHTML = riffEl.Hint.textContent = riffEl.TabInfo.textContent = "";
     riffEl.Edit.disabled = riffEl.Undo.disabled = true;
     closeMenu(); riff.drag = null;
@@ -3215,6 +3461,21 @@
     riffEl.Video.defaultPlaybackRate = riffEl.Video.playbackRate = x;
     riffEl.Video.preservesPitch = true;
     Array.prototype.forEach.call(riffEl.Speeds.children, function(b){ b.setAttribute("aria-pressed", String(+b.dataset.speed === x)); });
+  }
+  // What repeats: the bars or beats selected in the tab, or else the whole looped part.
+  function bounds(){ return riff.section || riff.open.loop; }
+  function selectedSpan(){
+    var plan = riff.plan, feel = riff.open.tab.feel, at = riff.bars ? [riff.bars[0]*plan.perBar, (riff.bars[1] + 1)*plan.perBar] :
+      riff.beats ? [riff.beats[0]*feel, (riff.beats[1] + 1)*feel] : null;
+    if(!at) return null;
+    var span = [Math.max(0, plan.time(at[0])), Math.min(riff.open.duration, plan.time(at[1], true))];
+    return span[1] - span[0] > .1 ? span : null;
+  }
+  function setSection(){
+    var was = String(riff.section), v = riffEl.Video;
+    riff.section = selectedSpan();
+    setWords(riffEl.Loop, "Loop" + (riff.section ? " " + (riff.bars ? barWords() : riff.beats[0] === riff.beats[1] ? "1 beat" : riff.beats[1] - riff.beats[0] + 1 + " beats") : ""));
+    if(riff.section && String(riff.section) !== was && (v.paused || !riff.loop)) v.currentTime = riff.section[0];
   }
   function setLoop(a, b){
     a = Math.max(0, a); b = Math.min(riff.open.duration, b);
@@ -3246,7 +3507,8 @@
     if(!riff.open) return;
     var v = riffEl.Video, r = riff.open, t = v.currentTime;
     var skip = !v.paused && !v.seeking && r.tab && riff.plan && riff.plan.cuts.filter(function(c){ return t >= c[0] && t < c[1] - .02; })[0];
-    if(riff.loop && !v.paused && !v.seeking && (t >= r.loop[1] || t < r.loop[0] - .25)) v.currentTime = t = r.loop[0];
+    var part = bounds();
+    if(riff.loop && !v.paused && !v.seeking && (t >= part[1] || t < part[0] - .25)) v.currentTime = t = part[0];
     else if(skip) v.currentTime = t = skip[1];           // deleted bars
     var chord = r.chords.filter(function(c){ return t >= c.t && t < c.t + c.d; })[0];
     var at = null;
@@ -3258,7 +3520,7 @@
       riff.paused = v.paused;
       setIcon(riffEl.Play, v.paused ? "play" : "pause"); setWords(riffEl.Play, v.paused ? "Play" : "Pause");
     }
-    riffEl.Cut.disabled = r.loop[0] + r.duration - r.loop[1] < .1;
+    riffEl.Cut.disabled = part[0] + r.duration - part[1] < .1;
     var playing = at ? at.chord && chordName(at.chord) : chord && chord.name;       // the tab's own name, so they agree
     riffEl.Time.textContent = clock(t) + " / " + clock(r.duration) + (playing ? " · " + playing : "");
     markTab(t, at);
@@ -3315,7 +3577,7 @@
   }
   function tabChanged(byHand){
     if(byHand) riff.open.tab.fixed = true;
-    if(riff.bars && !riff.keepBars) riff.bars = null;
+    if(!riff.keepBars) riff.bars = riff.beats = null;
     remember();
     keepRiff({ tab:riff.open.tab });
     drawTab();
@@ -3344,6 +3606,9 @@
     riff.spots = [];
     riff.geo = { left:left, bar:bar, slot:slot, rowH:rowH, top:top, high:high, rows:rows, perRow:perRow };
     if(riff.bars && riff.bars[1] >= plan.bars.length) riff.bars = null;
+    if(riff.beats && riff.beats[1] >= plan.bars.length*tab.beats) riff.beats = null;
+    var chosenBeats = riff.bars || riff.beats ? pickedBeats() : null, shade = [];
+    var beatX = function(k, beat){ return left + k*bar + (beat <= 0 ? 0 : beat >= tab.beats ? bar : 10 + beat*tab.feel*slot); };
     var line = function(x1, y1, x2, y2, c){ out.push('<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'"/>'); };
     for(var i=0;i<rows;i++){
       run = null;
@@ -3355,10 +3620,19 @@
       }
       bars.forEach(function(b, k){                          // under everything else, so a chord name can still be clicked
         var x0 = left + k*bar, at = i*perRow + k, chosen = riff.bars && at >= riff.bars[0] && at <= riff.bars[1];
-        if(chosen) out.push('<rect x="'+x0+'" y="'+(y0-19)+'" width="'+bar+'" height="'+(high+25)+'" fill="rgba(79,216,196,.13)"/>');
         out.push('<g class="bar-head"><title>Click to select bar '+b.number+', or drag across several</title><rect x="'+x0+'" y="'+(y0-19)+'" width="'+bar+'" height="13"/>' +
           '<text x="'+(x0+3)+'" y="'+(y0-8)+'" fill="'+(chosen ? "#4FD8C4" : "#8B877E")+'" font-size="9.5">'+b.number+'</text></g>');
       });
+      if(chosenBeats){
+        var first = i*perRow*tab.beats, lo = Math.max(0, chosenBeats[0] - first), hi = Math.min(bars.length*tab.beats, chosenBeats[1] + 1 - first), any = hi > lo;
+        var spot = function(beat, end){ var k = end ? Math.ceil(beat/tab.beats) - 1 : Math.floor(beat/tab.beats); return beatX(k, beat - k*tab.beats); };
+        var x1 = any ? spot(lo) : left, x2 = any ? spot(hi, true) : left, y1 = y0 - 7, tall = high + 14;
+        if(any) out.push('<rect x="'+x1+'" y="'+y1+'" width="'+(x2-x1)+'" height="'+tall+'" fill="rgba(79,216,196,.2)"/>');
+        [[left, x1], [x2, wide + 2]].forEach(function(o){ if(o[1] - o[0] > 1) shade.push('<rect class="shade" x="'+o[0]+'" y="'+(y0-7)+'" width="'+(o[1]-o[0])+'" height="'+(high + (muted ? 34 : 18))+'"/>'); });
+        [[any && first + lo === chosenBeats[0], x1, 0], [any && first + hi === chosenBeats[1] + 1, x2, 1]].forEach(function(g){
+          if(g[0]) shade.push('<g class="grip" data-grip="'+g[2]+'"><rect x="'+(g[1]-7)+'" y="'+(y1-6)+'" width="14" height="'+(tall+12)+'" fill="transparent"/><rect x="'+(g[1]-1.5)+'" y="'+y1+'" width="3" height="'+tall+'" fill="#4FD8C4"/><circle cx="'+g[1]+'" cy="'+(y1+tall/2)+'" r="5" fill="#4FD8C4" stroke="#0C0E10" stroke-width="1.5"/></g>');
+        });
+      }
       line(left, y0, left, y0+high, "#8B877E");
       named[i].forEach(function(c){
         out.push('<text class="hit" data-note="'+c.item.index+'" x="'+(left + c.bar*bar + 10 + c.item.slot*slot + slot/2 - 6)+'" y="'+(y0 - 20 - c.line*12)+'" fill="#4FD8C4" font-size="10.5" font-weight="600">'+c.label+'</text>');
@@ -3372,7 +3646,7 @@
         b.items.forEach(function(n){
           var x = x0 + 10 + n.slot*slot + slot/2, picked = riff.picks.indexOf(n.index) >= 0;
           var color = picked ? "#4FD8C4" : n.fixed ? "#E0A55E" : "#EDE6D6";
-          out.push('<g class="hit" data-note="'+n.index+'"><rect x="'+(x-slot/2)+'" y="'+(y0-6)+'" width="'+slot+'" height="'+(high+12)+'" rx="2" fill="'+(picked && !riff.bars ? "rgba(79,216,196,.16)" : "transparent")+'"/>');
+          out.push('<g class="hit" data-note="'+n.index+'"><rect x="'+(x-slot/2)+'" y="'+(y0-6)+'" width="'+slot+'" height="'+(high+12)+'" rx="2" fill="'+(picked && !chosenBeats ? "rgba(79,216,196,.16)" : "transparent")+'"/>');
           var marks = n.midis.length ? n.shape : [[0, "×"]];
           marks.forEach(function(p){
             var y = y0 + (strings-1-p[0])*GAP, w = String(p[1]).length*7 + 3;
@@ -3390,7 +3664,8 @@
         });
       });
     }
-    riffEl.Tab.innerHTML = plan.bars.length ? '<svg width="'+(left + Math.min(perRow, plan.bars.length)*bar + 2)+'" height="'+(rows*rowH)+'"><rect id="riffHead" width="'+slot+'" height="0" rx="2" fill="rgba(183,156,255,.32)"/>'+out.join("")+"</svg>" : "";
+    riffEl.Tab.innerHTML = plan.bars.length ? '<svg width="'+(left + Math.min(perRow, plan.bars.length)*bar + 2)+'" height="'+(rows*rowH)+'"><rect id="riffHead" width="'+slot+'" height="0" rx="2" fill="rgba(183,156,255,.32)"/>'+out.join("")+shade.join("")+"</svg>" : "";
+    if(!riff.drag || riff.drag.still) setSection();        // once a drag is finished
     showPicked();
     showKey();
   }
@@ -3445,13 +3720,13 @@
     var alike = !!n && items.every(function(o){ return sameNotes(o, n); }), same = n ? all.filter(function(o){ return sameNotes(o, n); }) : [];
     var pitched = items.some(function(o){ return o.midis.length; });
     var title = !some ? "" : riff.bars ? barWords().replace("b", "B") + " · " + items.length + (items.length === 1 ? " stroke" : " strokes") :
+      riff.beats ? beatWords(riff.beats[1] - riff.beats[0] + 1) + " · " + items.length + (items.length === 1 ? " stroke" : " strokes") :
       alike ? noteLabel(n) + (items.length > 1 ? " × " + items.length : "") : items.length + " strokes";
     riffEl.Edit.disabled = !some;
     riffEl.Undo.disabled = !riff.past.length;
     riffEl.Uncut.hidden = !riff.plan.cuts.length && !riff.open.pieces;
     setWords(riffEl.Uncut, riff.open.pieces ? "Restore full recording" : "Bring back deleted bars");
-    riffEl.Hint.textContent = (riff.told ? riff.told : some ? title + " selected. Right-click to edit, Shift-click to stretch the selection." :
-      "Click a note or chord, drag across several, or click a bar number for whole bars. Then right-click.") +
+    riffEl.Hint.textContent = (riff.told || (some || riff.beats ? "" : "Drag across the tab to loop beats, or click a bar number to loop the bar.")) +
       (notes ? " " + notes + (notes === 1 ? " comment" : " comments") + " waiting: ask Claude to fix the comments on this riff." : "");
     if(!some) closeMenu();
     if(riffEl.Menu.hidden) return;
@@ -3555,9 +3830,10 @@
   }
   // ----- selecting -----
   // riff.picks are the chosen strokes. When whole bars are chosen, riff.bars is the
-  // first and last, and picks are whatever is in them. anchor and head are the ends
+  // first and last, and picks are whatever is in them. riff.beats is the same for beats,
+  // counted from the start of the tab. Bars and beats are also what playback loops. anchor and head are the ends
   // of the selection: Shift moves the head.
-  function forgetPicks(){ riff.picks = []; riff.bars = null; riff.told = ""; }
+  function forgetPicks(){ riff.picks = []; riff.bars = riff.beats = null; riff.told = ""; }
   function pickRange(a, b){
     var order = tabItems().map(function(n){ return n.index; }), i = order.indexOf(a), k = order.indexOf(b);
     forgetPicks();
@@ -3568,17 +3844,33 @@
     forgetPicks();
     riff.bars = [Math.min(a, b), Math.max(a, b)];
     riff.barAnchor = a; riff.barHead = b;
+    var per = riff.open.tab.beats;                         // so Shift can carry on by the beat
+    riff.beatAnchor = a <= b ? a*per : a*per + per - 1; riff.beatHead = a <= b ? b*per + per - 1 : b*per;
     riff.plan.bars.slice(riff.bars[0], riff.bars[1] + 1).forEach(function(bar){ bar.items.forEach(function(n){ riff.picks.push(n.index); }); });
   }
   function barOf(index){ return riff.plan.bars.findIndex(function(b){ return b.items.some(function(n){ return n.index === index; }); }); }
   function pickedBars(){ var at = pickedItems().map(function(n){ return barOf(n.index); }); return [at[0], at[at.length-1]]; }
-  // Everything between two points, in the order it's read. Points are in slots from the start.
-  function pickBetween(a, b){
-    var per = riff.plan.perBar, lo = Math.min(a, b), hi = Math.max(a, b), found = [];
-    riff.plan.bars.forEach(function(bar, i){ bar.items.forEach(function(n){ var at = i*per + n.slot; if(at + 1 > lo && at < hi) found.push(n.index); }); });
-    if(!found.length) forgetPicks();
-    else if(a <= b) pickRange(found[0], found[found.length-1]);
-    else pickRange(found[found.length-1], found[0]);
+  function beatAt(at){ return Math.floor(at / riff.open.tab.feel + 1e-6); }
+  // From beat a to beat b. Whole bars count as bars, which can be deleted too.
+  function pickBeats(a, b){
+    var per = riff.open.tab.beats, feel = riff.open.tab.feel, most = riff.plan.bars.length*per - 1;
+    a = Math.max(0, Math.min(most, a)); b = Math.max(0, Math.min(most, b));
+    var lo = Math.min(a, b), hi = Math.max(a, b);
+    if(lo % per === 0 && (hi + 1) % per === 0) pickBars((a <= b ? lo : hi - per + 1)/per, (a <= b ? hi + 1 - per : lo)/per);
+    else {
+      forgetPicks();
+      riff.beats = [lo, hi];
+      riff.plan.bars.forEach(function(bar, i){ bar.items.forEach(function(n){ var beat = i*per + Math.floor(n.slot/feel); if(beat >= lo && beat <= hi) riff.picks.push(n.index); }); });
+    }
+    riff.beatAnchor = a; riff.beatHead = b;
+  }
+  // The first and last beat of what's selected, however it was selected.
+  function pickedBeats(){
+    var per = riff.open.tab.beats;
+    if(riff.beats) return riff.beats;
+    if(riff.bars) return [riff.bars[0]*per, riff.bars[1]*per + per - 1];
+    var at = pickedItems().map(function(n){ return barOf(n.index)*per + Math.floor(n.slot/riff.open.tab.feel); });
+    return at.length ? [at[0], at[at.length-1]] : null;
   }
   // What's under the pointer: which bar, how far along, and whether it's on the bar's number or a stroke.
   function tabPoint(e){
@@ -3590,26 +3882,28 @@
     var name = e.target.closest && e.target.closest("[data-note]"), on = null;
     if(name) on = +name.dataset.note;
     else if(down >= -6) riff.plan.bars[bar].items.forEach(function(n){ if(Math.floor(slot) === n.slot) on = n.index; });
-    return { bar:bar, at:bar*riff.plan.perBar + Math.max(0, Math.min(riff.plan.perBar, slot)), note:on, head:on === null && down < -6,
+    var grip = e.target.closest && e.target.closest("[data-grip]");
+    return { grip:grip ? +grip.dataset.grip : null, bar:bar, at:bar*riff.plan.perBar + Math.max(0, Math.min(riff.plan.perBar - .01, slot)), note:on, head:on === null && down < -6,
       inside:y >= 0 && y < g.rows*g.rowH && x >= 0 && row*g.perRow + col < count };
   }
   function clickTab(p, e){
     var only = riff.picks.length === 1 && riff.picks[0] === p.note, had = riff.picks.indexOf(p.note);
+    if(p.grip !== null) return;
     if(!p.inside) forgetPicks();
-    else if(e.shiftKey && riff.bars) pickBars(riff.barAnchor, p.bar);
+    else if(e.shiftKey && riff.bars && p.head) pickBars(riff.barAnchor, p.bar);
+    else if(e.shiftKey && pickedBeats() && !p.head) pickBeats(riff.bars || riff.beats ? riff.beatAnchor : pickedBeats()[0], beatAt(p.at));
     else if(p.head){
-      if(e.shiftKey && riff.picks.length) pickBars(barOf(riff.anchor), p.bar);
+      if(e.shiftKey && pickedBeats()) pickBars(Math.floor(pickedBeats()[0]/riff.open.tab.beats), p.bar);
       else if(riff.bars && riff.bars[0] === p.bar && riff.bars[1] === p.bar) forgetPicks();
       else pickBars(p.bar, p.bar);
     }
-    else if(p.note === null) forgetPicks();
-    else if(e.shiftKey && riff.picks.length) pickRange(riff.anchor, p.note);
+    else if(p.note === null){ forgetPicks(); riffEl.Video.currentTime = Math.max(0, riff.plan.time(Math.floor(p.at))); }
     else if(e.metaKey){
-      riff.bars = null; riff.told = "";
+      riff.bars = riff.beats = null; riff.told = "";
       if(had >= 0) riff.picks.splice(had, 1); else riff.picks.push(p.note);
       riff.anchor = riff.head = p.note;
     }
-    else if(only && !riff.bars) forgetPicks();
+    else if(only && !riff.bars && !riff.beats) forgetPicks();
     else { pickRange(p.note, p.note); riffEl.Video.currentTime = riff.open.tab.notes[p.note].t; }
   }
   // Arrow keys: along the tab, or with Shift, stretch the selection.
@@ -3619,6 +3913,9 @@
     if(riff.bars){
       var bar = Math.max(0, Math.min(last, riff.barHead + by));
       pickBars(stretch ? riff.barAnchor : bar, bar);
+    } else if(riff.beats){
+      var beat = riff.beatHead + by;
+      pickBeats(stretch ? riff.beatAnchor : beat, beat);
     } else {
       var to = riff.picks.length ? order[Math.max(0, Math.min(order.length - 1, order.indexOf(riff.head) + by))] : order[by > 0 ? 0 : order.length - 1];
       pickRange(stretch && riff.picks.length ? riff.anchor : to, to);
@@ -3744,6 +4041,7 @@
   }
   function deleteStrokes(){
     var n = riff.picks.length;
+    if(!n) return;
     closeMenu(true);
     riff.picks.forEach(function(i){ riff.open.tab.notes[i].gone = true; });
     forgetPicks();
@@ -3763,7 +4061,7 @@
     riff.saved = riff.past.pop();
     var was = JSON.parse(riff.saved);
     riff.tabJob = null;
-    riff.bars = null; riff.told = "";
+    riff.bars = riff.beats = null; riff.told = "";
     riff.open.tab = was.tab; riff.open.loop = was.loop;
     keepRiff(was);
     drawTab();
@@ -3807,6 +4105,11 @@
       g.fillStyle = "rgba(12,14,16,.8)";
       g.fillRect(x(c[0]), 0, x(c[1] - c[0]), h);
     });
+    if(riff.section){
+      var s1 = x(riff.section[0]), s2 = x(riff.section[1]);
+      g.fillStyle = "rgba(79,216,196,.2)"; g.fillRect(s1, 0, s2 - s1, h);
+      g.fillStyle = "#4FD8C4"; g.fillRect(s1, 0, s2 - s1, 3); g.fillRect(s1, 0, 2, h); g.fillRect(s2 - 2, 0, 2, h);
+    }
     g.fillStyle = "#C9873F";
     g.fillRect(Math.min(w - 3, x(r.loop[0])), 0, 3, h); g.fillRect(Math.max(0, x(r.loop[1]) - 3), 0, 3, h);
     g.fillStyle = "#EFE6D4";
@@ -3818,7 +4121,6 @@
     fillCameras();
     navigator.mediaDevices.addEventListener("devicechange", fillCameras);
   }
-  riffEl.Peek.addEventListener("click", function(){ cap.peek = !cap.peek; riffLayout(); });
   riffEl.Camera.addEventListener("change", function(){
     riffPrefs.camera = riffEl.Camera.value;
     saveRiffPrefs();
@@ -3855,13 +4157,12 @@
   });
   popoverButton(document.getElementById("riffExportBtn"), document.getElementById("riffExportMenu"));
   popoverButton(document.getElementById("riffMore"), document.getElementById("riffMoreMenu"));
-  riffEl.Video.addEventListener("ended", function(){ if(riff.open && riff.loop){ riffEl.Video.currentTime = riff.open.loop[0]; playRiff(); } });
+  riffEl.Video.addEventListener("ended", function(){ if(riff.open && riff.loop){ riffEl.Video.currentTime = bounds()[0]; playRiff(); } });
   riffEl.Loop.addEventListener("click", function(){ riff.loop = !riff.loop; riffEl.Loop.setAttribute("aria-pressed", String(riff.loop)); });
-  riffEl.All.addEventListener("click", function(){ setLoop(0, riff.open.duration); });
-  riffEl.Cut.addEventListener("click", function(){ cutRecording([riff.open.loop.slice()], "Trimmed."); });
+  riffEl.All.addEventListener("click", function(){ forgetPicks(); setLoop(0, riff.open.duration); });
+  riffEl.Cut.addEventListener("click", function(){ cutRecording([bounds().slice()], "Trimmed."); });
   riffEl.Name.addEventListener("input", function(){ if(riffEl.Name.value.trim()){ riff.open.name = riffEl.Name.value.trim(); keepRiff({ name:riff.open.name }); } });
   riffEl.Notes.addEventListener("input", function(){ riff.open.notes = riffEl.Notes.value; keepRiff({ notes:riff.open.notes }); });
-  riffEl.Live.addEventListener("click", function(){ riffEl.Live.classList.toggle("big"); });
   riffEl.Trim.addEventListener("click", function(){
     closePopover();
     if(riff.open.tab) cutRecording(HendrixTab.pieces(riff.open.duration, riff.span[0], riff.span[1]), "Trimmed.");
@@ -3883,13 +4184,13 @@
     closePopover();
     if(!r.tab) return;
     var body = r.name + "\n" + r.strings + "-string " + r.tuning + " · " + r.tab.tempo + " BPM\n\n" +
-      HendrixTab.text(r.tab, r.open_midi, r.tuning_notes, r.tab.beats, r.loop[0], r.loop[1], chordName) + "\n";
+      HendrixTab.text(r.tab, r.open_midi, r.tuning_notes, r.tab.beats, bounds()[0], bounds()[1], chordName) + "\n";
     try{ await navigator.clipboard.writeText(body); riff.told = "Copied the tab."; }catch(e){ riff.told = "Couldn't copy the tab: " + e.message; }
     if(riff.open === r) drawTab();
   });
   // Makes the files. Each starts on the same bar line, so they line up wherever they're dropped.
   async function exportRiff(r){
-    var span = HendrixTab.span(r.tab, r.open_midi, r.loop[0], r.loop[1]);
+    var part = bounds(), span = HendrixTab.span(r.tab, r.open_midi, part[0], part[1]);
     if(!span) throw new Error("there are no notes in this part");
     var send = async function(file, kind){
       var got = await fetch("/riffs" + riffPath(r.id, file));
@@ -3900,55 +4201,74 @@
     };
     await send(r.media, "amp.wav");
     if(r.di) await send(r.di, "di.wav");
-    await riffCall("PUT", riffPath(r.id, "export/riff.mid"), HendrixTab.midi(r.tab, r.open_midi, r.name, r.loop[0], r.loop[1], span), "audio/midi");
+    await riffCall("PUT", riffPath(r.id, "export/riff.mid"), HendrixTab.midi(r.tab, r.open_midi, r.name, part[0], part[1], span), "audio/midi");
   }
   // Odin has no notes under F#, so say when some were moved.
-  function movedUp(r){
-    var n = HendrixTab.tooLow(r.tab, r.loop[0], r.loop[1]);
+  function movedUp(r, part){
+    var n = HendrixTab.tooLow(r.tab, part[0], part[1]);
     return n ? " " + (n === 1 ? "One stroke is" : n + " strokes are") + " below Odin's lowest note, so the MIDI has " + (n === 1 ? "it" : "them") + " an octave up." : "";
   }
   function exportButton(button, doing, work){
     button.addEventListener("click", async function(){
-      var r = riff.open, say = function(text){ if(riff.open === r) riffEl.TabInfo.textContent = text; };
+      var r = riff.open, part = bounds(), say = function(text){ if(riff.open === r) riffEl.TabInfo.textContent = text; };
       closePopover();
       if(!r.tab) return;
       riffEl.Export.disabled = riffEl.Logic.disabled = true;
       say(doing);
-      try{ await exportRiff(r); say(await work(r, say)); }
+      try{ await exportRiff(r); say(await work(r, say, part)); }
       catch(err){ say("Couldn't export: " + err.message); }
       riffEl.Export.disabled = riffEl.Logic.disabled = false;
     });
   }
-  exportButton(riffEl.Export, "Exporting…", async function(r){
-    await riffCall("POST", riffPath(r.id, "export"));
-    return "Exported. Drag all the files to bar 1 of a project at " + r.tab.tempo + " BPM." + movedUp(r);
+  // The selected bars or beats, or the whole looped part, without any deleted bars.
+  riffEl.Clip.addEventListener("click", async function(){
+    var r = riff.open, part = bounds().slice(), pieces = [], at = part[0], say = function(text){ if(riff.open === r) tellRiff(text); };
+    closePopover();
+    if(r.tab) HendrixTab.cutsIn(r.tab, part[0], part[1]).forEach(function(c){ pieces.push([at, c[0]]); at = c[1]; });
+    pieces.push([at, part[1]]);
+    riffEl.Clip.disabled = true;
+    say("Making the video clip…");
+    try{
+      var made = await riffCall("POST", riffPath(r.id, "clip"), JSON.stringify({ pieces:pieces.filter(function(p){ return p[1] - p[0] > .01; }) }));
+      say("Saved " + made.saved + ", " + clock(pieces.reduce(function(sum, p){ return sum + p[1] - p[0]; }, 0)) + " long, and showed it in Finder.");
+    }catch(err){ say("Couldn't make the clip: " + err.message); }
+    riffEl.Clip.disabled = false;
   });
-  exportButton(riffEl.Logic, "Setting up Logic…", async function(r, say){
+  exportButton(riffEl.Export, "Exporting…", async function(r, say, part){
+    await riffCall("POST", riffPath(r.id, "export"));
+    return "Exported. Drag all the files to bar 1 of a project at " + r.tab.tempo + " BPM." + movedUp(r, part);
+  });
+  exportButton(riffEl.Logic, "Setting up Logic…", async function(r, say, part){
     say("Setting up Logic. Leave the mouse and keyboard alone until it's done, unless Logic asks about a project you already have open.");
     var got = await riffCall("POST", riffPath(r.id, "logic"));
     if(got.code === "permission") return "To let Hendrix place the files, turn on Hendrix Logic in System Settings > Privacy & Security > Accessibility. For now, drag them into the project yourself, at bar 1 and " + r.tab.tempo + " BPM.";
     if(got.error) return got.error + ". The files are open in Finder to drag in, at bar 1 and " + r.tab.tempo + " BPM.";
-    return "The Logic project is ready." + movedUp(r);
+    return "The Logic project is ready." + movedUp(r, part);
   });
   riffEl.Tab.addEventListener("pointerdown", function(e){
     var p = riff.open && riff.open.tab && tabPoint(e);
     riff.drag = p && e.button === 0 && !e.ctrlKey ? { from:p, x:e.clientX, y:e.clientY, still:true, touch:e.pointerType === "touch" } : null;
+    if(riff.drag && p.grip !== null) riff.drag.held = pickedBeats()[1 - p.grip];
   });
   document.addEventListener("pointermove", function(e){
     var d = riff.drag, p;
     if(!d || d.touch || (d.still && Math.abs(e.clientX - d.x) + Math.abs(e.clientY - d.y) < 5)) return;
     if(!riff.plan || !(p = tabPoint(e))) return;
-    var was = JSON.stringify([riff.picks, riff.bars]);
+    var was = JSON.stringify([riff.bars, riff.beats]);
     d.still = false;
-    if(d.from.head) pickBars(d.from.bar, p.bar); else pickBetween(d.from.at, p.at);
-    if(JSON.stringify([riff.picks, riff.bars]) !== was) drawTab();
+    if(d.held !== undefined) pickBeats(d.held, beatAt(p.at));              // by one end of the selection
+    else if(d.from.head) pickBars(d.from.bar, p.bar);
+    else pickBeats(beatAt(d.from.at), beatAt(p.at));
+    if(JSON.stringify([riff.bars, riff.beats]) !== was) drawTab();
   });
   document.addEventListener("pointerup", function(e){
     var d = riff.drag;
     riff.drag = null;
-    if(d && d.still && riff.plan){ clickTab(d.from, e); drawTab(); }
+    if(!d || !riff.plan) return;
+    if(d.still) clickTab(d.from, e);
+    drawTab();
   });
-  document.addEventListener("pointercancel", function(){ riff.drag = null; });
+  document.addEventListener("pointercancel", function(){ if(riff.drag){ riff.drag = null; if(riff.plan) drawTab(); } });
   riffEl.Tab.addEventListener("dblclick", function(e){
     var p = riff.plan && tabPoint(e);
     if(p && p.inside && !p.head){ pickBars(p.bar, p.bar); drawTab(); }
@@ -3961,7 +4281,7 @@
     riff.drag = null;
     var inBars = riff.bars && p.bar >= riff.bars[0] && p.bar <= riff.bars[1];
     var spots = riff.bars ? [] : pickedItems().map(function(n){ return barOf(n.index)*riff.plan.perBar + n.slot; });
-    var between = spots.length > 1 && p.at >= spots[0] && p.at <= spots[spots.length-1] + 1;
+    var between = riff.beats ? beatAt(p.at) >= riff.beats[0] && beatAt(p.at) <= riff.beats[1] : spots.length > 1 && p.at >= spots[0] && p.at <= spots[spots.length-1] + 1;
     if(p.inside && !inBars){
       if(p.note !== null && riff.picks.indexOf(p.note) < 0) pickRange(p.note, p.note);
       else if(p.note === null && (p.head || !between)) pickBars(p.bar, p.bar);
@@ -3971,7 +4291,7 @@
   });
   riffEl.Tab.addEventListener("keydown", function(e){
     if(!riff.open || !riff.open.tab || !riff.plan || !riff.plan.bars.length) return;
-    var some = riff.picks.length || riff.bars, command = e.metaKey || e.ctrlKey;
+    var some = riff.picks.length || riff.bars || riff.beats, command = e.metaKey || e.ctrlKey;
     if(e.key === "ArrowLeft" || e.key === "ArrowRight") stepPicked(e.key === "ArrowLeft" ? -1 : 1, e.shiftKey);
     else if(command && e.key.toLowerCase() === "a"){ pickBars(0, riff.plan.bars.length - 1); drawTab(); }
     else if(!some || command) return;
@@ -4309,7 +4629,7 @@
   shownEl.save.addEventListener("click", function(){
     var setup = currentSetup(), key = shown.key || setup;
     var shape = { id:Date.now().toString(36), saved:Date.now(), name:shown.name || "Untitled", kind:shown.kind, strings:setup.strings, tuning:setup.tuning, root:key.root, scale:key.scale,
-      notes:shown.notes, steps:shown.steps || null, hideScale:!!shown.hideScale };
+      notes:shown.notes, steps:shown.steps || null, order:shown.order || null, hideScale:!!shown.hideScale };
     if(!writeShapes(readShapes().concat(shape))) return;
     shown.saved = true;
     paintShown();
@@ -4317,7 +4637,7 @@
   function openShape(s){
     showView("neck");
     agentUpdate({ strings:s.strings, tuning:s.tuning, root:s.root, scale:s.scale });
-    setShown({ title:s.name, name:s.name, kind:s.kind, key:{ root:s.root, scale:s.scale }, notes:s.notes, steps:s.steps, hideScale:s.hideScale, tuning:state.tuning.join(), saved:true });
+    setShown({ title:s.name, name:s.name, kind:s.kind, key:{ root:s.root, scale:s.scale }, notes:s.notes, steps:s.steps, order:s.steps || s.order, hideScale:s.hideScale, tuning:state.tuning.join(), saved:true });
   }
   function listShapes(){
     var all = readShapes(), found = all.filter(function(s){
@@ -4338,6 +4658,8 @@
     });
   }
   [shapeEl.Search, shapeEl.Kind, shapeEl.Sort].forEach(function(o){ o.addEventListener("input", listShapes); });
+
+  syncRun();
 
   // ---------- init ----------
   if(indexBy(chords(), "id", state.chord) === -1) state.chord = "none";
@@ -4385,6 +4707,7 @@
       markers:state.label === "name" ? "names" : "degrees",
       metronome:{ running:metro.running, tempo:metro.bpm, beats:metro.beatsPerMeasure, accent:metro.accentFirst },
       note_detection:det.on,
+      midi_controller:midi.off ? "off" : midiPaused() ? "off while Logic Pro is open" : midi.deviceNames.length ? "on" : "none connected",
       playing_now:playingMidi === null ? null : pitchName(playingMidi),
       chord_playing_now:playingChord ? heardName(playingChord) : null,
       recent_chords:playedChords.slice(-24).map(function(p){
@@ -4399,7 +4722,7 @@
       recording:cap.take ? { seconds:Math.round(takeSeconds()) } : false,
       ready_to_save:cap.recorder ? { seconds_ready:Math.round(cap.recorder.seconds()), video:cap.stream.getVideoTracks().length > 0 } : false,
       open_riff:riff.open ? { id:riff.open.id, name:riff.open.name } : null,
-      showing_notes:shown ? shown.title || "untitled" : null,
+      showing_notes:shown ? shown.title || "untitled" : null, playing_shape:run.on,
       practice:quiz.on ? { asking_for:nameOf(quiz.pc), string:quiz.string === null ? "anywhere" : state.count - quiz.string,
         found:quiz.found, average_seconds:quiz.found ? Math.round(quiz.totalMs / quiz.found / 100) / 10 : null } : null,
       tuning_presets:presets
@@ -4453,7 +4776,7 @@
     if(a.markers !== undefined && a.markers !== "names" && a.markers !== "degrees") throw new Error('markers must be "names" or "degrees".');
     if(a.tempo !== undefined) checkInt(a.tempo, 30, 300, "tempo");
     if(a.beats !== undefined) checkInt(a.beats, 1, 8, "beats");
-    ["accent","metronome","note_detection","visualizer_fullscreen","simple_view","wake_interface"].forEach(function(k){
+    ["accent","metronome","note_detection","visualizer_fullscreen","simple_view","wake_interface","midi_controller"].forEach(function(k){
       if(a[k] !== undefined && typeof a[k] !== "boolean") throw new Error(k + " must be true or false.");
     });
 
@@ -4472,11 +4795,16 @@
     if(a.metronome === false) stopMetro();
     if(a.wake_interface === true) startWake();
     if(a.wake_interface === false) stopWake();
+    if(a.midi_controller !== undefined){
+      setMidiOff(!a.midi_controller);
+      if(a.midi_controller && midiPaused()) setMidiYields(false);      // asked for by name, so Logic being open doesn't matter
+    }
     if(a.note_detection !== undefined && a.note_detection === detPrefs.off) setMic(a.note_detection);
 
     var now = agentState(), out = {};
     ["strings","tuning","root","scale","scale_notes","chords_in_key","highlighted_chord","position","markers","metronome"]
       .forEach(function(k){ out[k] = now[k]; });
+    if(a.midi_controller !== undefined) out.midi_controller = !midiPaused();
     return agentAudioNote(out, a.metronome || a.wake_interface);
   }
   function agentChord(text, list){
@@ -4526,8 +4854,9 @@
     var spots = (a.notes || []).map(function(n){ return [n.string - 1, n.fret]; });
     if(a.tab && !spots.length) throw new Error("tab needs exact places in `notes`.");
     showView("neck");
+    var steps = !a.tab ? null : a.tab === "together" ? [spots] : spots.map(function(p){ return [p]; });
     setShown({ title:a.title ? String(a.title) : "", name:a.title ? String(a.title) : "", kind:"Notes", notes:notes, hideScale:!!a.hide_scale, tuning:state.tuning.join(),
-      steps:!a.tab ? null : a.tab === "together" ? [spots] : spots.map(function(p){ return [p]; }) });
+      steps:steps, order:steps });
     // Echo the pitches so a wrong fret is easy to notice.
     return { showing:(a.notes || []).map(function(n){
       return { string:n.string, fret:n.fret, note:pitchName(open[n.string - 1] + n.fret) };
@@ -4593,12 +4922,13 @@
       var spots = options[at], seen = {};
       var ordered = a.kind === "chord" ? spots : S.order(spots, a.pattern);
       var name = title + (a.kind !== "chord" && a.pattern && a.pattern !== "up" ? ", " + a.pattern.replace(/_/g, " ") : "");
+      var steps = a.kind === "chord" ? [spots.map(function(p){ return [row(p), p[1]]; })] : ordered.map(function(p){ return [[row(p), p[1]]]; });
       showView("neck");
       setShown({ title:name + (options.length > 1 ? "  ·  " + (at + 1) + " of " + options.length : ""), name:name, kind:{ chord:"Chord", arpeggio:"Arpeggio", run:"Run" }[a.kind], key:key,
         hideScale:a.hide_scale !== false, tuning:state.tuning.join(), notes:spots.map(function(p){
           var m = open[p[0]] + p[1];
           return { row:row(p), fret:p[1], emphasis:m % 12 === rootPc, label:state.label === "name" ? "" : label(m % 12) };
-        }), steps:a.view === "neck" ? null : a.kind === "chord" ? [spots.map(function(p){ return [row(p), p[1]]; })] : ordered.map(function(p){ return [[row(p), p[1]]]; }),
+        }), steps:a.view === "neck" ? null : steps, order:steps,
         turn:options.length > 1 ? function(by){ at = (at + by + options.length) % options.length; show(); } : null });
       return ordered;
     }
@@ -4608,6 +4938,18 @@
       var m = open[p[0]] + p[1];
       return { string:row(p) + 1, fret:p[1], note:pitchName(m), degree:label(m % 12) };
     }) };
+  }
+
+  function agentPlayShape(a){
+    if(["start","stop"].indexOf(a.action) < 0) throw new Error("action must be start or stop.");
+    if(a.notes_per_beat !== undefined) checkInt(a.notes_per_beat, 1, 4, "notes_per_beat");
+    if(a.action === "stop"){ stopRun(); return { playing:null }; }
+    if(!shown || !shown.order) throw new Error("There's nothing to play. Show something with show_shape first, or show_notes with tab set.");
+    showView("neck");
+    if(a.notes_per_beat !== undefined) setRunPer(a.notes_per_beat);
+    if(a.loop !== undefined) setRunLoop(!!a.loop);
+    startRun();
+    return agentAudioNote({ playing:shown.name || "untitled", tempo:metro.bpm, notes_per_beat:run.per, loop:run.loop }, true);
   }
 
   function agentPractice(a){
@@ -4692,13 +5034,16 @@
     if(quiz.on || (riff.open && !riffEl.Video.paused)){ simple.timer = setTimeout(claudeQuiet, QUIET); return; }     // not in the middle of something
     setSimple(false);
   }
-  // The dot at the top: green while Claude is using Hendrix, with the details on hover.
-  var link = "Not connected. Start Hendrix with server.js to let Claude control it.";
-  function showClaude(text){
+  // The dot at the top: green while Claude can reach this page, with a ring while Claude is
+  // using it, and the details on hover.
+  var link = "Not connected. Start Hendrix with server.js to let Claude control it.", linked = false;
+  function showClaude(text, on){
     link = text || link;
+    if(on !== undefined) linked = on;
     var using = simple.last > 0 && Date.now() - simple.last < QUIET, dot = document.getElementById("claude");
-    dot.classList.toggle("on", using);
-    dot.title = using ? "Claude is using Hendrix" : link;
+    dot.classList.toggle("on", linked);
+    dot.classList.toggle("using", linked && using);
+    dot.title = linked && using ? "Claude is using Hendrix" : link;
     document.getElementById("agentStatus").textContent = link;
   }
   showClaude();
@@ -4713,6 +5058,7 @@
 
   var AGENT_TOOLS = {
     claude_active:claudeActive,
+    logic_open:function(a){ midi.logic = a.open; syncMidi(); },
     get_state:agentState,
     update:async function(a){
       // What it changes should be in sight. Practice has the neck too, but there these would be giving answers away.
@@ -4728,6 +5074,7 @@
     },
     show_notes:agentShow,
     show_shape:agentShape,
+    play_shape:agentPlayShape,
     clear_notes:function(){ setShown(null); return { showing:null }; },
     practice:agentPractice,
     practice_report:agentReport,
@@ -4743,19 +5090,34 @@
   (function connectAgent(){
     if(!window.EventSource || !/^http/.test(location.protocol)) return;
     var tab = Math.random().toString(36).slice(2) + Date.now().toString(36);
-    var stream = null, everConnected = false;
+    var stream = null, everConnected = false, heardAt = 0, lost = null, again = null;
     function post(path, body){
       return fetch(path, { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify(body) }).catch(function(){});
     }
+    function alive(){
+      heardAt = Date.now();
+      clearTimeout(lost); lost = null;
+      if(!linked) showClaude("Ready. Claude can see and control this page.", true);
+    }
+    // Most breaks mend within a moment, so it's only reported if this one doesn't.
+    function broken(){
+      if(everConnected && !lost) lost = setTimeout(function(){ showClaude("Connection lost, retrying…", false); }, 7000);
+    }
     function connect(){
-      stream = new EventSource("/bridge/events?tab=" + tab + "&visible=" + (document.hidden ? 0 : 1));
-      stream.onopen = function(){ everConnected = true; showClaude("Ready. Claude can see and control this page."); };
+      clearTimeout(again);
+      if(stream) stream.close();
+      heardAt = Date.now();
+      var mine = stream = new EventSource("/bridge/events?tab=" + tab + "&visible=" + (document.hidden ? 0 : 1));
+      stream.onopen = function(){ everConnected = true; alive(); };
+      stream.addEventListener("beat", alive);
       stream.onerror = function(){
-        if(everConnected) showClaude("Connection lost, retrying…");
+        if(mine !== stream) return;
+        broken();
         // The browser retries by itself unless it has given up entirely.
-        if(everConnected && stream.readyState === EventSource.CLOSED) setTimeout(connect, 3000);
+        if(everConnected && stream.readyState === EventSource.CLOSED) again = setTimeout(connect, 3000);
       };
       stream.onmessage = async function(e){
+        alive();
         var call = JSON.parse(e.data), reply = { id:call.id };
         try{
           if(!AGENT_TOOLS.hasOwnProperty(call.name)) throw new Error("This page doesn't know " + call.name + ". Reload it.");
@@ -4765,6 +5127,12 @@
       };
     }
     connect();
+    // The server sends a beat every 10 seconds. After the computer sleeps the stream can be dead
+    // without the browser noticing, so a long silence means starting it again.
+    function checkLink(){ if(everConnected && Date.now() - heardAt > 35000){ broken(); connect(); } }
+    setInterval(checkLink, 5000);
+    window.addEventListener("focus", checkLink);
+    document.addEventListener("visibilitychange", checkLink);
     function active(){ if(everConnected && !document.hidden) post("/bridge/active", { tab:tab }); }
     window.addEventListener("focus", active);
     document.addEventListener("visibilitychange", active);

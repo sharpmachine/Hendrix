@@ -41,6 +41,7 @@ It's one HTML page. No install, no build step, no account, no framework.
 - **Find the Note:** under Practice, for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere or on one string. Your slowest notes are listed below, with a button to drill just those.
 - **Tuning-aware key:** picking a tuning sets the root to match it — Drop G starts in G, Drop E in E.
 - **Remembers your setup:** tuning, key, scale, position, chord, and metronome settings survive a reload.
+- **Hear it and play along:** press *Play* under a chord, arpeggio or run to hear it with a plucked string sound, at the metronome's tempo, with each note lighting up as it sounds. Loop it, choose how many notes to a beat, and start the metronome to keep time.
 - **Names or degrees:** label every dot as a note name or as a scale degree (1, ♭3, 5…).
 - **Print it:** a clean, ink-friendly landscape sheet for the music stand.
 
@@ -53,7 +54,7 @@ It's one HTML page. No install, no build step, no account, no framework.
   <img src="docs/visualizer.png" alt="The live spectrum visualizer showing rainbow bars labeled with note names">
 </p>
 
-- **Wake Interface:** some USB audio interfaces nod off during silence and swallow the first few seconds of sound. One button (or MIDI pad) loops a short tone until you stop it — no more blasting audio to get it going.
+- **Wake Interface:** some USB audio interfaces nod off during silence and swallow the first few seconds of sound. When the input goes completely dead while you're around, Hendrix plays a few short tones to wake it by itself. You can turn that off in Settings, and one button (or MIDI pad) still loops the tone until you stop it.
 
 ### Riff capture
 There are two ways to keep a riff:
@@ -64,20 +65,21 @@ There are two ways to keep a riff:
 What you get, and what you can do with it:
 
 - **See how you played it:** each riff has video of your hands if you pick a camera in Settings, your processed sound, the Helix DI if you use it, and the tuning, key, tempo, notes and chords.
-- **Relearn it:** drag across the notes to loop a part, slow it to 75, 50 or 25% without changing the pitch, and watch the notes light up on the neck. Hendrix starts with the last thing you played already looped, and switches to the riff's tuning while it's open.
+- **Relearn it:** drag across the tab to loop whole beats, or click a bar number to loop the bar. The part you picked stays lit while the rest dims. Drag the handle at either end or Shift-click to stretch it, and press Esc to clear it. Slow it to 75, 50 or 25% without changing the pitch, and watch the notes light up on the neck. Hendrix starts with the last thing you played already looped, and switches to the riff's tuning while it's open.
 - **Tempo and tab:** Hendrix works out the tempo and drafts a tab of the looped part. Pitches come from the recording; the fingering is a best guess, since sound alone can't say which string you used. Halve or double the tempo and set where the bar starts if the rhythm looks off, then copy the tab as text.
 - **Fix the tab:** click a chord or note, drag across several, or click a bar number to take whole bars, then right-click (or press *Edit selection*). The menu lets you pick where it's played, type the frets, move it up or down a fret, mark it palm muted, or select every copy of a chord to fix them all at once. Shift-click or Shift and the arrow keys stretch the selection. If it's easier to explain, leave a comment there and ask Claude to fix the comments on that riff. Names, playback, exports and Logic projects all follow the tab.
-- **Trim it:** drag across the notes to choose the part you want, then press *Trim to loop* to cut the rest away. Or from the tab's menu, keep only what's selected, trim everything before or after it, or delete bars from the middle. The saved video, sound and DI are cut to match. *Undo* (⌘Z) steps back, and *Restore full recording* brings everything back at any time, because the untrimmed recording stays in an `Original` folder inside the riff's own. Delete that folder if you want the space back. This works on a Mac; deleting bars from the middle also needs `scripts/build-cut.sh` run once. Without them only the tab is trimmed, and playback skips the deleted bars.
+- **Trim it:** select the part you want in the tab, or drag across the notes in the timeline, then press *Trim to loop* to cut the rest away. Or from the tab's menu, keep only what's selected, trim everything before or after it, or delete bars from the middle. The saved video, sound and DI are cut to match. *Undo* (⌘Z) steps back, and *Restore full recording* brings everything back at any time, because the untrimmed recording stays in an `Original` folder inside the riff's own. Delete that folder if you want the space back. This works on a Mac; deleting bars from the middle also needs `scripts/build-cut.sh` run once. Without them only the tab is trimmed, and playback skips the deleted bars.
 - **Key:** Hendrix suggests the keys that fit the looped part, up to three, and says so when there's no clear one (power chords often leave it open). Click one to see it on the neck.
 - **Export:** *Export → Audio + MIDI* makes a folder with the amp sound, the DI and a MIDI file of the looped part, ready to drag into Logic or another DAW. They all start one bar before the riff, so they line up if you drop them at the same place in a project set to the riff's tempo. The MIDI keeps your timing; it isn't quantized. It's written for Solemn Tones' Odin III: an octave up, with velocities that Odin plays as normal picking, muted strokes as dead mutes, and hammer-ons and pull-offs on their keyswitches. Odin has nothing below F#, so lower strokes go up one more octave, and Hendrix tells you how many. Palm mutes play as Odin's palm mutes.
 - **Chord names** appear above the tab wherever the chord changes, taken from the notes in the tab, so correcting a chord corrects its name.
 - **Palm mutes:** strokes marked PM under the tab were palm muted. Hendrix hears it in the DI, where the palm kills the bright overtones first, so riffs without a DI aren't marked. Very fast strokes can be missed, and only notes up to the E below middle C are checked. Click a note and use *Palm mute* to correct it; your corrections are kept.
+- **Video clip** (also under Export): saves the selected beats or bars, or the looped part, as a video with its sound, ready to share. Clips go in a `Clips` folder inside the riff's own, and Finder opens to show the file. This works on a Mac, for riffs recorded as MP4.
 - **Logic project** (also under Export): makes the same files, then a project in `~/Music/Logic` named after the riff, at its tempo and time signature, with the MIDI on *Odin Gtrs*, the DI on *Gtr Tracking* and the amp sound on *Helix Amp*. It works Logic's menus for you, so leave the mouse and keyboard alone for the half minute it takes. If something goes wrong it says so and opens the files in Finder to drag in. To set it up:
   - Save an empty Logic project with those three tracks as `~/Library/Application Support/Hendrix/Riff Template.logicx`. Put the playhead at bar 1 and turn on *File > Project Settings > Assets > Copy audio files into project*, so later exports can't change its audio.
   - Run `scripts/build-logic.sh`, then allow *Hendrix Logic* in System Settings > Privacy & Security > Accessibility. macOS forgets this whenever the helper is rebuilt: remove it from the list with the minus button and add it again.
 - **Working titles:** new riffs get a random name like *Copper Lantern*, so they're easy to tell apart and to ask Claude for. Rename them whenever you like.
 - **Resting:** after ten minutes without playing, the camera and recorder rest until your next note.
-- **Stay in frame:** while you record, the camera shows beside the visualizer. To check it beforehand, press *Camera view* on the Riffs screen. Click the picture to enlarge it. To leave the camera out altogether, choose *No camera* in Settings.
+- **Stay in frame:** whenever the camera is on, its live picture floats in a corner of the window. Drag it to another corner, or click it to enlarge it. It steps aside while a riff is open. To leave the camera out altogether, choose *No camera* in Settings.
 - **No dead air:** silence at both ends is trimmed when a riff is saved (on a Mac).
 - **Write it down:** add notes on position and fingering. They save as you type.
 - **Your files:** everything is stored on your computer, in `Movies/Hendrix Riffs`, as ordinary video, audio and JSON files. Deleted riffs go to a `Deleted` folder inside it.
@@ -104,11 +106,12 @@ Nearly every control can be driven from a MIDI keyboard or pad controller (built
 - **Pads:** metronome start/stop, tap tempo, wake interface, accent on/off, names/degrees, record, save riff.
 - **Root Keys:** flip it on and just play a note — any C on the keyboard sets the root to C, any F♯ to F♯. No per-key mapping.
 - **Listen to:** by default Hendrix ignores the virtual MIDI ports DAWs create (Logic's control-surface messages use the same numbers as many pads). Pick a specific port, or all of them, in Settings.
+- **With Logic Pro:** Hendrix lets go of the controller while Logic Pro is open, so your pads don't drive both. Turn that off in Settings, or switch the controller off and on there yourself.
 
 ### Claude
 Hendrix includes an MCP server, so [Claude](https://claude.com/claude-code) can see and control the page. On a voice call that means asking for things in your own words: *"put me in Drop E, E Phrygian, 140 BPM"*, *"show me an Em arpeggio near the fifth fret"*, *"drill me on the notes I'm slowest at"*.
 
-It can read what's on screen and the notes and chords you've just played, change any setting, show chords, arpeggios and runs on the neck and as tab, mark its own notes, record, save, find, play back and close riffs, read, correct and trim their tabs, put the visualizer in full screen, and run Find the Note and review your results.
+It can read what's on screen and the notes and chords you've just played, change any setting, show chords, arpeggios and runs on the neck and as tab, play them, mark its own notes, record, save, find, play back and close riffs, read, correct and trim their tabs, put the visualizer in full screen, and run Find the Note and review your results.
 
 With Hendrix running (see below), connect it to Claude Code once:
 
@@ -118,7 +121,7 @@ claude mcp add --scope user --transport http hendrix http://localhost:8080/mcp
 
 New Claude Code sessions will have it.
 
-**Simple view:** while Claude is in control, the page hides the controls you can ask for instead and makes the neck bigger. The key, what you're playing and the visualizer stay, and the tempo shows while the metronome runs. The sliders button at the top right switches it on or off yourself; it's lit while it's on. The controls also come back after 15 minutes without Claude, or if you just ask. To stop it coming on by itself, see Settings → Claude and voice.
+**Simple view:** while Claude is in control, the page hides the controls you can ask for instead and makes the neck bigger. The key, scale and tuning menus, what you're playing and the visualizer stay, and the tempo shows while the metronome runs. The sliders button at the top right switches it on or off yourself; it's lit while it's on. The controls also come back after 15 minutes without Claude, or if you just ask. To stop it coming on by itself, see Settings → Claude and voice.
 
 Chats in the Claude desktop app keep their own list. For those, open Settings → Developer → Edit Config, add this to `mcpServers` with your own paths (`which node` gives the first), then quit and reopen the app:
 

@@ -66,6 +66,7 @@ const TOOLS = [
         "just after a click or key press, so it may fill the browser window instead; the reply says which."),
       simple_view:onOff("The simple view hides the controls and enlarges the neck. It comes on by itself while you're in use, so only " +
         "set this when the user asks to see the controls (false) or hide them (true)."),
+      midi_controller:onOff("Whether the user's MIDI knobs and pads control Hendrix. By default they stop by themselves while Logic Pro is open; turning this on overrides that."),
       wake_interface:onOff("Loop a tone that keeps the audio interface awake. Loud, so only when asked.")
     }),
   tool("show_shape",
@@ -100,6 +101,13 @@ const TOOLS = [
       tab:{ type:"string", enum:["in_order","together"], description:"Also write `notes` as tab: one after another in the order given, or as one chord" },
       hide_scale:onOff("Hide the scale completely instead of dimming it")
     }),
+  tool("play_shape",
+    "Play what show_shape or show_notes put on the neck, out loud with a plucked string, so the user can hear it and play along. The notes light up as they go. " +
+    "It follows the metronome's tempo: set that, or start the metronome, with update. With the metronome running it comes in on beat 1.", {
+      action:{ type:"string", enum:["start","stop"] },
+      loop:onOff("Repeat it until stopped"),
+      notes_per_beat:{ type:"integer", minimum:1, maximum:4, description:"1 quarter notes, 2 eighths, 3 triplets, 4 sixteenths" }
+    }, ["action"]),
   tool("clear_notes", "Remove what show_notes put on the fretboard and bring the scale back."),
   tool("practice",
     "Run Find the Note, a fretboard memory drill, on the Practice screen: the markers disappear, Hendrix names a note, and the user finds it on the guitar. " +
@@ -202,10 +210,22 @@ function callPage(name, args, wait = 8000){
   });
 }
 
+const tell = (tab, name, args = {}) => tab.res.write(`data: ${JSON.stringify({ id:null, name, args })}\n\n`);
 // Lets the page the user is looking at know Claude is in use; it simplifies itself.
 function tellCurrent(name){
   const tab = currentTab();
-  if(tab) tab.res.write(`data: ${JSON.stringify({ id:null, name, args:{} })}\n\n`);
+  if(tab) tell(tab, name);
+}
+// Pages stop listening to the MIDI controller while Logic is open, so they're told when that changes.
+let logicOpen = false, logicTimer = null;
+function checkLogic(){
+  if(logicTimer || !tabs.size) return;
+  logicTimer = setTimeout(() => { logicTimer = null; checkLogic(); }, 3000);
+  execFile("/usr/bin/pgrep", ["-x", "Logic Pro"], (err) => {      // it fails when there's no such program
+    if(!err === logicOpen) return;
+    logicOpen = !err;
+    for(const tab of tabs.values()) tell(tab, "logic_open", { open:logicOpen });
+  });
 }
 
 async function callTool(name, args){
@@ -521,10 +541,10 @@ function nest(outer, inner){
   }
   return out.map((p) => p.map((t) => Math.round(t * 1000) / 1000));
 }
-async function cutMedia(from, to, pieces){
+async function cutMedia(from, to, pieces, cut = cutFile){
   const media = await fsp.readFile(from), even = path.join(path.dirname(to), "even-" + path.basename(from));
-  if(!spaceFrames(media)) return cutFile(from, to, pieces);
-  try{ await fsp.writeFile(even, media); await cutFile(even, to, pieces); } finally { await fsp.rm(even, { force:true }); }
+  if(!spaceFrames(media)) return cut(from, to, pieces);
+  try{ await fsp.writeFile(even, media); await cut(even, to, pieces); } finally { await fsp.rm(even, { force:true }); }
 }
 async function cutFile(from, to, pieces){
   if(pieces.length === 1) await run("/usr/bin/avconvert", ["--source", from, "--output", to, "--preset", "PresetPassthrough",
@@ -589,8 +609,7 @@ const save = async (id, riff) => { const { id:_, ...rest } = riff; await writeRi
 function cutRiff(id, pieces){
   return oneAtATime(id, async () => {
     const before = await readRiff(id), length = before.duration;
-    if(!(Array.isArray(pieces) && pieces.length && pieces.length <= 200 && pieces.every((p, i) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) &&
-      p[0] >= 0 && p[1] > p[0] && p[1] <= length + .1 && (!i || p[0] >= pieces[i-1][1])))) throw new Error("That's not a part of this riff.");
+    checkPieces(pieces, length);
     // Bars that were only hidden, because the recording couldn't be cut then, go too.
     for(const [a, b] of before.tab && before.tab.cuts || [])
       pieces = pieces.flatMap(([from, to]) => [[from, Math.min(to, a)], [Math.max(from, b), to]].filter((p) => p[1] - p[0] > .001));
@@ -664,6 +683,34 @@ function serveMedia(req, res, id, name){
     res.on("close", () => stream.destroy());
   });
 }
+// Part of a riff as a video to share. It's encoded afresh, since a quick cut leaves hidden
+// frames at the start that some apps show.
+async function clipFile(from, to, pieces){
+  if(fs.existsSync(CUTTER)) await run(CUTTER, [from, to, ...pieces.flat().map((t) => t.toFixed(3))]);
+  else if(pieces.length > 1) throw new Error("Leaving out the deleted bars needs a helper: run scripts/build-cut.sh.");
+  else await run("/usr/bin/avconvert", ["--source", from, "--output", to, "--preset", "PresetHighestQuality",
+    "--start", pieces[0][0].toFixed(3), "--duration", (pieces[0][1] - pieces[0][0]).toFixed(3), "--replace"]);
+  if(!(await fsp.stat(to)).size) throw new Error("The video couldn't be made.");
+}
+function checkPieces(pieces, length){
+  if(!(Array.isArray(pieces) && pieces.length && pieces.length <= 200 && pieces.every((p, i) => Array.isArray(p) && p.length === 2 && p.every(Number.isFinite) &&
+    p[0] >= 0 && p[1] > p[0] && p[1] <= length + .1 && (!i || p[0] >= pieces[i-1][1])))) throw new Error("That's not a part of this riff.");
+}
+async function makeClip(id, pieces){
+  const riff = await readRiff(id), dir = path.join(riffDir(id), "Clips"), name = fileName(riff);
+  if(riff.media !== "video.mp4") throw new Error(/^video/.test(riff.media) ? "Only MP4 recordings can be made into clips, and this one is WebM." : "This riff has no video.");
+  checkPieces(pieces, riff.duration);
+  await fsp.mkdir(dir, { recursive:true });
+  const temp = path.join(dir, `.part-${randomUUID()}.mp4`);
+  try{
+    await cutMedia(path.join(riffDir(id), riff.media), temp, pieces, clipFile);
+    let file = path.join(dir, name + ".mp4");                    // earlier clips are kept
+    for(let n = 2; fs.existsSync(file); n++) file = path.join(dir, `${name} ${n}.mp4`);
+    await fsp.rename(temp, file);
+    if(!process.env.HENDRIX_RIFFS) execFile("/usr/bin/open", ["-R", file], () => {});      // not while testing
+    return { saved:path.basename(file) };
+  } finally { await fsp.rm(temp, { force:true }); }
+}
 // Files for Logic or any other DAW, made by the page, in a folder beside the riff.
 const EXPORTS = { "di.wav":" DI.wav", "amp.wav":" Amp.wav", "riff.mid":" MIDI.mid" };
 const fileName = (riff) => riff.name.replace(/[\/:\\\0-\x1f]/g, "-").replace(/^\.+/, "").trim().slice(0, 80) || "Riff";
@@ -729,6 +776,7 @@ async function handleRiffs(req, res, pathname){
   }
   if(parts.length === 2 && name === "trim" && req.method === "POST") return send(res, 200, await trimRiff(id, await readJson(req)));
   if(parts.length === 2 && name === "cut" && req.method === "POST") return send(res, 200, await cutRiff(id, (await readJson(req)).pieces));
+  if(parts.length === 2 && name === "clip" && req.method === "POST") return send(res, 200, await makeClip(id, (await readJson(req)).pieces));
   if(parts.length === 2 && name === "uncut" && req.method === "POST") return send(res, 200, await uncutRiff(id, !!(await readJson(req)).all));
   if(parts.length === 3 && name === "export" && Object.hasOwn(EXPORTS, parts[2]) && req.method === "PUT") return send(res, 200, await exportFile(req, id, parts[2]));
   if(parts.length === 2 && name === "logic" && req.method === "POST") return send(res, 200, await logicProject(id));
@@ -831,7 +879,9 @@ async function handle(req, res){
     res.write(": connected\n\n");
     const tab = { res, activeAt:url.searchParams.get("visible") === "1" ? Date.now() : 0 };
     tabs.set(id, tab);
-    const beat = setInterval(() => res.write(": still here\n\n"), 25000);
+    const beat = setInterval(() => res.write("event: beat\ndata: 1\n\n"), 10000);
+    tell(tab, "logic_open", { open:logicOpen });
+    checkLogic();
     res.on("close", () => { clearInterval(beat); if(tabs.get(id) === tab) tabs.delete(id); });
     return;
   }
