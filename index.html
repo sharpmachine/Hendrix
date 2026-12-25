@@ -102,12 +102,13 @@
   main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;gap:var(--pad);padding:var(--pad);overflow:auto;}
   main > *{flex:0 0 auto;}
   body:not([data-screen="neck"]) .keybar,
-  body:not([data-screen="neck"]) .shown,
-  body:not([data-screen="find"]):not([data-screen="shapes"]) .practice-head,
+  body:not([data-screen="neck"]):not([data-screen="shape"]) .shown,
+  body:not([data-screen="find"]):not([data-screen="shapes"]):not([data-screen="shape"]) .practice-head,
+  body:not([data-screen="shape"]) #shapeHead,
   body:not([data-screen="find"]) .quiz,
   body:not([data-screen="find"]) .slowest,
-  body:not([data-screen="neck"]):not([data-screen="find"]) .scroller,
-  body:not([data-screen="neck"]):not([data-screen="find"]) .viz-row,
+  body:not([data-screen="neck"]):not([data-screen="find"]):not([data-screen="shape"]) .scroller,
+  body:not([data-screen="neck"]):not([data-screen="find"]):not([data-screen="shape"]) .viz-row,
   body:not([data-screen="shapes"]) #shapesPage,
   body:not([data-screen="riffs"]) #riffLibrary,
   body:not([data-screen="riff"]) #riffPlayer,
@@ -176,7 +177,8 @@
   .practice-head select{width:150px;}
   .practice-head select + select{width:130px;}
   .head-set{display:flex;gap:12px;}
-  body[data-screen="find"] #shapeFilters,body[data-screen="shapes"] #quizFilters{display:none;}
+  body:not([data-screen="shapes"]) #shapeFilters,body:not([data-screen="find"]) #quizFilters{display:none;}
+  body[data-screen="shape"] :is(#shownSave,#shownClear){display:none;}
   .quiz{display:flex;align-items:center;gap:15px;height:84px;padding:0 18px;background:var(--panel);border:1px solid var(--line);}
   .quiz-note{font-family:var(--title);font-weight:700;font-size:46px;line-height:1;color:var(--bone);}
   .quiz-where{font-size:12.5px;margin-left:3px;}
@@ -502,7 +504,6 @@
   <symbol id="i-sound" viewBox="0 0 24 24"><path d="M19.748 5A11.946 11.946 0 0 1 22 12c0 2.612 -0.835 5.03 -2.252 7M15.745 8A6.968 6.968 0 0 1 17 12a6.967 6.967 0 0 1 -1.255 4M9.635 5.366L6.468 8.53c-0.173 0.173 -0.26 0.26 -0.36 0.322a1 1 0 0 1 -0.29 0.12C5.704 9 5.582 9 5.337 9H3.6c-0.56 0 -0.84 0 -1.054 0.109a1 1 0 0 0 -0.437 0.437C2 9.76 2 10.04 2 10.6v2.8c0 0.56 0 0.84 0.109 1.054a1 1 0 0 0 0.437 0.437C2.76 15 3.04 15 3.6 15h1.737c0.245 0 0.367 0 0.482 0.028a1 1 0 0 1 0.29 0.12c0.1 0.061 0.187 0.148 0.36 0.32l3.165 3.166c0.429 0.429 0.643 0.643 0.827 0.657a0.5 0.5 0 0 0 0.42 -0.174c0.119 -0.14 0.119 -0.443 0.119 -1.048V5.93c0 -0.606 0 -0.908 -0.12 -1.049a0.5 0.5 0 0 0 -0.42 -0.173c-0.183 0.014 -0.397 0.228 -0.826 0.657Z"/></symbol>
   <symbol id="i-bars" viewBox="0 0 24 24"><path d="M8 15v2m4 -6v6m4 -10v10m-8.2 4h8.4c1.68 0 2.52 0 3.162 -0.327a3 3 0 0 0 1.311 -1.311C21 18.72 21 17.88 21 16.2V7.8c0 -1.68 0 -2.52 -0.327 -3.162a3 3 0 0 0 -1.311 -1.311C18.72 3 17.88 3 16.2 3H7.8c-1.68 0 -2.52 0 -3.162 0.327a3 3 0 0 0 -1.311 1.311C3 5.28 3 6.12 3 7.8v8.4c0 1.68 0 2.52 0.327 3.162a3 3 0 0 0 1.311 1.311C5.28 21 6.12 21 7.8 21Z"/></symbol>
   <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4.5 -8v12M12 3v18m4.5 -15v12m4.5 -8v4"/></symbol>
-  <symbol id="i-eye" viewBox="0 0 24 24"><path d="M2.42 12.713c-0.136 -0.215 -0.204 -0.323 -0.242 -0.49a1.173 1.173 0 0 1 0 -0.446c0.038 -0.167 0.106 -0.274 0.242 -0.49C3.546 9.505 6.895 5 12 5s8.455 4.505 9.58 6.287c0.137 0.215 0.205 0.323 0.243 0.49c0.029 0.125 0.029 0.322 0 0.446c-0.038 0.167 -0.106 0.274 -0.242 0.49C20.455 14.495 17.105 19 12 19c-5.106 0 -8.455 -4.505 -9.58 -6.287ZM12 15a3 3 0 1 0 0 -6a3 3 0 0 0 0 6Z"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
@@ -604,7 +605,13 @@
     <button id="quizSkip" type="button"><svg class="icon" aria-hidden="true"><use href="#i-skip"/></svg>Skip</button>
   </div>
 
-  <!-- the neck and the visualizer, shared by the neck and Find the Note -->
+  <div class="riff-head" id="shapeHead">
+    <button id="shapeClose" type="button"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>Saved shapes</button>
+    <h2 id="shapeName"></h2>
+    <span class="about" id="shapeInfo"></span>
+  </div>
+
+  <!-- the neck and the visualizer, shared by the neck, Find the Note and an open saved shape -->
   <div class="scroller">
     <div class="board-outer">
       <div class="fretnums" id="fretnums"></div>
@@ -1092,7 +1099,7 @@
         root:root().name, scale:scale().id, chord:state.chord,
         label:state.label, position:state.position,
         bpm:metro.bpm, beats:metro.beatsPerMeasure, accent:metro.accentFirst,
-        view:{ riff:"riffs", settings:"neck" }[view] || view
+        view:{ riff:"riffs", shape:"shapes", settings:"neck" }[view] || view
       }));
     }catch(e){}
   }
@@ -2149,17 +2156,19 @@
 
   // ---------- places ----------
   // One view fills the window at a time; the CSS shows the parts that belong to it. Find the
-  // Note runs while its view is open, and an open riff has a view of its own.
-  var PLACE = { neck:"neck", find:"practice", shapes:"practice", riffs:"riffs", riff:"riffs", settings:"settings" };
+  // Note runs while its view is open, and an open riff or saved shape has a view of its own.
+  var PLACE = { neck:"neck", find:"practice", shapes:"practice", shape:"practice", riffs:"riffs", riff:"riffs", settings:"settings" };
   var view = "neck", section = "audio", cameFrom = "neck", practiceView = "find";
   var settingsBtn = document.getElementById("settingsBtn");
   function showView(next){
     if(next === "riff" && !riff.open) next = "riffs";
+    if(next === "shape" && !shape.open) next = "shapes";
     if(next === view) return;
     var was = view;
     closePopover(); closeMenu();
     if(midi.learning){ setLearning(null); refreshMidiStatus(); }
-    if(was === "neck") stopRun();
+    if(was === "neck" || was === "shape") stopRun();
+    if(was === "shape") undressShape();
     if(was === "riff" && riffEl.Video.paused) undressNeck();      // while it plays, the neck and visualizer follow it
     if(next === "settings") cameFrom = was;
     if(PLACE[next] === "practice") practiceView = next;
@@ -2169,14 +2178,15 @@
     if(next === "find") setQuiz(true);
     if(next === "riffs") listRiffs().catch(function(err){ emptyList(riffEl.List, riffEl.Empty, err.message); });
     if(next === "riff"){ dressNeck(); if(riff.plan) drawTab(); }
-    if(next === "shapes") listShapes();
+    if(next === "shapes"){ shape.open = null; listShapes(); }
+    if(next === "shape") dressShape();
     if(next === "neck") drawShownTab();                    // it had no width to measure while hidden
     saveState();
   }
   function drawView(){
     document.body.dataset.screen = view;
     each(document, "[data-place]", function(b){ current(b, b.dataset.place === PLACE[view]); });
-    each(document, ".tabs [data-screen]", function(b){ current(b, b.dataset.screen === view); });
+    each(document, ".tabs [data-screen]", function(b){ current(b, b.dataset.screen === (view === "shape" ? "shapes" : view)); });
     each(document, "nav [data-section]", function(b){ current(b, b.dataset.section === section); });
     each(document, ".settings-page > div", function(d){ d.hidden = d.dataset.section !== section; });
     press(settingsBtn, view === "settings");
@@ -3446,6 +3456,7 @@
   function dressNeck(){
     var r = riff.open;
     if(riff.dressed === r.id) return;
+    undressShape();
     if(!riff.before){ riff.before = currentSetup(); riff.chord = state.chord; }
     try{ agentUpdate({ strings:r.strings, tuning:r.tuning === "Custom" ? r.tuning_notes : r.tuning, root:r.root, scale:r.scale }); }catch(e){}
     riff.after = JSON.stringify(currentSetup());
@@ -4655,7 +4666,7 @@
   // Kept in this browser, like the practice results. Each remembers the tuning and key it belongs to.
   var SHAPES_KEY = "hendrix_shapes";
   var shapeEl = {};
-  ["List","Empty","Search","Kind","Sort"].forEach(function(k){ shapeEl[k] = document.getElementById("shape" + k); });
+  ["List","Empty","Search","Kind","Sort","Close","Name","Info"].forEach(function(k){ shapeEl[k] = document.getElementById("shape" + k); });
   function readShapes(){
     try{ var l = JSON.parse(localStorage.getItem(SHAPES_KEY) || "[]"); return Array.isArray(l) ? l : []; }
     catch(e){ return []; }
@@ -4672,11 +4683,34 @@
     shown.saved = true;
     paintShown();
   });
+  // An open shape borrows the neck. Your tuning, key and whatever Neck was showing come back
+  // afterwards, unless you've changed the tuning or key since.
+  var shape = { open:null, before:null };
   function openShape(s){
-    showView("neck");
+    shape.open = s;
+    shapeEl.Name.textContent = s.name;
+    shapeEl.Info.textContent = [s.kind, s.root + " " + s.scale, shapeTuning(s), shortDate(s.saved)].join(" · ");
+    showView("shape");
+  }
+  function dressShape(){
+    var s = shape.open;
+    riffVideo.pause();
+    undressNeck();                                         // a riff that was still playing had it
+    shape.before = { setup:currentSetup(), chord:state.chord, shown:shown };
     agentUpdate({ strings:s.strings, tuning:s.tuning, root:s.root, scale:s.scale });
+    shape.after = JSON.stringify(currentSetup());
     setShown({ title:s.name, name:s.name, kind:s.kind, key:{ root:s.root, scale:s.scale }, notes:s.notes, steps:s.steps, order:s.steps || s.order, hideScale:s.hideScale, tuning:state.tuning.join(), saved:true });
   }
+  function undressShape(){
+    var b = shape.before;
+    if(!b) return;
+    shape.before = null;
+    if(JSON.stringify(currentSetup()) === shape.after){ agentUpdate(b.setup); setChord(b.chord); }
+    setShown(b.shown && b.shown.tuning === state.tuning.join() ? b.shown : null);
+  }
+  function shapeTuning(s){ return s.strings + "-string " + (Array.isArray(s.tuning) ? s.tuning.join(" ") : shortTuning(s.tuning)); }
+  shapeEl.Close.addEventListener("click", function(){ showView("shapes"); });
+  window.addEventListener("pagehide", function(){ if(shape.before){ undressShape(); writeState(); } });
   function listShapes(){
     var all = readShapes(), found = all.filter(function(s){
       return (!shapeEl.Kind.value || s.kind === shapeEl.Kind.value) && matches(shapeEl.Search.value, [s.name, s.root, s.scale, s.kind, String(s.tuning)]);
@@ -4691,8 +4725,8 @@
       });
       bin.classList.add("quiet");
       shapeEl.List.appendChild(listRow(s.name, [s.root + " " + s.scale, s.kind, lo === hi ? String(lo) : lo + "–" + hi,
-        s.strings + "-string " + (Array.isArray(s.tuning) ? s.tuning.join(" ") : shortTuning(s.tuning)), shortDate(s.saved)],
-        function(){ openShape(s); }, [bin, iconButton("eye", "Show " + s.name + " on the neck", function(){ openShape(s); })]));
+        shapeTuning(s), shortDate(s.saved)],
+        function(){ openShape(s); }, [bin]));
     });
   }
   [shapeEl.Search, shapeEl.Kind, shapeEl.Sort].forEach(function(o){ o.addEventListener("input", listShapes); });
@@ -4901,9 +4935,13 @@
     }), marked:notes.length };
   }
 
+  // Back to your own tuning first: the frets are worked out for whatever the neck has on.
+  function leaveShape(){ if(view === "shape") showView("neck"); }
+
   // A chord, arpeggio or run by name. shapes.js works out where it goes, so it's always
   // right for the tuning. ‹ and › on the page step through the other ways to play it.
   function agentShape(a){
+    leaveShape();
     var all = stringMidis(), S = HendrixShapes, use = all.map(function(_, i){ return i; });
     if(["chord","arpeggio","run"].indexOf(a.kind) < 0) throw new Error("kind must be chord, arpeggio or run.");
     if(a.pattern !== undefined && S.ORDERS.indexOf(a.pattern) < 0) throw new Error("pattern must be one of " + S.ORDERS.join(", ") + ".");
@@ -4983,7 +5021,7 @@
     if(a.notes_per_beat !== undefined) checkInt(a.notes_per_beat, 1, 4, "notes_per_beat");
     if(a.action === "stop"){ stopRun(); return { playing:null }; }
     if(!shown || !shown.order) throw new Error("There's nothing to play. Show something with show_shape first, or show_notes with tab set.");
-    showView("neck");
+    if(view !== "shape") showView("neck");
     if(a.notes_per_beat !== undefined) setRunPer(a.notes_per_beat);
     if(a.loop !== undefined) setRunLoop(!!a.loop);
     startRun();
@@ -5104,16 +5142,16 @@
       var out = agentUpdate(a);
       if(a.simple_view !== undefined){ askSimple(a.simple_view); out.simple_view = simple.on; }
       if(a.visualizer_fullscreen === undefined) return out;
-      if(a.visualizer_fullscreen && view !== "find") showView("neck");
+      if(a.visualizer_fullscreen && view !== "find" && view !== "shape") showView("neck");
       var got = await setVizFullscreen(a.visualizer_fullscreen);
       out.visualizer_fullscreen = got;
       if(got === "window") out.note = "It fills the browser window. The browser only allows true full screen after a click or key press, so one click on it does the rest.";
       return out;
     },
-    show_notes:agentShow,
+    show_notes:function(a){ leaveShape(); return agentShow(a); },
     show_shape:agentShape,
     play_shape:agentPlayShape,
-    clear_notes:function(){ setShown(null); return { showing:null }; },
+    clear_notes:function(){ leaveShape(); setShown(null); return { showing:null }; },
     practice:agentPractice,
     practice_report:agentReport,
     save_riff:saveRiff,
