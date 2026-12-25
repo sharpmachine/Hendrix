@@ -5,9 +5,9 @@
 <h1 align="center">Hendrix</h1>
 
 <p align="center">
-  <strong>A fretboard scale mapper that listens.</strong><br>
-  See every scale, mode, and chord across the whole neck on 4–8 string guitars and basses —<br>
-  then drive it hands-free with your voice or a MIDI controller while you play.
+  <strong>A guitar practice app that listens.</strong><br>
+  See scales, chords and the notes you're playing across the whole neck, on 4–8 string guitars and basses.<br>
+  Catch the riff you just played, get it back as tab, and run it all by voice, by MIDI or through Claude.
 </p>
 
 <p align="center">
@@ -16,11 +16,15 @@
 
 ---
 
-Most scale charts stop at six strings, standard tuning, and the first twelve frets. Hendrix maps **any scale onto your actual instrument** — your string count, your tuning, all 24 frets — and lights up exactly where the root, the chord tones, and the rest of the scale live.
+Hendrix started as a scale chart for guitars that most charts ignore, and grew into the thing you leave open while you play.
 
-And because your hands are busy holding a guitar, it doesn't make you reach for the mouse. Say **"Hey Hendrix, switch to F Dorian"**, twist a knob on your MIDI keyboard, or tap a pad — the fretboard follows along.
+- **It knows your instrument.** Any of 17 scales on your string count and your tuning, across all 24 frets.
+- **It hears you.** Notes, intervals and chords light up on the neck as you play them.
+- **It keeps your ideas.** Play something good, *then* press Save. You get the video, the sound, the tempo, the key and a draft tab you can loop, slow down and correct.
+- **It gets riffs into your DAW.** Export audio and MIDI, a video clip, or a ready-made Logic Pro project.
+- **It works with your hands full.** Say "Hey Hendrix, switch to F Dorian", hit a MIDI pad, or ask Claude for "an A minor sweep on the top three strings".
 
-It's one HTML page. No install, no build step, no account, no framework.
+It runs on your own computer: a web page and a small Node server, with no account, no build step and no packages to install. A few extras, such as Logic projects and the Helix DI, need a Mac.
 
 ## What it does
 
@@ -41,7 +45,6 @@ It's one HTML page. No install, no build step, no account, no framework.
 - **Find the Note:** under Practice, for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere or on one string. Your slowest notes are listed below, with a button to drill just those.
 - **Tuning-aware key:** picking a tuning sets the root to match it — Drop G starts in G, Drop E in E.
 - **Remembers your setup:** tuning, key, scale, position, chord, and metronome settings survive a reload.
-- **App history:** Settings → App history is a flip book of how Hendrix has changed, with the prompts behind each version. It needs the `evolution` folder, which isn't in the repository yet.
 - **Hear it and play along:** press *Play* under a chord, arpeggio or run to hear it with a plucked string sound, at the metronome's tempo, with each note lighting up as it sounds. Loop it, choose how many notes to a beat, and start the metronome to keep time.
 - **Names or degrees:** label every dot as a note name or as a scale degree (1, ♭3, 5…).
 - **Print it:** a clean, ink-friendly landscape sheet for the music stand.
@@ -56,8 +59,13 @@ It's one HTML page. No install, no build step, no account, no framework.
 </p>
 
 - **Wake Interface:** some USB audio interfaces nod off during silence and swallow the first few seconds of sound. When the input goes completely dead while you're around, Hendrix plays a few short tones to wake it by itself. You can turn that off in Settings, and one button (or MIDI pad) still loops the tone until you stop it.
+- **App history:** Settings → App history is a flip book of how Hendrix has changed, with the prompts behind each version. It needs the `evolution` folder, which isn't in the repository yet.
 
 ### Riff capture
+<p align="center">
+  <img src="docs/riff.png" alt="An open riff in Hendrix: the notes on a timeline, loop and speed controls, and the tab with chord names above it">
+</p>
+
 There are two ways to keep a riff:
 
 - **Record**, when you know you're about to play one. Press **Record** (or hit a MIDI pad, or tell Claude "record this"), play, then press **Stop** and it's saved. *Discard* throws away a bad take. A recording can last ten minutes, then it stops and saves itself.
