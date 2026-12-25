@@ -41,6 +41,7 @@ It's one HTML page. No install, no build step, no account, no framework.
 - **Find the Note:** under Practice, for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere or on one string. Your slowest notes are listed below, with a button to drill just those.
 - **Tuning-aware key:** picking a tuning sets the root to match it — Drop G starts in G, Drop E in E.
 - **Remembers your setup:** tuning, key, scale, position, chord, and metronome settings survive a reload.
+- **App history:** Settings → App history is a flip book of how Hendrix has changed, with the prompts behind each version. It needs the `evolution` folder, which isn't in the repository yet.
 - **Hear it and play along:** press *Play* under a chord, arpeggio or run to hear it with a plucked string sound, at the metronome's tempo, with each note lighting up as it sounds. Loop it, choose how many notes to a beat, and start the metronome to keep time.
 - **Names or degrees:** label every dot as a note name or as a scale degree (1, ♭3, 5…).
 - **Print it:** a clean, ink-friendly landscape sheet for the music stand.

@@ -319,18 +319,20 @@ function readJson(req){
 }
 
 const TYPES = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml",
-  ".png":"image/png", ".gz":"application/gzip" };
+  ".png":"image/png", ".webp":"image/webp", ".gz":"application/gzip" };
 const FILES = new Set(["index.html","pitch.js","chords.js","listen.js","shapes.js","riffs.js","tab.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
+const HISTORY = /^evolution\/(index\.html|data\.js|shots\/[\w-]+\.webp)$/;      // the flip book in Settings
 
 function serveFile(req, res, pathname){
-  const name = pathname === "/" ? "index.html" : pathname.slice(1);
-  if(!FILES.has(name)) return send(res, 404, "Not found");
+  const name = pathname.slice(1).replace(/^$|^evolution\/$/, "$&index.html");
+  if(!FILES.has(name) && !HISTORY.test(name)) return send(res, 404, "Not found");
   const file = path.join(ROOT, name);
   fs.stat(file, (err, stat) => {
     if(err) return send(res, err.code === "ENOENT" ? 404 : 500, `Can't read ${name}: ${err.code}`);
     const modified = stat.mtime.toUTCString();
     // Always re-checked, so edits show up on reload, but unchanged files aren't resent.
-    const headers = { "Content-Type":TYPES[path.extname(name)], "Cache-Control":"no-cache", "Last-Modified":modified };
+    const headers = { "Content-Type":TYPES[path.extname(name)], "Cache-Control":"no-cache", "Last-Modified":modified,
+      "Cross-Origin-Resource-Policy":"same-origin" };      // another website can't load these, as a script for one
     if(req.headers["if-modified-since"] === modified){ res.writeHead(304, headers); return res.end(); }
     res.writeHead(200, { ...headers, "Content-Length":stat.size });
     if(req.method === "HEAD") return res.end();

@@ -334,6 +334,10 @@
   .midi-row-label{flex:1;}
   .midi-row-value{font-size:11px;color:var(--muted);min-width:58px;}
   .midi-grid{width:100%;}
+  .settings-page > [data-section="history"],.settings-page > [data-section="history"] > section{height:100%;max-width:none;}
+  #historyBox{flex:1 1 0;min-height:0;width:100%;}
+  body:has(#historyBox iframe) .riff-live{display:none;}      /* the camera would cover the scrubber */
+  #historyBox iframe{display:block;width:100%;height:100%;border:0;}
 
   /* ---- bottom bar ---- */
   .bottombar{
@@ -738,6 +742,7 @@
       <button type="button" data-section="capture"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg>Riff capture</button>
       <button type="button" data-section="claude"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Claude and voice</button>
       <button type="button" data-section="midi"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>MIDI controller</button>
+      <button type="button" data-section="history"><svg class="icon" aria-hidden="true"><use href="#i-rewind"/></svg>App history</button>
     </nav>
     <div class="settings-page">
       <div data-section="audio">
@@ -839,6 +844,12 @@
             <button id="midiClear" type="button">Clear all mappings</button>
           </div>
           <div class="hint">Click or type anywhere on the page once per visit before using MIDI pads — browsers block audio from starting until you do, even from hardware.</div>
+        </section>
+      </div>
+      <div data-section="history">
+        <section>
+          <h3>App history</h3>
+          <div id="historyBox"></div>
         </section>
       </div>
     </div>
@@ -2171,7 +2182,34 @@
     press(settingsBtn, view === "settings");
     var home = document.getElementById(view === "settings" && section === "visualizer" ? "vizPreview" : "vizRow");
     if(vizEl.stage.parentNode !== home) home.insertBefore(vizEl.stage, home.firstChild);
+    drawHistory(view === "settings" && section === "history");
     riffLayout();
+  }
+  // The flip book in evolution/ is a page of its own. It is loaded afresh each time the section
+  // opens, so new versions show up, and dropped on leaving, so it can't keep playing unseen.
+  var historyBox = document.getElementById("historyBox"), historyAsk = 0;
+  function drawHistory(open){
+    var ask = ++historyAsk;
+    historyBox.textContent = "";
+    if(!open) return;
+    fetch("evolution/data.js", { method:"HEAD" }).then(function(r){ return r.ok; }, function(){ return false; }).then(function(found){
+      if(ask !== historyAsk) return;
+      if(!found){
+        var hint = document.createElement("div");
+        hint.className = "hint";
+        hint.textContent = "Hendrix can't find its history. Restart Hendrix if it was just updated.";
+        historyBox.appendChild(hint);
+        return;
+      }
+      var frame = document.createElement("iframe");
+      frame.title = "App history";
+      frame.src = "evolution/";
+      frame.addEventListener("load", function(){
+        frame.contentWindow.addEventListener("keydown", function(e){ if(e.key === "Escape"){ settingsBtn.focus(); leaveSettings(); } });
+        frame.contentWindow.focus();                         // so the arrow keys flip right away
+      });
+      historyBox.appendChild(frame);
+    });
   }
   function current(button, on){ if(on) button.setAttribute("aria-current", "true"); else button.removeAttribute("aria-current"); }
   each(document, "[data-place]", function(b){
