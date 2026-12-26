@@ -35,17 +35,18 @@ const PICTURES = {
     open:place("practice") + ` await wait(1500);`,
     labels:[
       ["Find the Note and Saved shapes", "nav[aria-label=Practice]", "top right"],
-      ["Which notes, and where", "#quizPool, #quizString", "top left"],
+      ["Which notes, and where", "#quizPool, #quizPosition", "top left"],
       ["The note to find", ".quiz-lead, #quizNote, #quizWhere, #quizFeedback", "top left"],
       ["Show me and Skip", "#quizShow, #quizSkip", "top left"],
       ["Slowest notes", ".slowest", "top right"]
     ] },
   "tour-riff":{
-    open:place("riffs") + ` await until(() => document.querySelector("#riffList button"), "the riff list");
-      document.querySelector("#riffList button").click();
+    open:place("riffs") + ` await until(() => document.querySelector("#riffList .name"), "the riff list");
+      document.querySelectorAll("#riffList .name")[1].click();
       await until(() => document.querySelector("#riffTab").childElementCount, "the tab"); await wait(1200);`,
     labels:[
       ["Back to the list", "#riffClose", "top right"],
+      ["Previous and next", "#riffPrev, #riffNext", "bottom left"],
       ["Export and more", "#riffExportBtn, #riffMore", "top left"],
       ["Timeline", "#riffTimeline", "top right"],
       ["Play, loop and speed", "#riffPlay, #riffSpeeds", "bottom right"],
@@ -78,6 +79,11 @@ function sampleRiff(work){
     events:played.flatMap((strokes, i) => midis(strokes).map((midi) => ({ midi, at:i * step, ms:step * 1000, t:i * step, d:step }))),
     tab:{ tempo:120, start:0, feel:4, beats:4, range:[0, length], notes:played.map((strokes, i) => ({ t:i * step, d:step, midis:midis(strokes), at:strokes })) }
   }));
+  for(const [day, name] of [["2025-12-31", "Paper Tiger"], ["2026-01-02", "Slow Comet"]]){          // one on each side of it
+    const beside = path.join(work, "riffs", day + " 12.00.00"), riff = JSON.parse(fs.readFileSync(path.join(dir, "riff.json")));
+    fs.cpSync(dir, beside, { recursive:true });
+    fs.writeFileSync(path.join(beside, "riff.json"), JSON.stringify({ ...riff, name, created:day + "T20:00:00.000Z" }));
+  }
 }
 
 // ---------- drawing on the page ----------

@@ -38,7 +38,7 @@ The metronome, **Save last** and **Record** are along the bottom on every screen
 </p>
 
 1. **Neck, Practice and Riffs:** the three places in the app.
-2. **Simple view and Settings:** hide the controls and make the neck bigger, or open the settings.
+2. **Simple view and Settings:** hide the controls, or open the settings.
 3. **Key and scale:** click it to change them, highlight a chord, pick a neck position, switch between names and degrees, or print.
 4. **Tuning:** click it for the number of strings, tuning presets and custom tunings.
 5. **What you're playing:** the note, interval or chord Hendrix hears.
@@ -54,7 +54,7 @@ The metronome, **Save last** and **Record** are along the bottom on every screen
 </p>
 
 1. **Find the Note and Saved shapes:** the two parts of Practice.
-2. **What to drill:** which notes to ask for, and where on the neck.
+2. **What to drill:** which notes to ask for, on which string, and in which position.
 3. **The question:** the note to find, and whether you got it.
 4. **Show me and Skip:** see the answer, or move on.
 5. **Your slowest notes:** with a button to practice just those.
@@ -62,15 +62,16 @@ The metronome, **Save last** and **Record** are along the bottom on every screen
 **Riffs** has everything you've recorded, with search. This is one opened up.
 
 <p align="center">
-  <img src="docs/tour-riff.webp" alt="An open riff with six numbered areas, explained in the list below">
+  <img src="docs/tour-riff.webp" alt="An open riff with seven numbered areas, explained in the list below">
 </p>
 
 1. **Riffs:** back to the list.
-2. **Export and ···:** send it to Logic, save audio, MIDI or a video clip, trim silence, or delete it.
-3. **Timeline:** drag across it to choose the part to loop.
-4. **Play, loop and speed:** as slow as 25%, at the same pitch.
-5. **Tab:** drag across it to loop beats, and click a note to fix it.
-6. **Tempo, key and notes:** correct the tempo, see which keys fit, and write down how it's played.
+2. **Previous and next:** step through your riffs. The arrow keys do it too.
+3. **Export and ···:** send it to Logic, save audio, MIDI or a video clip, trim silence, or delete it.
+4. **Timeline:** drag across it to choose the part to loop.
+5. **Play, loop and speed:** as slow as 25%, at the same pitch. Space plays and pauses.
+6. **Tab:** drag across it to loop beats, and click a note to fix it.
+7. **Tempo, key and notes:** correct the tempo, see which keys fit, and write down how it's played.
 
 ### The fretboard
 - **4, 5, 6, 7 and 8 strings**, with tuning presets for each — standard, drop, and down-tuned (Drop G 7-string, Drop E 8-string, DADGAD, Open G, bass tunings and more) — plus a fully **custom tuning**, string by string.
