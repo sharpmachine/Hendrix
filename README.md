@@ -20,11 +20,11 @@ Hendrix started as a scale chart for guitars that most charts ignore, and grew i
 
 - **It knows your instrument.** Any of 17 scales on your string count and your tuning, across all 24 frets.
 - **It hears you.** Notes, intervals and chords light up on the neck as you play them.
-- **It keeps your ideas.** Play something good, *then* press Save. You get the video, the sound, the tempo, the key and a draft tab you can loop, slow down and correct.
+- **It keeps your ideas.** Play something good, *then* press Save last. You get the video, the sound, the tempo, the key and a draft tab you can loop, slow down and correct.
 - **It gets riffs into your DAW.** Export audio and MIDI, a video clip, or a ready-made Logic Pro project.
 - **It works with your hands full.** Say "Hey Hendrix, switch to F Dorian", hit a MIDI pad, or ask an AI agent for "an A minor sweep on the top three strings".
 
-It runs on your own computer: a web page and a small Node server, with no account, no build step and no packages to install. A few extras, such as Logic projects and the Helix DI, need a Mac.
+It runs on your own computer: a web page and a small Node server, with no account, no build step and no packages to install. A few extras, such as Logic projects, the Helix DI and recording your own guitar, need a Mac.
 
 ## What it does
 
@@ -44,15 +44,15 @@ It runs on your own computer: a web page and a small Node server, with no accoun
 - **Real guitar sound:** play runs and chords with recordings of a real guitar, clean or through an amp, and switch amps while they play. See [Guitar sounds](#guitar-sounds).
 - **Your own guitar:** Settings → Guitar sampling records your guitar one note at a time through the Helix DI. It shows the string and fret, checks the note, trims and saves it, and moves on by itself. A 138-note pass covers an 8-string, with palm mutes, and runs and chords use whatever you've recorded so far. Click a spot on its neck to hear what you recorded there, through any of the amps, and re-record just the ones you don't like.
 - **Helix DI:** on a Mac with a Line 6 Helix, note detection can listen to your dry guitar signal instead of the processed tone, so distortion and delay don't confuse it. See [Helix DI](#helix-di).
-- **Find the Note:** under Practice, for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere or on one string. Your slowest notes are listed below, with a button to drill just those.
+- **Find the Note:** under Practice, for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere, on one string, or on a random string each time. Your slowest notes are listed below, with a button to drill just those.
 - **Tuning-aware key:** picking a tuning sets the root to match it — Drop G starts in G, Drop E in E.
 - **Remembers your setup:** tuning, key, scale, position, chord, and metronome settings survive a reload.
-- **Hear it and play along:** press *Play* under a chord, arpeggio or run to hear it with a plucked string sound, at the metronome's tempo, with each note lighting up as it sounds. Loop it, choose how many notes to a beat, and start the metronome to keep time.
+- **Hear it and play along:** press *Play* under a chord, arpeggio or run to hear it at the metronome's tempo, with each note lighting up as it sounds. Pick a clean guitar, one of three amps or a simple plucked string, loop it, choose how many notes to a beat, and start the metronome to keep time. Once you've recorded palm mutes of your own, *Palm mute* plays it muted.
 - **Names or degrees:** label every dot as a note name or as a scale degree (1, ♭3, 5…).
 - **Print it:** a clean, ink-friendly landscape sheet for the music stand.
 
 ### Practice tools
-- **Settings:** the gear icon at the top right holds the audio input, microphone switch, note detection, visualizer, camera, voice, and MIDI options.
+- **Settings:** the gear icon at the top right holds the audio input, microphone switch, note detection, visualizer, camera, guitar sampling, Claude, voice and MIDI options, and the app history.
 - **Metronome** from 30–300 BPM with tap tempo, 1–8 beats per measure, an optional accented downbeat, and a look-ahead Web Audio scheduler that stays locked in time.
 - **Live visualizer** powered by [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer). Plug your guitar into your interface and watch your playing as rainbow bars, one per semitone, labeled with note names. Four styles, adjustable sensitivity and smoothing, and full screen with a double-click. Play back a riff and it shows the riff instead.
 
@@ -191,7 +191,7 @@ node server.js
 
 Then open **http://localhost:8080** in Chrome, Edge, Arc, or another Chromium browser.
 
-No Node? `python3 -m http.server 8080` works too, without the agent connection, riff capture or the Helix DI.
+No Node? `python3 -m http.server 8080` works too, without the agent connection, riff capture, the Helix DI or guitar sampling.
 
 > **Why a server instead of double-clicking the file?** Browsers only grant microphone access — needed for voice control and the visualizer — to pages served over `http://localhost` or HTTPS. Opened straight from disk, the fretboard still works, but voice and the visualizer won't.
 
@@ -227,7 +227,7 @@ For another interface, change the device name and channel in `DI` in [`server.js
 
 ## Under the hood
 
-Nearly everything lives in [`index.html`](index.html), with live listening in [`listen.js`](listen.js), which uses note detection (the YIN pitch algorithm) from [`pitch.js`](pitch.js) and chord detection from [`chords.js`](chords.js), chord shapes and runs in [`shapes.js`](shapes.js), the riff recorder in [`riffs.js`](riffs.js), tempo and tab in [`tab.js`](tab.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the DI helper in [`native/HendrixAudio.swift`](native/HendrixAudio.swift), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
+Nearly everything lives in [`index.html`](index.html), with live listening in [`listen.js`](listen.js), which uses note detection (the YIN pitch algorithm) from [`pitch.js`](pitch.js) and chord detection from [`chords.js`](chords.js), chord shapes and runs in [`shapes.js`](shapes.js), guitar and amp playback in [`guitar.js`](guitar.js), guitar sampling in [`sampler.js`](sampler.js), the riff recorder in [`riffs.js`](riffs.js), tempo and tab in [`tab.js`](tab.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the bridge for agents that start a command in [`scripts/mcp-bridge.js`](scripts/mcp-bridge.js), the Mac helpers for the DI, cutting riffs and Logic projects in [`native`](native), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
 
 ---
 
