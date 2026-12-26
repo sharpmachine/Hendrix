@@ -61,7 +61,6 @@ It runs on your own computer: a web page and a small Node server, with no accoun
 </p>
 
 - **Wake Interface:** some USB audio interfaces nod off during silence and swallow the first few seconds of sound. When the input goes completely dead while you're around, Hendrix plays a few short tones to wake it by itself. You can turn that off in Settings, and one button (or MIDI pad) still loops the tone until you stop it.
-- **App history:** Settings → App history is a flip book of how Hendrix has changed, with the prompts behind each version. It needs the `evolution` folder, which isn't in the repository yet.
 
 ### Riff capture
 <p align="center">
