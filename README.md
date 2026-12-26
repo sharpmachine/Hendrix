@@ -177,7 +177,7 @@ url = "http://localhost:8080/mcp"
 The server only accepts connections from your own computer, so the agent has to run there too. One that runs only in the cloud can't reach it.
 
 #### While an agent is in control
-Hendrix switches to a **simple view**: it hides the controls you can ask for instead and makes the neck bigger. The key, scale and tuning menus, what you're playing and the visualizer stay, and the tempo shows while the metronome runs. The sliders button at the top right switches it on or off yourself; it's lit while it's on. The controls also come back after 15 minutes without the agent, or if you just ask. To stop it coming on by itself, see Settings → Claude and voice.
+Hendrix switches to a **simple view**: it hides the controls you can ask for instead and makes the neck bigger. The key, scale and tuning menus, what you're playing and the visualizer stay, and the tempo shows while the metronome runs. The metronome bar stays too while a run or chord is on the neck, so you can change how fast it plays. The sliders button at the top right switches it on or off yourself; it's lit while it's on. The controls also come back after 15 minutes without the agent, or if you just ask. To stop it coming on by itself, see Settings → Claude and voice.
 
 The app's own labels say "Claude" whichever agent you connect.
 

@@ -454,10 +454,12 @@
   /* ================= SIMPLE VIEW =================
      Only what you'd look at while Claude or your hands do the rest, and the key and
      tuning menus. The bottom bar
-     comes back while it has something to say, or something running that needs stopping. */
+     comes back while it has something to say, something running that needs stopping, or a
+     run or chord on the neck, which plays at its tempo. */
   .simple .places,.simple #quizFilters,.simple .slowest,.simple .riff-side,
-  .simple .bottombar:not(:has(#riffRecord[aria-pressed="true"],#wakeStop:not([hidden]),#riffRetry:not([hidden]),.notices .bad:not(:empty))){display:none;}
+  .simple:not(:is([data-screen="neck"],[data-screen="shape"]):has(#shownBar:not([hidden]) #shownPlay:not([hidden]))) .bottombar:not(:has(#riffRecord[aria-pressed="true"],#wakeStop:not([hidden]),#riffRetry:not([hidden]),.notices .bad:not(:empty))){display:none;}
   .simple .simple-bpm.on{display:flex;}
+  .simple:is([data-screen="neck"],[data-screen="shape"]):has(#shownBar:not([hidden]) #shownPlay:not([hidden])) .simple-bpm{display:none;}      /* the bar shows it */
   .simple .riff-bottom{grid-template-columns:minmax(0,1fr);}
 
   /* ================= PRINT ================= */
