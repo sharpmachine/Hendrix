@@ -116,7 +116,9 @@ const TOOLS = [
       pool:{ type:"string", enum:["all","naturals","scale"], description:"Which notes to ask for" },
       notes:{ type:"array", minItems:2, maxItems:12, items:{ type:"string" }, description:"Ask only for these notes, instead of a pool" },
       where:{ description:"\"anywhere\", \"random\" for a random string each time, or one string number",
-        anyOf:[{ type:"string", enum:["anywhere","random"] },{ type:"integer", minimum:1, maximum:8 }] }
+        anyOf:[{ type:"string", enum:["anywhere","random"] },{ type:"integer", minimum:1, maximum:8 }] },
+      position:{ description:"Keep to one neck position: its first fret, covering four frets (1 also has the open strings). \"any\" for the whole neck",
+        anyOf:[{ type:"string", enum:["any"] },{ type:"integer", minimum:1, maximum:21 }] }
     }, ["action"]),
   tool("practice_report",
     "How the user is doing at Find the Note: average time, wrong answers and give-ups for each note and string, slowest first.", {

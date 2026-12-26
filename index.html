@@ -515,7 +515,7 @@
 </head>
 <body data-screen="neck">
 <svg hidden aria-hidden="true">
-  <symbol id="i-play" viewBox="0 0 24 24"><path d="M5 4.99c0 -0.972 0 -1.457 0.202 -1.725a1 1 0 0 1 0.738 -0.395c0.335 -0.02 0.74 0.25 1.548 0.788l10.515 7.01c0.668 0.446 1.002 0.668 1.118 0.949a1 1 0 0 1 0 0.766c-0.116 0.28 -0.45 0.503 -1.118 0.948l-10.515 7.01c-0.809 0.54 -1.213 0.809 -1.548 0.789a1 1 0 0 1 -0.738 -0.395C5 20.467 5 19.98 5 19.01V4.99Z"/></symbol>
+  <symbol id="i-play" viewBox="0 0 24 24"><path fill="currentColor" d="M5 4.99c0 -0.972 0 -1.457 0.202 -1.725a1 1 0 0 1 0.738 -0.395c0.335 -0.02 0.74 0.25 1.548 0.788l10.515 7.01c0.668 0.446 1.002 0.668 1.118 0.949a1 1 0 0 1 0 0.766c-0.116 0.28 -0.45 0.503 -1.118 0.948l-10.515 7.01c-0.809 0.54 -1.213 0.809 -1.548 0.789a1 1 0 0 1 -0.738 -0.395C5 20.467 5 19.98 5 19.01V4.99Z"/></symbol>
   <symbol id="i-sliders" viewBox="0 0 24 24"><path d="M3 8h12m0 0a3 3 0 1 0 6 0a3 3 0 0 0 -6 0Zm-6 8h12M9 16a3 3 0 1 1 -6 0a3 3 0 0 1 6 0Z"/></symbol>
   <symbol id="i-gear" viewBox="0 0 24 24"><path d="M12 15a3 3 0 1 0 0 -6a3 3 0 0 0 0 6ZM18.727 14.727a1.5 1.5 0 0 0 0.3 1.655l0.055 0.054a1.816 1.816 0 0 1 0 2.573a1.818 1.818 0 0 1 -2.573 0l-0.055 -0.055a1.5 1.5 0 0 0 -1.654 -0.3a1.5 1.5 0 0 0 -0.91 1.373v0.155a1.818 1.818 0 1 1 -3.636 0V20.1a1.5 1.5 0 0 0 -0.981 -1.373a1.5 1.5 0 0 0 -1.655 0.3l-0.054 0.055a1.818 1.818 0 0 1 -3.106 -1.287a1.818 1.818 0 0 1 0.533 -1.286l0.054 -0.055a1.5 1.5 0 0 0 0.3 -1.654a1.5 1.5 0 0 0 -1.372 -0.91h-0.155a1.818 1.818 0 1 1 0 -3.636H3.9a1.5 1.5 0 0 0 1.373 -0.981a1.5 1.5 0 0 0 -0.3 -1.655l-0.055 -0.054A1.818 1.818 0 1 1 7.491 4.99l0.054 0.054a1.5 1.5 0 0 0 1.655 0.3h0.073a1.5 1.5 0 0 0 0.909 -1.372v-0.155a1.818 1.818 0 0 1 3.636 0V3.9a1.499 1.499 0 0 0 0.91 1.373a1.5 1.5 0 0 0 1.654 -0.3l0.054 -0.055a1.817 1.817 0 0 1 2.573 0a1.819 1.819 0 0 1 0 2.573l-0.055 0.054a1.5 1.5 0 0 0 -0.3 1.655v0.073a1.5 1.5 0 0 0 1.373 0.909h0.155a1.818 1.818 0 0 1 0 3.636H20.1a1.499 1.499 0 0 0 -1.373 0.91Z"/></symbol>
   <symbol id="i-left" viewBox="0 0 24 24"><path d="m15 18l-6 -6l6 -6"/></symbol>
@@ -549,7 +549,7 @@
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></symbol>
-  <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+  <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h3v14H6zM15 5h3v14h-3z"/></symbol>
 </svg>
 
 <header class="topbar">
@@ -629,7 +629,8 @@
         <option value="scale">Current scale</option>
         <option value="focus" id="quizFocus" hidden>Focus notes</option>
       </select>
-      <select id="quizString" autocomplete="off" aria-label="Where to find them"></select>
+      <select id="quizString" autocomplete="off" aria-label="String"></select>
+      <select id="quizPosition" autocomplete="off" aria-label="Neck position"></select>
     </div>
     <div class="head-set" id="shapeFilters">
       <label class="search"><svg class="icon" aria-hidden="true"><use href="#i-search"/></svg><input id="shapeSearch" type="search" placeholder="Search names, keys…" aria-label="Search saved shapes" autocomplete="off"></label>
@@ -730,6 +731,10 @@
       <button id="riffClose" type="button"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg>Riffs</button>
       <input id="riffName" type="text" maxlength="100" aria-label="Riff name" autocomplete="off">
       <span class="about" id="riffInfo"></span>
+      <div class="btns">
+        <button id="riffPrev" class="icon-only" type="button" aria-label="Previous riff"><svg class="icon" aria-hidden="true"><use href="#i-left"/></svg></button>
+        <button id="riffNext" class="icon-only" type="button" aria-label="Next riff"><svg class="icon" aria-hidden="true"><use href="#i-right"/></svg></button>
+      </div>
       <button id="riffExportBtn" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-share"/></svg>Export</button>
       <button id="riffMore" class="icon-only" type="button" aria-label="More" title="More"><svg class="icon" aria-hidden="true"><use href="#i-more"/></svg></button>
       <div class="popover" id="riffExportMenu" hidden>
@@ -749,7 +754,7 @@
         <canvas id="riffTimeline" title="Click to jump, drag to choose the part to loop, or drag either end to adjust it"></canvas>
         <div class="riff-row">
           <div class="btns">
-            <button id="riffPlay" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Play</span></button>
+            <button id="riffPlay" type="button" title="Space plays and pauses. Return goes back to the beginning"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span>Play</span></button>
             <button id="riffLoop" type="button" aria-pressed="true"><svg class="icon" aria-hidden="true"><use href="#i-loop"/></svg><span>Loop</span></button>
             <button id="riffAll" type="button" title="Loop the whole recording, not just this part">Whole take</button>
             <button id="riffCut" type="button" title="Cuts away everything outside the loop. Undo brings it back"><svg class="icon" aria-hidden="true"><use href="#i-cut"/></svg>Trim to loop</button>
@@ -769,7 +774,7 @@
       <span class="riff-info" id="riffHint" role="status"></span>
     </div>
     <div class="riff-bottom">
-      <div class="riff-tab" id="riffTab" tabindex="0" role="group" aria-label="Tab. Arrow keys move the selection, Shift extends it, Enter opens the edit menu."></div>
+      <div class="riff-tab" id="riffTab" tabindex="0" role="group" aria-label="Tab. Arrow keys move the selection, Shift extends it, Shift and Return open the edit menu."></div>
       <div class="riff-side">
         <div class="field"><label class="group-label" for="riffTempo">Tempo</label>
           <div class="btns"><input id="riffTempo" type="number" min="30" max="400" step="0.1" autocomplete="off">
@@ -1348,11 +1353,11 @@
   // ---------- select population ----------
   function opt(v,t){ var o=document.createElement("option"); o.value=v; o.textContent=t; return o; }
 
-  el.posSel.appendChild(opt("none", "Full neck"));
-  for(var pI=1; pI<=21; pI++){
-    var lo = pI, hi = pI+3;
-    el.posSel.appendChild(opt(pI, ordinal(pI) + " Position (" + (pI===1 ? "Open–" : lo+"–") + hi + ")"));
+  function fillPositions(select, all){
+    select.appendChild(opt("none", all));
+    for(var p=1; p<=21; p++) select.appendChild(opt(p, ordinal(p) + " Position (" + (p === 1 ? "Open" : p) + "–" + (p + 3) + ")"));
   }
+  fillPositions(el.posSel, "Full neck");
   // One button per pitch, spelled the usual way unless the key in use says otherwise.
   ["C","C♯","D","E♭","E","F","F♯","G","A♭","A","B♭","B"].forEach(function(name, pc){
     var b = makeButton(name, function(){ if(root().pc !== pc) setRoot(indexBy(ROOTS, "name", name)); });
@@ -1449,7 +1454,6 @@
   function build(){
     var N = state.count, F = state.frets;
     var ROW = N >= 8 ? 36 : 40, PAD = 24;
-    if(document.body.classList.contains("simple")) ROW += 8;
     var H = PAD*2 + ROW*(N-1);
 
     el.neck.style.height = H + "px";
@@ -1553,15 +1557,16 @@
   // State for the practice mode further down; the board painting needs it too.
   var QUIZ_KEY = "hendrix_quiz";
   var quizEl = {};
-  ["Note","Where","Feedback","Pool","String","Show","Skip","Score"].forEach(function(k){
+  ["Note","Where","Feedback","Pool","String","Position","Show","Skip","Score"].forEach(function(k){
     quizEl[k.toLowerCase()] = document.getElementById("quiz" + k);
   });
-  var quiz = { on:false, pool:"all", where:"any", pc:null, string:null, solved:false, shown:false,
+  var quiz = { on:false, pool:"all", where:"any", position:"none", pc:null, string:null, solved:false, shown:false,
     focus:null, missed:0, askedAt:0, found:0, totalMs:0, holdTimer:null, nextTimer:null, layout:null };
   try{
     var savedQuiz = JSON.parse(localStorage.getItem(QUIZ_KEY) || "null") || {};
     if(["all","natural","scale"].indexOf(savedQuiz.pool) > -1) quiz.pool = savedQuiz.pool;
     if(savedQuiz.where === "random" || Number.isInteger(savedQuiz.where)) quiz.where = savedQuiz.where;
+    if(Number.isInteger(savedQuiz.position) && savedQuiz.position >= 1 && savedQuiz.position <= 21) quiz.position = savedQuiz.position;
   }catch(e){}
 
   // Adds a marker where the scale has none.
@@ -1810,7 +1815,7 @@
     paintPlaying();
   }
   function inPosition(fret){
-    var lo = state.position;
+    var lo = quiz.on ? quiz.position : state.position;       // practice has its own
     return lo === "none" || (fret >= lo && fret <= lo + 3) || (lo === 1 && fret === 0);
   }
   // Notes of a saved riff, lit in time with its video.
@@ -2105,8 +2110,8 @@
   }
   function syncMetro(){
     press(mEl.toggle, metro.running);
-    setIcon(mEl.toggle, metro.running ? "stop" : "play");
-    mEl.toggle.setAttribute("aria-label", metro.running ? "Stop the metronome" : "Start the metronome");
+    setIcon(mEl.toggle, metro.running ? "pause" : "play");
+    mEl.toggle.setAttribute("aria-label", metro.running ? "Pause the metronome" : "Start the metronome");
     simpleTempo();
   }
   function simpleTempo(){
@@ -3538,7 +3543,7 @@
   // ordinary files. The recorder itself is in riffs.js.
   var riffEl = {};
   ["Record","Discard","Cut","Save","Status","Retry","Live","LiveVideo","Trim","Tempo","Guess","Key","Half","Double","Beats","Feel","Copy","Clip","Export","Logic","TabInfo","Menu","Edit","Uncut","Whole","Here","Keep","Before","After","Drop","Picked","Hint","Undo","Same","Places","Options","FretRow","Frets","Comment","Down","Up","Mute","Auto","Gone","Tab","Player","Name","Video","Screen","Timeline","Play","Loop","All","Speeds",
-   "Time","Notes","Info","Delete","Close","List","Empty","Search","Tuning","Sort","Camera"].forEach(function(k){ riffEl[k] = document.getElementById("riff" + k); });
+   "Time","Notes","Info","Delete","Close","Prev","Next","List","Empty","Search","Tuning","Sort","Camera"].forEach(function(k){ riffEl[k] = document.getElementById("riff" + k); });
   var RIFF_KEY = "hendrix_riffs", SPEEDS = [.25, .5, .75, 1];
   var riffPrefs = { camera:"default" };     // camera: "default", "none" or a device id
   try{ Object.assign(riffPrefs, JSON.parse(localStorage.getItem(RIFF_KEY) || "null")); }catch(e){}
@@ -3830,7 +3835,7 @@
     if(job.span){
       try{ job.saved = await trimSaved(job.id, job.span); }catch(err){ job.untrimmed = true; }     // still saved, just longer
     }
-    if(view === "riffs") await listRiffs();
+    if(view === "riffs" || riff.open) await listRiffs();
   }
   async function riffNames(){
     try{ return (await riffCall("GET", "")).map(function(r){ return r.name; }).concat(cap.unsent.map(function(j){ return j.info.name; })); }
@@ -3901,15 +3906,51 @@
     tunings.forEach(function(t){ riffEl.Tuning.appendChild(opt(t, t)); });
     riffEl.Tuning.value = tunings.indexOf(picked) < 0 ? "" : picked;
 
-    var found = riff.list.filter(function(r){
-      return (!riffEl.Tuning.value || riffTuning(r) === riffEl.Tuning.value) && matches(riffEl.Search.value, [r.name, r.notes || "", riffKeyName(r), riffTuning(r)]);
-    });
+    var found = shownRiffs(), on = document.activeElement.closest("#riffList tr"), onId = on && on.dataset.id;
     sayEmpty(riffEl.List, riffEl.Empty, found.length, riff.list.length, "Nothing saved yet. Press Record before you play, or Save last after.");
-    inOrder(found, riffEl.Sort.value, function(r){ return r.created; }).forEach(function(r){
+    found.forEach(function(r){
       var tempo = r.tab ? r.tab.tempo : r.tempo;
-      riffEl.List.appendChild(listRow(r.name, [riffKeyName(r), tempo ? tempo + " BPM" : "–", clock(r.loop ? r.loop[1] - r.loop[0] : r.duration), riffTuning(r), shortDate(r.created)],
+      var row = riffEl.List.appendChild(listRow(r.name, [riffKeyName(r), tempo ? tempo + " BPM" : "–", clock(r.loop ? r.loop[1] - r.loop[0] : r.duration), riffTuning(r), shortDate(r.created)],
         function(){ openRiff(r); }, [iconButton("play", "Play " + r.name, function(){ openRiff(r); playRiff(); })]));
+      row.dataset.id = r.id;
+      if(r.id === onId) focusRow(row);
     });
+    drawSteps();
+  }
+  // The riffs as the list shows them: filtered and in order.
+  function riffOrder(list){ return inOrder(list, riffEl.Sort.value, function(r){ return r.created; }); }
+  function shownRiffs(){
+    return riffOrder(riff.list.filter(function(r){
+      return (!riffEl.Tuning.value || riffTuning(r) === riffEl.Tuning.value) && matches(riffEl.Search.value, [r.name, r.notes || "", riffKeyName(r), riffTuning(r)]);
+    }));
+  }
+  // The riff before (-1) or after (1) the open one in that list, or among all of them if the filters leave it out.
+  function besideRiff(way){
+    function at(list){ return list.findIndex(function(r){ return riff.open && r.id === riff.open.id; }); }
+    var list = shownRiffs();
+    if(at(list) < 0) list = riffOrder(riff.list);
+    return at(list) < 0 ? null : list[at(list) + way] || null;
+  }
+  function drawSteps(){
+    [[riffEl.Prev, -1, "Previous"], [riffEl.Next, 1, "Next"]].forEach(function(s){
+      var r = besideRiff(s[1]);
+      s[0].disabled = !r;
+      s[0].title = r ? s[2] + " riff: " + r.name : "No " + s[2].toLowerCase() + " riff";
+    });
+  }
+  // Opens the one beside it, and keeps playing if this one was. The list is read again
+  // once edits are saved, so coming back to a riff shows them.
+  async function stepRiff(way){
+    if(riff.stepping) return;
+    riff.stepping = true;
+    var from = riff.open, playing = !riffEl.Video.paused;
+    try{
+      await flushRiff();
+      await listRiffs();
+      var to = riff.open === from && view === "riff" && besideRiff(way);
+      if(to){ openRiff(to); if(playing) playRiff(); }
+    }catch(err){ riffStatus("Couldn't open it: " + err.message, true, 8000); }
+    finally{ riff.stepping = false; }
   }
   function currentSetup(){
     return { strings:state.count, tuning:state.presetIdx === null ? state.tuning.map(function(pc){ return SHARP[pc]; }) : TUNINGS[state.count][state.presetIdx].n,
@@ -3933,6 +3974,7 @@
   function openRiff(r){
     if(riff.open) shutRiff();
     riff.open = r;
+    riff.last = r.id;
     riffEl.Name.value = r.name;
     riffEl.Notes.value = r.notes || "";
     riffEl.Info.textContent = [riffTuning(r), clock(r.loop[1] - r.loop[0]), shortDate(r.created)].join(" · ");
@@ -3949,6 +3991,8 @@
     setWords(riffEl.Loop, "Loop");
     dressNeck();
     showView("riff");
+    drawSteps();
+    if(!riff.list.some(function(o){ return o.id === r.id; })) listRiffs().catch(function(){});      // opened by Claude
     makeTab();
     riffFrame();
   }
@@ -4007,10 +4051,10 @@
   }
   function flushRiff(){
     clearTimeout(riff.saveTimer);
-    if(!riff.change) return;
+    if(!riff.change) return riff.saving;
     var change = riff.change;
     riff.change = null;
-    return riffCall("POST", riffPath(riff.changeId), JSON.stringify(change)).then(function(){
+    return riff.saving = riffCall("POST", riffPath(riff.changeId), JSON.stringify(change)).then(function(){
       if(view === "riffs") return listRiffs();           // it was still being saved when the list was drawn
     }).catch(function(err){ riffStatus("Couldn't save that change: " + err.message, true, 8000); });
   }
@@ -4665,6 +4709,37 @@
   function playRiff(){ return riffEl.Video.play().catch(function(err){ if(err.name !== "AbortError") riffStatus("Couldn't play it: " + err.message, true); }); }
   riffEl.Play.addEventListener("click", function(){ if(riffEl.Video.paused) playRiff(); else riffEl.Video.pause(); });
   riffEl.Video.addEventListener("click", function(){ riffEl.Play.click(); });
+  // As in a DAW: Space plays and pauses, and Return goes back to the beginning. They still
+  // type in a field, work an open menu, and press a button that was reached with Tab.
+  var tabbed = false;
+  document.addEventListener("pointerdown", function(){ tabbed = false; }, true);
+  document.addEventListener("keydown", function(e){
+    if(e.key === "Tab") tabbed = true;
+    if((e.key !== " " && e.key !== "Enter") || view !== "riff" || !riff.open || popover || !riffEl.Menu.hidden) return;
+    if(e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || /^(INPUT|TEXTAREA)$/.test(e.target.tagName)) return;
+    if(tabbed && /^(BUTTON|SELECT|A)$/.test(e.target.tagName)) return;
+    e.preventDefault();
+    if(e.repeat) return;
+    if(e.key === " ") riffEl.Play.click(); else riffEl.Video.currentTime = 0;
+  });
+  // The arrow keys go to the riff before or after: they open it when one is open, and move
+  // along the list otherwise. With something selected in the tab, they work on that instead.
+  document.addEventListener("keydown", function(e){
+    var way = { ArrowUp:-1, ArrowLeft:-1, ArrowDown:1, ArrowRight:1 }[e.key], tag = e.target.tagName;
+    if(!way || e.defaultPrevented || popover || !riffEl.Menu.hidden || e.metaKey || e.ctrlKey || e.altKey || e.shiftKey || tag === "SELECT") return;
+    if(view === "riff" && riff.open && !/^(INPUT|TEXTAREA)$/.test(tag)){
+      e.preventDefault();
+      if(!e.repeat) stepRiff(way);
+    }
+    if(view === "riffs" && (tag !== "INPUT" || e.key === "ArrowDown")){
+      var rows = Array.from(riffEl.List.children), at = rows.indexOf(document.activeElement.closest("tr"));
+      var last = rows.findIndex(function(row){ return row.dataset.id === riff.last; });
+      var to = rows[at >= 0 ? at + way : tag === "INPUT" ? 0 : Math.max(0, last)];
+      e.preventDefault();
+      if(to) focusRow(to);
+    }
+  });
+  function focusRow(row){ row.querySelector(".name").focus(); row.scrollIntoView({ block:"nearest" }); }
   riffEl.Video.addEventListener("dblclick", function(){
     if(document.fullscreenElement) document.exitFullscreen(); else riffEl.Video.requestFullscreen().catch(function(){});
   });
@@ -4805,11 +4880,11 @@
   riffEl.Tab.addEventListener("keydown", function(e){
     if(!riff.open || !riff.open.tab || !riff.plan || !riff.plan.bars.length) return;
     var some = riff.picks.length || riff.bars || riff.beats, command = e.metaKey || e.ctrlKey;
-    if(e.key === "ArrowLeft" || e.key === "ArrowRight") stepPicked(e.key === "ArrowLeft" ? -1 : 1, e.shiftKey);
+    if((e.key === "ArrowLeft" || e.key === "ArrowRight") && (some || tabbed)) stepPicked(e.key === "ArrowLeft" ? -1 : 1, e.shiftKey);
     else if(command && e.key.toLowerCase() === "a"){ pickBars(0, riff.plan.bars.length - 1); drawTab(); }
     else if(!some || command) return;
     else if(e.key === "ArrowUp" || e.key === "ArrowDown") shiftPicked(e.key === "ArrowUp" ? 1 : -1);
-    else if(e.key === "Enter"){ var box = riffEl.Edit.getBoundingClientRect(); openMenu(box.left, box.bottom + 4); }
+    else if(e.key === "Enter" && e.shiftKey){ var box = riffEl.Edit.getBoundingClientRect(); openMenu(box.left, box.bottom + 4); }
     else if(e.key === "Escape"){ forgetPicks(); drawTab(); }
     else if(e.key === "Delete" || e.key === "Backspace"){ if(riff.bars) deleteBars(); else deleteStrokes(); }
     else return;
@@ -4877,6 +4952,8 @@
   riffEl.Comment.addEventListener("keydown", function(e){ if(e.key === "Enter") closeMenu(true); });
   window.addEventListener("resize", function(){ if(riff.open && riff.open.tab && riff.plan) drawTab(); });
   riffEl.Close.addEventListener("click", closeRiff);
+  riffEl.Prev.addEventListener("click", function(){ stepRiff(-1); });
+  riffEl.Next.addEventListener("click", function(){ stepRiff(1); });
   riffEl.Delete.addEventListener("click", async function(){
     if(!riff.deleting){
       riff.deleting = true;
@@ -4967,13 +5044,15 @@
   // Names a note; the player finds it on a neck with its markers hidden. A note
   // has to be held briefly to count, so passing through one isn't an answer.
   // Audio can't reveal which string was used, so with a string chosen any place
-  // that gives the same exact pitch is accepted.
+  // that gives the same exact pitch is accepted. The same goes for a position.
   quizEl.pool.value = quiz.pool;
+  fillPositions(quizEl.position, "Any position");
+  quizEl.position.value = String(quiz.position);
 
   function quizStringLabel(i){ return ordinal(state.count - i) + " string (" + nameOf(state.tuning[i]) + ")"; }
   function quizFillStrings(){
     quizEl.string.innerHTML = "";
-    quizEl.string.appendChild(opt("any", "Anywhere"));
+    quizEl.string.appendChild(opt("any", "Any string"));
     quizEl.string.appendChild(opt("random", "Random string"));
     state.tuning.forEach(function(pc, i){ quizEl.string.appendChild(opt(i, quizStringLabel(i))); });
     if(quiz.where !== "any" && quiz.where !== "random" && !(quiz.where < state.count)) quiz.where = "any";
@@ -5003,31 +5082,43 @@
   function quizNext(){
     clearTimeout(quiz.nextTimer);
     var pool = quiz.pool === "focus" ? quiz.focus : quiz.pool === "scale" ? scalePcs() : quiz.pool === "natural" ? [0,2,4,5,7,9,11] : [0,1,2,3,4,5,6,7,8,9,10,11];
-    var last = quiz.pc;
-    pool = pool.filter(function(pc){ return pc !== last; });   // never twice in a row
-    quiz.pc = pool[Math.floor(Math.random() * pool.length)];
     quiz.string = quiz.where === "any" ? null :
       quiz.where === "random" ? Math.floor(Math.random() * state.count) : quiz.where;
+    // Only notes that are there. A few frets of one string might hold none of the ones picked, so then it's any that are.
+    var last = quiz.pc, there = quizPlaces().map(function(at){ return (board.open[at[0]] + at[1]) % 12; });
+    var asked = pool.filter(function(pc){ return there.indexOf(pc) > -1; });
+    if(!asked.length) asked = there;
+    var fresh = asked.filter(function(pc){ return pc !== last; });       // not twice in a row, unless it's the only one
+    pool = fresh.length ? fresh : asked;
+    quiz.pc = pool[Math.floor(Math.random() * pool.length)];
     quiz.solved = quiz.shown = false;
     quiz.missed = 0;
     quiz.askedAt = performance.now();
     quizEl.note.innerHTML = bigName(nameOf(quiz.pc));
-    quizEl.where.textContent = quiz.string === null ? "anywhere on the neck" : "on the " + quizStringLabel(quiz.string);
+    var p = quiz.position;
+    quizEl.where.textContent = [quiz.string === null ? "" : "on the " + quizStringLabel(quiz.string),
+      p === "none" ? "" : "in " + ordinal(p) + " position (" + (p === 1 ? "open to fret 4" : "frets " + p + "–" + (p + 3)) + ")"].filter(Boolean).join(", ") || "anywhere on the neck";
     quizFeedback(detPrefs.off ? "The microphone is off. Press Start listening to answer." : "");
     quizPaintTargets();
+  }
+  // Everywhere the answer may be, as [row, fret].
+  function quizPlaces(){
+    var places = [];
+    board.open.forEach(function(open, row){
+      if(quiz.string !== null && row !== state.count - 1 - quiz.string) return;
+      for(var fret=0; fret<=board.frets; fret++) if(inPosition(fret)) places.push([row, fret]);
+    });
+    return places;
   }
   function quizPaintTargets(){
     Array.prototype.forEach.call(document.querySelectorAll(".note.temp"), function(n){ n.remove(); });
     allNotes.forEach(function(n){ n.classList.remove("target"); });
     if(!quiz.on || !(quiz.solved || quiz.shown)) return;
-    board.open.forEach(function(open, row){
-      if(quiz.string !== null && row !== state.count - 1 - quiz.string) return;
-      for(var fret=0; fret<=board.frets; fret++){
-        if((open + fret) % 12 !== quiz.pc) continue;
-        var n = board.at[row + ":" + fret];
-        if(n) n.classList.add("target");
-        else placeMarker(row, fret, "target temp", nameOf(quiz.pc));
-      }
+    quizPlaces().forEach(function(at){
+      if((board.open[at[0]] + at[1]) % 12 !== quiz.pc) return;
+      var n = board.at[at.join(":")];
+      if(n) n.classList.add("target");
+      else placeMarker(at[0], at[1], "target temp", nameOf(quiz.pc));
     });
   }
   // Called whenever the detected note changes.
@@ -5043,13 +5134,11 @@
       quizFeedback("That's " + nameOf(midiNote) + ". Keep looking.");
       return;
     }
-    if(quiz.string !== null){
-      var fret = midiNote - stringMidis()[quiz.string];
-      if(fret < 0 || fret > board.frets){
-        quiz.missed++;
-        quizFeedback("Right note, but not on that string.");
-        return;
-      }
+    var string = quiz.string !== null, position = quiz.position !== "none";
+    if((string || position) && !quizPlaces().some(function(at){ return board.open[at[0]] + at[1] === midiNote; })){
+      quiz.missed++;
+      quizFeedback("Right note, but not " + (string && position ? "on that string in that position." : string ? "on that string." : "in that position."));
+      return;
     }
     var ms = performance.now() - quiz.askedAt;
     if(!quiz.shown){ quiz.found++; quiz.totalMs += ms; }   // looking it up doesn't score
@@ -5114,8 +5203,13 @@
     paint();
     quizPaintTargets();
   }
+  function setQuizPosition(p){
+    quiz.position = p === "none" ? p : +p;
+    quizEl.position.value = String(p);
+    saveQuiz();
+  }
   function saveQuiz(){
-    try{ localStorage.setItem(QUIZ_KEY, JSON.stringify({ pool:quiz.pool === "focus" ? "all" : quiz.pool, where:quiz.where })); }catch(e){}
+    try{ localStorage.setItem(QUIZ_KEY, JSON.stringify({ pool:quiz.pool === "focus" ? "all" : quiz.pool, where:quiz.where, position:quiz.position })); }catch(e){}
   }
   quizEl.skip.addEventListener("click", quizSkip);
   quizEl.show.addEventListener("click", quizReveal);
@@ -5125,6 +5219,7 @@
     quiz.where = v === "any" || v === "random" ? v : +v;
     saveQuiz(); quizNext();
   });
+  quizEl.position.addEventListener("change", function(){ setQuizPosition(quizEl.position.value); paint(); quizNext(); });
 
   // ---------- saved shapes ----------
   // Kept in this browser, like the practice results. Each remembers the tuning and key it belongs to.
@@ -5259,7 +5354,7 @@
       ready_to_save:cap.recorder ? { seconds_ready:Math.round(cap.recorder.seconds()), video:cap.stream.getVideoTracks().length > 0 } : false,
       open_riff:riff.open ? { id:riff.open.id, name:riff.open.name } : null,
       showing_notes:shown ? shown.title || "untitled" : null, playing_shape:run.on,
-      practice:quiz.on ? { asking_for:nameOf(quiz.pc), string:quiz.string === null ? "anywhere" : state.count - quiz.string,
+      practice:quiz.on ? { asking_for:nameOf(quiz.pc), string:quiz.string === null ? "anywhere" : state.count - quiz.string, position:quiz.position === "none" ? "any" : quiz.position,
         found:quiz.found, average_seconds:quiz.found ? Math.round(quiz.totalMs / quiz.found / 100) / 10 : null } : null,
       tuning_presets:presets
     };
@@ -5500,9 +5595,11 @@
       if(focus && focus.length < 2) throw new Error("Give at least two different notes.");
       var where = a.where === undefined ? null : a.where === "anywhere" ? "any" : a.where === "random" ? "random" :
         state.count - checkInt(a.where, 1, state.count, "where");
+      var position = a.position === undefined ? null : a.position === "any" ? "none" : checkInt(a.position, 1, 21, "position");
       if(focus) setQuizPool("focus", focus);
       else if(a.pool) setQuizPool(a.pool === "naturals" ? "natural" : a.pool);
       if(where !== null){ quiz.where = where; saveQuiz(); }
+      if(position !== null) setQuizPosition(position);
       if(quiz.on) setQuiz(true); else showView("find");
     } else if(!quiz.on) throw new Error("Practice isn't running. Start it first.");
     else if(a.action === "skip") quizSkip();
@@ -5555,7 +5652,6 @@
     document.body.classList.toggle("simple", on);
     press(simpleToggle, on);
     simpleToggle.title = on ? "Show the controls" : "Hide the controls";
-    build();                                               // the neck is taller
     if(view === "riff" && riff.plan) drawTab();
   }
   simpleToggle.title = "Hide the controls";
