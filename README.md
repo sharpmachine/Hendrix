@@ -24,15 +24,53 @@ Hendrix started as a scale chart for guitars that most charts ignore, and grew i
 - **It gets riffs into your DAW.** Export audio and MIDI, a video clip, or a ready-made Logic Pro project.
 - **It works with your hands full.** Say "Hey Hendrix, switch to F Dorian", hit a MIDI pad, or ask an AI agent for "an A minor sweep on the top three strings".
 
-It runs on your own computer: a web page and a small Node server, with no account, no build step and no packages to install. A few extras, such as Logic projects, the Helix DI and recording your own guitar, need a Mac.
+It runs on your own computer: a web page and a small Node server, with no account, no build step and no packages to install. A few extras, such as Logic projects, the separate DI signal and recording your own guitar, need a Mac.
 
 ## What it does
 
 ### Finding your way around
-- **Neck** is where you play: click the key or the tuning to change it. The visualizer runs underneath.
-- **Practice** has Find the Note and the shapes you've saved.
-- **Riffs** has everything you've recorded, with search.
-- The metronome, **Save last** and **Record** are along the bottom on every screen.
+The metronome, **Save last** and **Record** are along the bottom on every screen.
+
+**Neck** is where you play.
+
+<p align="center">
+  <img src="docs/tour-neck.webp" alt="The Neck screen with nine numbered areas, explained in the list below">
+</p>
+
+1. **Neck, Practice and Riffs:** the three places in the app.
+2. **Simple view and Settings:** hide the controls and make the neck bigger, or open the settings.
+3. **Key and scale:** click it to change them, highlight a chord, pick a neck position, switch between names and degrees, or print.
+4. **Tuning:** click it for the number of strings, tuning presets and custom tunings.
+5. **What you're playing:** the note, interval or chord Hendrix hears.
+6. **The neck:** your scale, with the notes you play lit up in teal.
+7. **Visualizer:** your sound, live. Double-click it to fill the screen.
+8. **Metronome:** start, tempo, tap tempo and beats.
+9. **Save last and Record:** keep what you just played, or record on purpose.
+
+**Practice** has Find the Note and the shapes you've saved.
+
+<p align="center">
+  <img src="docs/tour-practice.webp" alt="The Practice screen with five numbered areas, explained in the list below">
+</p>
+
+1. **Find the Note and Saved shapes:** the two parts of Practice.
+2. **What to drill:** which notes to ask for, and where on the neck.
+3. **The question:** the note to find, and whether you got it.
+4. **Show me and Skip:** see the answer, or move on.
+5. **Your slowest notes:** with a button to practice just those.
+
+**Riffs** has everything you've recorded, with search. This is one opened up.
+
+<p align="center">
+  <img src="docs/tour-riff.webp" alt="An open riff with six numbered areas, explained in the list below">
+</p>
+
+1. **Riffs:** back to the list.
+2. **Export and ···:** send it to Logic, save audio, MIDI or a video clip, trim silence, or delete it.
+3. **Timeline:** drag across it to choose the part to loop.
+4. **Play, loop and speed:** as slow as 25%, at the same pitch.
+5. **Tab:** drag across it to loop beats, and click a note to fix it.
+6. **Tempo, key and notes:** correct the tempo, see which keys fit, and write down how it's played.
 
 ### The fretboard
 - **4, 5, 6, 7 and 8 strings**, with tuning presets for each — standard, drop, and down-tuned (Drop G 7-string, Drop E 8-string, DADGAD, Open G, bass tunings and more) — plus a fully **custom tuning**, string by string.
@@ -42,8 +80,8 @@ It runs on your own computer: a web page and a small Node server, with no accoun
 - **Note, interval and chord detection:** plug in and play, and the note you're playing lights up everywhere it exists on the neck, including notes outside the scale. Play two notes and it names the interval. Strum and it names the chord: power chords, triads, sus, sixths, sevenths, ninths and the dissonant ones (7♯9, 7♭9, m(maj7), maj7♯11, 5(♭9)…), with the bass note if it isn't the root. Works best from a clean signal. Minor 2nds are the hardest for it to hear.
 - **Shapes on request:** ask your [AI agent](#ai-agents-mcp) for a chord, arpeggio or run ("show me E7♯9 around the seventh fret", "an A minor sweep on the top three strings", "this scale in thirds") and it appears on the neck and as tab. Hendrix works out the frets for your tuning, and ‹ › step through other ways to play it. *Save to Practice* keeps it under **Practice → Saved shapes**, and one click there opens it in Practice, in its own tuning and key, ready to play. Your own tuning comes back when you leave it.
 - **Real guitar sound:** play runs and chords with recordings of a real guitar, clean or through an amp, and switch amps while they play. See [Guitar sounds](#guitar-sounds).
-- **Your own guitar:** Settings → Guitar sampling records your guitar one note at a time through the Helix DI. It shows the string and fret, checks the note, trims and saves it, and moves on by itself. A 138-note pass covers an 8-string, with palm mutes, and runs and chords use whatever you've recorded so far. Click a spot on its neck to hear what you recorded there, through any of the amps, and re-record just the ones you don't like.
-- **Helix DI:** on a Mac with a Line 6 Helix, note detection can listen to your dry guitar signal instead of the processed tone, so distortion and delay don't confuse it. See [Helix DI](#helix-di).
+- **Your own guitar:** Settings → Guitar sampling records your guitar one note at a time through your interface's [DI signal](#di-signal). It shows the string and fret, checks the note, trims and saves it, and moves on by itself. A 138-note pass covers an 8-string, with palm mutes, and runs and chords use whatever you've recorded so far. Click a spot on its neck to hear what you recorded there, through any of the amps, and re-record just the ones you don't like.
+- **DI signal:** if your interface or modeler sends your dry guitar on a channel of its own, note detection can listen to that instead of the processed tone, so distortion and delay don't confuse it (on a Mac). See [DI signal](#di-signal).
 - **Find the Note:** under Practice, for learning the fretboard. Hendrix hides the markers and names a note, you find it, and it checks your answer and times you. Quiz yourself on all 12 notes, naturals, or the current scale, anywhere, on one string, or on a random string each time. Your slowest notes are listed below, with a button to drill just those.
 - **Tuning-aware key:** picking a tuning sets the root to match it — Drop G starts in G, Drop E in E.
 - **Remembers your setup:** tuning, key, scale, position, chord, and metronome settings survive a reload.
@@ -74,7 +112,7 @@ There are two ways to keep a riff:
 
 What you get, and what you can do with it:
 
-- **See how you played it:** each riff has video of your hands if you pick a camera in Settings, your processed sound, the Helix DI if you use it, and the tuning, key, tempo, notes and chords.
+- **See how you played it:** each riff has video of your hands if you pick a camera in Settings, your processed sound, the DI if you use it, and the tuning, key, tempo, notes and chords.
 - **Relearn it:** drag across the tab to loop whole beats, or click a bar number to loop the bar. The part you picked stays lit while the rest dims. Drag the handle at either end or Shift-click to stretch it, and press Esc to clear it. Slow it to 75, 50 or 25% without changing the pitch, and watch the notes light up on the neck. Hendrix starts with the last thing you played already looped, and switches to the riff's tuning while it's open.
 - **Tempo and tab:** Hendrix works out the tempo and drafts a tab of the looped part. Pitches come from the recording; the fingering is a best guess, since sound alone can't say which string you used. Halve or double the tempo and set where the bar starts if the rhythm looks off, then copy the tab as text.
 - **Fix the tab:** click a chord or note, drag across several, or click a bar number to take whole bars, then right-click (or press *Edit selection*). The menu lets you pick where it's played, type the frets, move it up or down a fret, mark it palm muted, or select every copy of a chord to fix them all at once. Shift-click or Shift and the arrow keys stretch the selection. If it's easier to explain, leave a comment there and ask your agent to fix the comments on that riff. Names, playback, exports and Logic projects all follow the tab.
@@ -190,9 +228,25 @@ node server.js
 
 Then open **http://localhost:8080** in Chrome, Edge, Arc, or another Chromium browser.
 
-No Node? `python3 -m http.server 8080` works too, without the agent connection, riff capture, the Helix DI or guitar sampling.
+**Or let your coding agent do it.** Open it in the Hendrix folder and say *"Set up Hendrix for me"*. [`AGENTS.md`](AGENTS.md) tells it how, including how to find your audio interface.
+
+No Node? `python3 -m http.server 8080` works too, without the agent connection, riff capture, the DI signal or guitar sampling.
 
 > **Why a server instead of double-clicking the file?** Browsers only grant microphone access — needed for voice control and the visualizer — to pages served over `http://localhost` or HTTPS. Opened straight from disk, the fretboard still works, but voice and the visualizer won't.
+
+## Make it your own
+
+Hendrix is meant to be changed. There's no build step: edit a file, reload the page, and you'll see it. Changes to `server.js` need the server restarted.
+
+**Change the design.** [`design/Hendrix.fig`](design/Hendrix.fig) has every screen, plus the components, colors and type they're made of.
+
+1. Open it in Figma: on the file browser, choose *Import* and pick the file, or drag it in. FigCraft opens it too. It uses two free Google fonts, [Barlow Condensed](https://fonts.google.com/specimen/Barlow+Condensed) and [IBM Plex Mono](https://fonts.google.com/specimen/IBM+Plex+Mono).
+2. Change what you like. Buttons, menus and markers are components, so editing one on the *Components* page changes it on every screen.
+3. Give the result to your coding agent. Point it at the design through your design app's MCP server, or export the screens you changed as pictures, and open the agent in the Hendrix folder. For example: *"Here's my new version of the Neck screen. Update index.html to match it, and leave how everything works alone."*
+
+**Change it without a design file.** Tell your agent what you want in plain words. Colors and fonts are the variables at the top of the styles in [`index.html`](index.html), and the starting MIDI mapping is in [`midi-map.js`](midi-map.js).
+
+After changing how the app looks, `node scripts/readme-tour.mjs` redraws the numbered pictures in this README (on a Mac, with Chrome). The design file is exported from a FigCraft original with `scripts/export-design.mjs`.
 
 ## Guitar sounds
 
@@ -204,17 +258,22 @@ The guitar and amp sounds come from a `guitar` folder that isn't in this reposit
 
 Notes you record in Settings → Guitar sampling are saved in `~/Music/Hendrix Guitar` and used first.
 
-## Helix DI
+## DI signal
 
-The Helix sends its dry guitar signal over USB channels 7 and 8, but browsers only pass on an interface's first two. A small Mac helper app, Hendrix Audio, reads channel 7 and `server.js` streams it to the page. Build it once (needs Apple's command line tools and Node):
+A DI is your guitar's dry signal, before any amp or effects. Hendrix hears notes, chords and palm mutes best from it, and guitar sampling needs it. It's optional: everything else works from whatever input you pick in Settings.
 
-```bash
-scripts/build-audio.sh
-```
+Many interfaces and modelers send the DI to the computer on a USB channel of its own, next to the processed sound. Browsers only pass on an interface's first two channels, so a small Mac helper app, Hendrix Audio, reads the DI channel and `server.js` streams it to the page.
 
-Then choose **Settings → Audio → Listens to → Helix DI** and allow the microphone when macOS asks. The visualizer stays on the normal input. The helper only runs while a page is listening, and Hendrix reconnects by itself if the Helix is unplugged or restarted.
+1. Build the helper once. This needs Apple's command line tools:
 
-For another interface, change the device name and channel in `DI` in [`server.js`](server.js).
+   ```bash
+   scripts/build-audio.sh
+   ```
+
+2. In **Settings → Audio → DI signal**, pick your interface and the channel that carries the DI. The manual says which. A Line 6 Helix uses 7, for example. If your guitar goes straight into the interface with no processing, it's the input you plug into.
+3. Under **Note detection**, set **Listens to** to *DI signal*, and allow the microphone when macOS asks.
+
+The visualizer stays on the normal input. The helper only runs while a page is listening, and Hendrix reconnects by itself if the interface is unplugged or restarted.
 
 ## Good to know
 
