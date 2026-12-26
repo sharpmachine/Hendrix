@@ -2283,7 +2283,10 @@
     if(was === "shape") undressShape();
     if(was === "riff" && riffEl.Video.paused) undressNeck();      // while it plays, the neck and visualizer follow it
     if(next === "settings") cameFrom = was;
-    if(PLACE[next] === "practice") practiceView = next;
+    if(PLACE[next] === "practice"){
+      practiceView = next;
+      if(shown && shown.saved) setShown(null);             // it lives in Practice now, so Neck goes back to the scale
+    }
     view = next;
     drawView();
     if(was === "find") setQuiz(false);
