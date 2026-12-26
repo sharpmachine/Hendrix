@@ -383,7 +383,8 @@
     position:relative;flex:0 0 60px;display:flex;align-items:center;gap:8px;padding:0 var(--pad);
     background:var(--panel);border-top:1px solid var(--line);
   }
-  .bottombar .step{width:24px;min-height:24px;height:24px;padding:0;font-size:14px;line-height:1;}
+  .bottombar .step{width:24px;min-height:24px;height:24px;padding:0;touch-action:manipulation;}
+  .bottombar .step .icon{width:14px;height:14px;}
   #bpmInput{width:52px;height:29px;}
   #bpmInput::-webkit-inner-spin-button{display:none;}
   #bpmInput{-moz-appearance:textfield;appearance:textfield;}
@@ -544,6 +545,8 @@
   <symbol id="i-bars" viewBox="0 0 24 24"><path d="M8 15v2m4 -6v6m4 -10v10m-8.2 4h8.4c1.68 0 2.52 0 3.162 -0.327a3 3 0 0 0 1.311 -1.311C21 18.72 21 17.88 21 16.2V7.8c0 -1.68 0 -2.52 -0.327 -3.162a3 3 0 0 0 -1.311 -1.311C18.72 3 17.88 3 16.2 3H7.8c-1.68 0 -2.52 0 -3.162 0.327a3 3 0 0 0 -1.311 1.311C3 5.28 3 6.12 3 7.8v8.4c0 1.68 0 2.52 0.327 3.162a3 3 0 0 0 1.311 1.311C5.28 21 6.12 21 7.8 21Z"/></symbol>
   <symbol id="i-note" viewBox="0 0 24 24"><path d="M9 18V5l12 -2v13M9 18a3 3 0 1 1 -6 0a3 3 0 0 1 6 0ZM21 16a3 3 0 1 1 -6 0a3 3 0 0 1 6 0Z"/></symbol>
   <symbol id="i-wave" viewBox="0 0 24 24"><path d="M3 10v4m4.5 -8v12M12 3v18m4.5 -15v12m4.5 -8v4"/></symbol>
+  <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
+  <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
@@ -959,8 +962,8 @@
 
 <footer class="bottombar">
   <button id="metroToggle" class="icon-only" type="button" aria-pressed="false" aria-label="Start the metronome"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg></button>
-  <button id="bpmDown" class="step" type="button" aria-label="Slower">−</button>
-  <button id="bpmUp" class="step" type="button" aria-label="Faster">+</button>
+  <button id="bpmDown" class="step" type="button" aria-label="Slower" title="Slower. Hold for 10 at a time"><svg class="icon" aria-hidden="true"><use href="#i-minus"/></svg></button>
+  <button id="bpmUp" class="step" type="button" aria-label="Faster" title="Faster. Hold for 10 at a time"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg></button>
   <input id="bpmInput" autocomplete="off" type="number" min="30" max="300" step="1" value="100" inputmode="numeric" aria-label="Tempo">
   <span class="group-label">BPM</span>
   <button id="tapTempo" type="button">Tap</button>
@@ -2115,8 +2118,19 @@
     if(metro.running) stopMetro(); else startMetro();
   });
   mEl.bpmInput.addEventListener("change", function(){ setBpm(+mEl.bpmInput.value); });
-  mEl.bpmDown.addEventListener("click", function(){ setBpm(metro.bpm - 1); });
-  mEl.bpmUp.addEventListener("click", function(){ setBpm(metro.bpm + 1); });
+  // A click changes the tempo by 1. Holding changes it by 10, and again every half second until let go.
+  function stepTempo(button, way){
+    var timer = null, held = false;
+    function hold(){ held = true; setBpm(metro.bpm + 10*way); timer = setTimeout(hold, 500); }
+    function letGo(){ clearTimeout(timer); }
+    button.addEventListener("pointerdown", function(e){ letGo(); held = false; if(e.button === 0) timer = setTimeout(hold, 500); });
+    ["pointerup","pointerleave","pointercancel"].forEach(function(e){ button.addEventListener(e, letGo); });
+    window.addEventListener("blur", letGo);
+    button.addEventListener("contextmenu", function(e){ if(held) e.preventDefault(); });      // a long touch opens it
+    button.addEventListener("click", function(e){ if(held && e.detail) held = false; else setBpm(metro.bpm + way); });      // a key press has no detail
+  }
+  stepTempo(mEl.bpmDown, -1);
+  stepTempo(mEl.bpmUp, 1);
   mEl.tap.addEventListener("click", function(){
     var now = performance.now();
     metro.tapTimes.push(now);

@@ -91,7 +91,7 @@ The metronome, **Save last** and **Record** are along the bottom on every screen
 
 ### Practice tools
 - **Settings:** the gear icon at the top right holds the audio input, microphone switch, note detection, visualizer, camera, guitar sampling, Claude, voice and MIDI options, and the app history.
-- **Metronome** from 30–300 BPM with tap tempo, 1–8 beats per measure, an optional accented downbeat, and a look-ahead Web Audio scheduler that stays locked in time.
+- **Metronome** from 30–300 BPM with plus and minus buttons (hold one to go 10 at a time), tap tempo, 1–8 beats per measure, an optional accented downbeat, and a look-ahead Web Audio scheduler that stays locked in time.
 - **Live visualizer** powered by [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer). Plug your guitar into your interface and watch your playing as rainbow bars, one per semitone, labeled with note names. Four styles, adjustable sensitivity and smoothing, and full screen with a double-click. Play back a riff and it shows the riff instead.
 
 <p align="center">
