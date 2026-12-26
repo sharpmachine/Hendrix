@@ -1,5 +1,5 @@
 // Records a guitar one note at a time: which notes to ask for, hearing when one is
-// played, and checking it's the right one. The page does the talking (My guitar in Settings).
+// played, and checking it's the right one. The page does the talking (Guitar sampling in Settings).
 (function(global){
   "use strict";
   var TAKES = 2, STEP = 3;                               // every third fret, twice each

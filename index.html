@@ -336,13 +336,29 @@
   .take-says{font-size:13px;line-height:1.5;min-height:40px;color:var(--text);}
   .take-says.good{color:var(--teal);}
   .take-says.bad{color:#E58B7B;}
-  #takeNeck svg{display:block;width:100%;height:auto;}
-  #takeNeck line{stroke:var(--line);stroke-width:1;}
-  #takeNeck .nut{stroke:var(--nut);stroke-width:3;}
-  #takeNeck .string{stroke:var(--muted);}
-  #takeNeck .string.on{stroke:var(--brass);stroke-width:2;}
-  #takeNeck text{fill:var(--muted);font:10px var(--mono);text-anchor:middle;}
-  #takeNeck circle{fill:var(--teal);}
+  .settings-page [data-section="guitar"] section{max-width:1000px;}
+  .settings-page [data-section="guitar"] section > :not(.samples){max-width:620px;}
+  .samples{width:100%;display:flex;flex-direction:column;gap:14px;}
+  .samples[hidden]{display:none;}
+  .samples-top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 20px;}
+  .samples-scroll{overflow-x:auto;}
+  .sample-neck{position:relative;min-width:620px;}
+  .sample-neck button{position:absolute;transform:translate(-50%,-50%);width:2.2%;min-width:16px;height:auto;min-height:0;aspect-ratio:1;padding:0;border-radius:50%;
+    background:var(--brass);border-color:var(--brass);color:#17120C;font-size:10px;font-weight:600;line-height:1;}
+  .sample-neck button.missing{background:var(--bg);border-style:dashed;color:var(--muted);}
+  .sample-neck button:hover:not(:disabled){border-color:var(--bone);}
+  .sample-neck button[aria-pressed="true"]{background:var(--teal);border-color:var(--teal);}
+  .sample-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(270px,1fr));gap:8px 24px;max-width:620px;}
+  .sample-list h4{grid-column:1/-1;margin:0;font-size:13px;font-weight:600;color:var(--bone);}
+  .sample-list .btns{flex-wrap:nowrap;}
+  .sample-list .btns button:first-child{flex:1;justify-content:flex-start;}
+  .neck-lines svg{display:block;width:100%;height:auto;}
+  .neck-lines line{stroke:var(--line);stroke-width:1;}
+  .neck-lines .nut{stroke:var(--nut);stroke-width:3;}
+  .neck-lines .string{stroke:var(--muted);}
+  .neck-lines .string.on{stroke:var(--brass);stroke-width:2;}
+  .neck-lines text{fill:var(--muted);font:10px var(--mono);text-anchor:middle;}
+  .neck-lines circle{fill:var(--teal);}
   .checkbox-row{display:flex;align-items:center;gap:8px;cursor:pointer;}
   .checkbox-row input{accent-color:var(--brass);cursor:pointer;margin:0;}
   .detect-meter{position:relative;width:120px;height:8px;margin-top:4px;border:1px solid var(--line);border-radius:2px;}
@@ -773,7 +789,7 @@
       <button type="button" data-section="audio"><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg>Audio</button>
       <button type="button" data-section="visualizer"><svg class="icon" aria-hidden="true"><use href="#i-bars"/></svg>Visualizer</button>
       <button type="button" data-section="capture"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg>Riff capture</button>
-      <button type="button" data-section="guitar"><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg>My guitar</button>
+      <button type="button" data-section="guitar"><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg>Guitar sampling</button>
       <button type="button" data-section="claude"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Claude and voice</button>
       <button type="button" data-section="midi"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>MIDI controller</button>
       <button type="button" data-section="history"><svg class="icon" aria-hidden="true"><use href="#i-rewind"/></svg>App history</button>
@@ -851,7 +867,7 @@
       </div>
       <div data-section="guitar">
         <section>
-          <h3>My guitar</h3>
+          <h3>Guitar sampling</h3>
           <div class="hint">Record your own guitar and Hendrix plays runs and chords with it. You play one note at a time through the Helix, and Hendrix checks each one and moves on by itself. Your recordings stay on this Mac, in Music → Hendrix Guitar.</div>
           <div class="field">
             <label class="group-label" for="takeTuning">Guitar and tuning</label>
@@ -860,7 +876,7 @@
           <div class="take-done"><div class="take-bar"><i id="takeBar"></i></div><span class="hint" id="takeCount"></span></div>
           <div class="take" id="take" hidden>
             <div class="take-ask"><div><b id="takeWhere"></b><span id="takeHow"></span></div><strong id="takeNote"></strong></div>
-            <div id="takeNeck"></div>
+            <div class="neck-lines" id="takeNeck"></div>
             <div class="detect-meter"><i id="takeLevel"></i></div>
             <div class="take-says" id="takeSays" role="status"></div>
           </div>
@@ -869,6 +885,14 @@
             <button id="takeRedo" type="button" hidden>Redo last note</button>
             <button id="takeHear" type="button" hidden>Hear last note</button>
             <button id="takeSkip" type="button" hidden>Skip this note</button>
+          </div>
+          <div class="samples" id="samples" hidden>
+            <div class="samples-top">
+              <span class="hint" id="sampleSays" role="status"></span>
+              <select id="sampleSound" aria-label="Hear them through" title="Hear them through" autocomplete="off"><option value="clean">Clean guitar</option><option value="5150">5150</option><option value="boost">5150, boosted</option><option value="jcm800">JCM 800</option></select>
+            </div>
+            <div class="samples-scroll"><div class="sample-neck neck-lines" id="sampleNeck"></div></div>
+            <div class="sample-list" id="sampleList"></div>
           </div>
           <label class="checkbox-row" id="takeUseRow"><input id="takeUse" type="checkbox" autocomplete="off"> Play with my guitar</label>
           <div class="hint" id="takeUseHint">Used wherever you've recorded something close. The Fender samples fill in the rest.</div>
@@ -2281,7 +2305,7 @@
     var home = document.getElementById(view === "settings" && section === "visualizer" ? "vizPreview" : "vizRow");
     if(vizEl.stage.parentNode !== home) home.insertBefore(vizEl.stage, home.firstChild);
     drawHistory(view === "settings" && section === "history");
-    if(view !== "settings" || section !== "guitar") stopTakes();
+    if(view !== "settings" || section !== "guitar"){ stopTakes(); hushSample(); sampleEl.Says.textContent = SAMPLE_HINT; }
     riffLayout();
   }
   // The flip book in evolution/ is a page of its own. It is loaded afresh each time the section
@@ -3206,10 +3230,12 @@
     takeEl.Bar.style.width = done/total*100 + "%";
     takeEl.Count.textContent = done === total ? "All " + total + " notes recorded" : done ? done + " of " + total + " notes recorded" : total + " notes, about 15 minutes. Stop whenever you like and carry on later.";
     takeEl[""].hidden = !takes;
-    takeEl.Start.textContent = takes ? "Stop" : done ? "Carry on recording" : "Start recording";
+    takeEl.Start.textContent = takes ? (takes.only ? "Cancel" : "Stop") : done ? "Carry on recording" : "Start recording";
     takeEl.Start.hidden = !takes && done === total;
-    takeEl.Skip.hidden = !note;
-    takeEl.Redo.hidden = takeEl.Hear.hidden = !lastTake;
+    takeEl.Skip.hidden = !note || takes.only;
+    takeEl.Redo.hidden = takeEl.Hear.hidden = !lastTake || !takes || takes.only;
+    sampleEl.box.hidden = !done || !!takes;
+    if(!sampleEl.box.hidden) drawSamples();
     takeEl.UseRow.hidden = takeEl.UseHint.hidden = takeEl.OverRow.hidden = !done;
     takeEl.OverRow.hidden = !done || !!takes;
     takeEl.Use.checked = HendrixGuitar.mine.on;
@@ -3221,30 +3247,116 @@
   }
   // The neck with one spot on it, lowest string at the bottom like the big one.
   function drawTakeNeck(note){
-    var n = myGuitar.open.length, last = note.string === 1 ? 24 : 12, W = 620, left = 30, gap = 15, H = (n - 1)*gap + 34, w = (W - left - 4)/last, svg = "";
-    for(var f=0;f<=last;f++) svg += '<line class="' + (f ? "fret" : "nut") + '" x1="' + (left + f*w) + '" x2="' + (left + f*w) + '" y1="10" y2="' + (10 + (n - 1)*gap) + '"/>' +
-      (f && (DOT_SET.indexOf(f) >= 0 || DBL_SET.indexOf(f) >= 0) ? '<text x="' + (left + (f - .5)*w) + '" y="' + (H - 4) + '">' + f + "</text>" : "");
-    for(var s=1;s<=n;s++) svg += '<line class="string' + (s === note.string ? " on" : "") + '" x1="' + left + '" x2="' + (W - 4) + '" y1="' + (10 + (s - 1)*gap) + '" y2="' + (10 + (s - 1)*gap) + '"/>';
-    svg += '<circle cx="' + (note.fret ? left + (note.fret - .5)*w : 14) + '" cy="' + (10 + (note.string - 1)*gap) + '" r="8"/>';
-    takeEl.Neck.innerHTML = '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + placeWords(note) + '">' + svg + "</svg>";
+    var neck = neckLines(note.string === 1 ? 24 : 12, 620, 15, note.string), at = neck.spot(note);
+    takeEl.Neck.innerHTML = neck.svg('<circle cx="' + at.x + '" cy="' + at.y + '" r="8"/>', placeWords(note));
   }
+  // The lines of a neck as an SVG, and where each spot is on it.
+  function neckLines(last, W, gap, lit){
+    var n = myGuitar.open.length, left = 30, H = (n - 1)*gap + 42, w = (W - left - 4)/last, svg = "";
+    for(var f=0;f<=last;f++) svg += '<line class="' + (f ? "fret" : "nut") + '" x1="' + (left + f*w) + '" x2="' + (left + f*w) + '" y1="14" y2="' + (14 + (n - 1)*gap) + '"/>' +
+      (f && (DOT_SET.indexOf(f) >= 0 || DBL_SET.indexOf(f) >= 0) ? '<text x="' + (left + (f - .5)*w) + '" y="' + (H - 4) + '">' + f + "</text>" : "");
+    for(var s=1;s<=n;s++) svg += '<line class="string' + (s === lit ? " on" : "") + '" x1="' + left + '" x2="' + (W - 4) + '" y1="' + (14 + (s - 1)*gap) + '" y2="' + (14 + (s - 1)*gap) + '"/>';
+    return { W:W, H:H,
+      spot:function(at){ return { x:at.fret ? left + (at.fret - .5)*w : 14, y:14 + (at.string - 1)*gap }; },
+      svg:function(more, label){ return '<svg viewBox="0 0 ' + W + " " + H + '" role="img" aria-label="' + label + '">' + svg + more + "</svg>"; } };
+  }
+
+  // Hearing what was recorded: a neck with every spot on it, and the recordings of the one picked.
+  var sampleEl = { box:document.getElementById("samples") }, sample = { spot:null, next:0, src:null, turn:0 };
+  ["Says","Sound","Neck","List"].forEach(function(k){ sampleEl[k] = document.getElementById("sample" + k); });
+  var SAMPLE_HINT = "Click a spot to hear it. Click it again for the next recording.";
+  function spotKey(n){ return n.string + ":" + n.fret; }
+  function spotTakes(){ return guitarPlan().filter(function(n){ return spotKey(n) === sample.spot; }); }
+  function sampleName(n){ return (n.muted ? "Palm mute " : "Ringing ") + n.take; }
+  function drawSamples(){
+    var neck = neckLines(24, 1000, 27), spots = {};
+    guitarPlan().forEach(function(n){ var k = spotKey(n); (spots[k] = spots[k] || []).push(n); });
+    if(!spots[sample.spot]) sample.spot = null;
+    sampleEl.Neck.innerHTML = neck.svg("", "Neck") + Object.keys(spots).map(function(k){
+      var n = spots[k][0], at = neck.spot(n), missing = spots[k].some(function(t){ return !myGuitar.notes[t.id]; });
+      return '<button type="button" data-spot="' + k + '"' + (missing ? ' class="missing"' : "") + ' style="left:' + at.x/neck.W*100 + "%;top:" + at.y/neck.H*100 + '%" aria-label="' +
+        midiName(n.midi) + ", " + placeWords(n) + (missing ? ", not all recorded" : "") + '">' + nameOf(n.midi) + "</button>";
+    }).join("");
+    if(!sampleEl.Says.textContent) sampleEl.Says.textContent = SAMPLE_HINT;
+    drawSpot();
+  }
+  function drawSpot(){
+    var list = spotTakes();
+    each(sampleEl.Neck, "button", function(b){ press(b, b.dataset.spot === sample.spot); });
+    sampleEl.List.innerHTML = !list.length ? "" : "<h4>" + midiName(list[0].midi) + " · " + placeWords(list[0]) + "</h4>" + list.map(function(n){
+      var have = !!myGuitar.notes[n.id];
+      return '<div class="btns"><button type="button" data-hear="' + n.id + '" aria-pressed="false"' + (have ? "" : " disabled") + '><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg>' + sampleName(n) + (have ? "" : ", not recorded") +
+        '</button><button type="button" data-again="' + n.id + '" aria-label="' + (have ? "Re-record " : "Record ") + sampleName(n) + '">' + (have ? "Re-record" : "Record") + "</button></div>";
+    }).join("");
+  }
+  function lightSample(id){ each(sampleEl.List, "[data-hear]", function(b){ press(b, b.dataset.hear === id); }); }
+  function hushSample(){
+    sample.turn++;
+    if(!sample.src) return;
+    var ctx = sample.src.context;
+    sample.out.gain.setTargetAtTime(0, ctx.currentTime, .01); sample.src.stop(ctx.currentTime + .06);
+    sample.src = null; lightSample(null);
+  }
+  async function hearSample(note){
+    stopRun(); hushSample();
+    var turn = sample.turn, ctx = ensureAudio();
+    try{
+      var rig = await HendrixGuitar.load(ctx);
+      if(turn !== sample.turn) return;
+      var found = rig.mine.find(function(n){ return n.id === note.id; }), src = ctx.createBufferSource(), out = ctx.createGain();
+      HendrixGuitar.use(rig, sampleEl.Sound.value);
+      src.buffer = found.buffer; out.gain.value = found.gain;
+      src.connect(out); out.connect(rig.input);
+      src.onended = function(){ if(sample.src === src){ sample.src = null; lightSample(null); } };
+      src.start();
+      sample.src = src; sample.out = out;
+      var had = spotTakes().filter(function(n){ return myGuitar.notes[n.id]; });
+      sample.next = (had.findIndex(function(n){ return n.id === note.id; }) + 1) % had.length;
+      lightSample(note.id);
+    }catch(err){
+      console.error("Can't play that recording:", err);
+      if(turn === sample.turn) sampleEl.Says.textContent = "Can't play that recording. Reload the page and try again.";
+    }
+  }
+  sampleEl.Neck.addEventListener("click", function(e){
+    var b = e.target.closest("button");
+    if(!b) return;
+    if(sample.spot !== b.dataset.spot){ sample.spot = b.dataset.spot; sample.next = 0; drawSpot(); }
+    sampleEl.Says.textContent = SAMPLE_HINT;
+    var have = spotTakes().filter(function(n){ return myGuitar.notes[n.id]; });
+    if(have.length) hearSample(have[sample.next] || have[0]); else hushSample();
+  });
+  sampleEl.List.addEventListener("click", function(e){
+    var b = e.target.closest("button"), id = b && (b.dataset.hear || b.dataset.again);
+    if(!id) return;
+    var note = spotTakes().find(function(n){ return n.id === id; });
+    if(b.dataset.again){ hushSample(); startTakes(note); }
+    else if(sample.src && b.getAttribute("aria-pressed") === "true") hushSample();
+    else hearSample(note);
+  });
+  sampleEl.Sound.addEventListener("change", function(){
+    var rig = sample.src && HendrixGuitar.ready(sample.src.context);
+    if(rig) HendrixGuitar.use(rig, sampleEl.Sound.value);
+  });
+
   function takeSays(text, kind){ takeEl.Says.textContent = text; takeEl.Says.className = "take-says" + (kind ? " " + kind : ""); }
   function askNext(){
     takes.note = nextTake();
     if(takes.note){ drawGuitar(); return; }
     stopTakes();
   }
-  async function startTakes(redo){
-    var t = takes = { stop:new AbortController(), note:null, saving:false }, words = "";
-    stopRun();
+  // Asks for everything still missing, or for `only` one note, whose old recording stays until the new one is saved.
+  async function startTakes(only){
+    var t = takes = { stop:new AbortController(), note:null, saving:false, only:!!only }, words = "";
+    stopRun(); hushSample();
     if(metro.running) stopMetro();
     try{
       await readGuitar();                                  // another tab may have recorded some
       if(t !== takes) return;
       if(!Object.keys(myGuitar.notes).length) await newGuitar(tuningPicked());
       if(t !== takes) return;
-      if(redo) delete myGuitar.notes[redo.id];
-      takeSkips = {}; takes.note = redo || nextTake();
+      takeSkips = {}; takes.note = only || nextTake();
+      if(!takes.note){ stopTakes(); return; }
       drawGuitar(); takeSays("Connecting to the Helix…");
       var res = await fetch("/di", { headers:{ "X-Hendrix":"1" }, signal:t.stop.signal });
       if(!res.ok || !res.headers.get("X-Sample-Rate")) throw new Error(await res.text());
@@ -3289,6 +3401,12 @@
     HendrixGuitar.changed();
     lastTake = note;
     if(t !== takes){ drawGuitar(); return; }
+    if(t.only){
+      stopTakes();
+      sampleEl.Says.textContent = "Saved. This is the new one.";
+      hearSample(note);
+      return;
+    }
     askNext();
     if(takes) takeSays("Got it. " + (samePlace(takes.note, note) ? "Same note once more." : "Next one."), "good");
   }
@@ -3312,10 +3430,9 @@
     askNext(); if(takes) takeSays("Skipped. It comes back next time.");
   });
   takeEl.Redo.addEventListener("click", function(){
-    var redo = lastTake;
-    delete myGuitar.notes[redo.id]; delete takeSkips[redo.id];               // the saved one stays until it's replaced
+    takes.note = lastTake;                               // the saved one stays until it's replaced
     lastTake = null;
-    if(takes){ takes.note = redo; drawGuitar(); takeSays("Play it again."); } else startTakes(redo);
+    drawGuitar(); takeSays("Play it again.");
   });
   takeEl.Hear.addEventListener("click", function(){ new Audio(PAGE_TAKES + lastTake.id + ".wav?" + Date.now()).play().catch(function(){}); });
   takeEl.Use.addEventListener("change", function(){ HendrixGuitar.useMine(takeEl.Use.checked); drawMute(); });

@@ -23,7 +23,7 @@
       return Promise.all(Object.keys(guitar.notes).map(function(id){
         var n = guitar.notes[id];
         return get("my-guitar/" + id + ".wav", "arrayBuffer").then(function(b){ return ctx.decodeAudioData(b); }).then(function(buffer){
-          return { midi:n.midi, open:n.open, muted:n.muted, cents:n.cents, gain:n.gain, buffer:buffer };
+          return { id:id, midi:n.midi, open:n.open, muted:n.muted, cents:n.cents, gain:n.gain, buffer:buffer };
         });
       }));
     });
