@@ -1,5 +1,5 @@
 #!/bin/sh
-# Builds "Hendrix Audio", the helper that reads the Helix's DI channel.
+# Builds "Hendrix Audio", the helper that reads an interface's DI channel.
 # Needs Apple's command line tools (xcode-select --install).
 # macOS asks for microphone access again after each rebuild that changes it.
 set -e

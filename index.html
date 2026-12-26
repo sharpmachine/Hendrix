@@ -808,12 +808,26 @@
           <div class="with-hint"><button id="micToggle" type="button"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg><span>Turn microphone off</span></button><span class="hint">Hendrix stops hearing you and keeps nothing.</span></div>
         </section>
         <section>
+          <h3>DI signal</h3>
+          <div class="settings-row">
+            <div class="field">
+              <label class="group-label" for="diDevice">Interface</label>
+              <select id="diDevice" autocomplete="off"></select>
+            </div>
+            <div class="field">
+              <label class="group-label" for="diChannel">Channel</label>
+              <select id="diChannel" autocomplete="off"></select>
+            </div>
+          </div>
+          <div class="hint">Your dry guitar, before any amp or effects. Many interfaces send it on a channel of its own, and the manual says which. Guitar sampling uses it, and palm mutes are heard from it.<br><span id="diSays" role="status"></span></div>
+        </section>
+        <section>
           <h3>Note detection</h3>
           <div class="field">
             <label class="group-label" for="detectSource">Listens to</label>
             <select id="detectSource" autocomplete="off">
-              <option value="input">The input above</option>
-              <option value="di">Helix DI (dry guitar)</option>
+              <option value="input">Audio input</option>
+              <option value="di">DI signal (dry guitar)</option>
             </select>
           </div>
           <div class="settings-row">
@@ -868,7 +882,7 @@
       <div data-section="guitar">
         <section>
           <h3>Guitar sampling</h3>
-          <div class="hint">Record your own guitar and Hendrix plays runs and chords with it. You play one note at a time through the Helix, and Hendrix checks each one and moves on by itself. Your recordings stay on this Mac, in Music → Hendrix Guitar.</div>
+          <div class="hint">Record your own guitar and Hendrix plays runs and chords with it. You play one note at a time through your DI signal, and Hendrix checks each one and moves on by itself. Your recordings stay on this Mac, in Music → Hendrix Guitar.</div>
           <div class="field">
             <label class="group-label" for="takeTuning">Guitar and tuning</label>
             <select id="takeTuning" autocomplete="off"></select>
@@ -2308,6 +2322,7 @@
     var home = document.getElementById(view === "settings" && section === "visualizer" ? "vizPreview" : "vizRow");
     if(vizEl.stage.parentNode !== home) home.insertBefore(vizEl.stage, home.firstChild);
     drawHistory(view === "settings" && section === "history");
+    if(view === "settings" && section === "audio") readInterfaces();
     if(view !== "settings" || section !== "guitar"){ stopTakes(); hushSample(); sampleEl.Says.textContent = SAMPLE_HINT; }
     riffLayout();
   }
@@ -2936,13 +2951,17 @@
   }
 
   // ---------- note detection ----------
-  // Listens to the chosen input or the Helix's DI (never routed to the speakers) and lights up
+  // Listens to the chosen input or the DI signal (never routed to the speakers) and lights up
   // the note, interval or chord being played. The listening itself is in listen.js.
   var DETECT_KEY = "hendrix_detect";
   // "off" is the microphone switch: nothing is heard, drawn or kept. It's only stored
   // when it's switched off by hand; listening is the default.
-  var detPrefs = { off:false, sensitivity:.7, source:"input" };
-  try{ Object.assign(detPrefs, JSON.parse(localStorage.getItem(DETECT_KEY) || "null")); }catch(e){}
+  var detPrefs = { off:false, sensitivity:.7, source:"input", di:null };      // di: { device, channel }, the dry guitar's interface
+  try{
+    var savedDetect = JSON.parse(localStorage.getItem(DETECT_KEY) || "null");
+    if(savedDetect && savedDetect.di === undefined) savedDetect.di = { device:"HELIX", channel:7 };      // what it always was before there was a choice
+    Object.assign(detPrefs, savedDetect);
+  }catch(e){}
   delete detPrefs.on;
   if(detPrefs.source !== "di") detPrefs.source = "input";
   detPrefs.sensitivity = Math.min(1, Math.max(0, +detPrefs.sensitivity || 0));
@@ -3029,15 +3048,21 @@
 
   // The dry guitar signal, streamed by server.js as raw samples because browsers
   // can't reach an interface's channels past the first two. Keeps trying while
-  // it's switched on, so the Helix can be plugged in or restarted at any time.
+  // it's switched on, so the interface can be plugged in or restarted at any time.
+  function diName(){ return detPrefs.di ? detPrefs.di.device : "your interface"; }
+  function openDI(signal){
+    if(!detPrefs.di) return Promise.reject(new Error("Choose your interface under Settings → Audio → DI signal."));
+    return fetch("/di?" + new URLSearchParams(detPrefs.di), { headers:{ "X-Hendrix":"1" }, signal:signal });
+  }
   async function startDI(session){
-    var stop = new AbortController(), problem = "The Helix DI stopped.", retry = true, slow = null;
+    var stop = new AbortController(), problem = "The DI signal stopped.", retry = true, slow = null;
     det.di = { stop:stop, fedAt:0, retry:null };
     try{
       slow = setTimeout(function(){
-        setDetStatus("Waiting for the Helix DI. If macOS asks, let Hendrix Audio use the microphone.", true);
+        setDetStatus("Waiting for " + diName() + ". If macOS asks, let Hendrix Audio use the microphone.", true);
       }, 2500);
-      var res = await fetch("/di", { headers:{ "X-Hendrix":"1" }, signal:stop.signal });
+      retry = !!detPrefs.di;
+      var res = await openDI(stop.signal);
       clearTimeout(slow);
       if(!res.ok || !res.headers.get("X-Sample-Rate")){
         retry = res.status === 503;
@@ -3115,6 +3140,42 @@
     }
   }
 
+  // ----- choosing the DI -----
+  var diEl = { list:[] };
+  ["Device","Channel","Says"].forEach(function(k){ diEl[k] = document.getElementById("di" + k); });
+  function setDI(di){
+    detPrefs.di = di;
+    saveDetPrefs(); drawDI();
+    if(detPrefs.source === "di" && !detPrefs.off){ stopDetect(); startDetect(); }
+  }
+  function drawDI(){
+    var di = detPrefs.di, here = di && diEl.list.find(function(d){ return d.name === di.device; }), channels = Math.max(here ? here.channels : 0, di ? di.channel : 0);
+    diEl.Device.textContent = diEl.Channel.textContent = "";
+    diEl.Device.appendChild(opt("", "None"));
+    diEl.list.forEach(function(d){ diEl.Device.appendChild(opt(d.name, d.name)); });
+    if(di && !here) diEl.Device.appendChild(opt(di.device, di.device + " (not connected)"));
+    diEl.Device.value = di ? di.device : "";
+    for(var i=1;i<=channels;i++) diEl.Channel.appendChild(opt(i, i));
+    diEl.Channel.disabled = !di;
+    if(di) diEl.Channel.value = di.channel;
+  }
+  // Asked each time Audio settings open, since interfaces come and go.
+  async function readInterfaces(){
+    var says = "";
+    try{
+      var res = await fetch("/di/interfaces", { headers:{ "X-Hendrix":"1" } });
+      if(!res.ok) throw new Error(res.status === 501 ? await res.text() + "." : "The DI signal needs Hendrix to be running from server.js. If it was just updated, restart it.");
+      var found = await res.json();
+      diEl.list = found.interfaces;
+      if(!found.helper) says = "To use it, run scripts/build-audio.sh once.";
+      // The name can be saved in part, like HELIX for HELIX Audio.
+      var di = detPrefs.di, whole = di && !diEl.list.some(function(d){ return d.name === di.device; }) && diEl.list.find(function(d){ return d.name.toLowerCase().includes(di.device.toLowerCase()); });
+      if(whole){ di.device = whole.name; saveDetPrefs(); }
+    }catch(err){ says = err instanceof TypeError ? "Can't reach the Hendrix server." : err.message; }
+    diEl.Says.textContent = says;
+    drawDI();
+  }
+
   function stopDetect(){
     det.session++;
     det.on = det.starting = false;
@@ -3171,8 +3232,13 @@
     detEl.source.addEventListener("change", function(){
       detPrefs.source = detEl.source.value;
       saveDetPrefs();
-      if(det.on || det.starting){ stopDetect(); startDetect(); }
+      if(!detPrefs.off){ stopDetect(); startDetect(); }
     });
+    diEl.Device.addEventListener("change", function(){
+      var picked = diEl.list.find(function(d){ return d.name === diEl.Device.value; });
+      setDI(picked ? { device:picked.name, channel:1 } : null);
+    });
+    diEl.Channel.addEventListener("change", function(){ setDI({ device:detPrefs.di.device, channel:+diEl.Channel.value }); });
     // Browsers hold audio processing until the first click or key press on a page.
     var resumeListening = function(){
       [det.ctx, viz.running && viz.analyzer.audioCtx].forEach(function(ctx){
@@ -3185,13 +3251,13 @@
 
   // ---------- recording the user's guitar ----------
   // sampler.js decides what to ask for and listens; this shows it. While `takes` is set, the
-  // Helix DI is being read and one note is being asked for.
+  // DI signal is being read and one note is being asked for.
   var takes = null, takeEl = {}, lastTake = null, takeSkips = {}, PAGE_TAKES = "my-guitar/";
   ["Tuning","Bar","Count","","Where","How","Note","Neck","Level","Says","Start","Redo","Hear","Skip","Use","UseRow","UseHint","Over","OverRow","OverHint"].forEach(function(k){ takeEl[k] = document.getElementById("take" + k); });
   var PROBLEMS = {
     wrong:function(p, n){ return "That sounded like " + midiName(p.heard) + ". This one is " + midiName(n.midi) + ", " + placeWords(n) + "."; },
     tuning:function(p){ return "That string is " + (p.cents < 0 ? "flat" : "sharp") + ". Tune it, then play the note again."; },
-    loud:function(){ return "Too loud, so it distorted. Pick a little softer, or turn the input down on the Helix."; },
+    loud:function(){ return "Too loud, so it distorted. Pick a little softer, or turn the input down on your interface."; },
     short:function(){ return "Let it ring for longer, until this says it's done."; },
     twice:function(){ return "Heard two notes. Pick it once and let it ring."; },
     rang:function(){ return "That one rang out. Rest your palm on the strings by the bridge."; },
@@ -3360,15 +3426,15 @@
       if(t !== takes) return;
       takeSkips = {}; takes.note = only || nextTake();
       if(!takes.note){ stopTakes(); return; }
-      drawGuitar(); takeSays("Connecting to the Helix…");
-      var res = await fetch("/di", { headers:{ "X-Hendrix":"1" }, signal:t.stop.signal });
+      drawGuitar(); takeSays("Connecting to " + diName() + "…");
+      var res = await openDI(t.stop.signal);
       if(!res.ok || !res.headers.get("X-Sample-Rate")) throw new Error(await res.text());
       var rate = +res.headers.get("X-Sample-Rate"), catcher = new HendrixSampler.Catcher(rate), reader = res.body.getReader(), left = new Uint8Array(0), heardAt = performance.now();
       takeSays("Ready. Play the note.");
       for(;;){
         var part = await reader.read();
         if(t !== takes) return;
-        if(part.done) throw new Error("The Helix stopped sending sound.");
+        if(part.done) throw new Error(diName() + " stopped sending sound.");
         var bytes = new Uint8Array(left.length + part.value.length);         // chunks can split a sample
         bytes.set(left); bytes.set(part.value, left.length);
         var count = bytes.length >> 2;
@@ -3377,7 +3443,7 @@
         var result = catcher.push(new Float32Array(bytes.buffer, 0, count), t.note);
         takeEl.Level.style.width = meterPct(20*Math.log10(catcher.level || 1e-9)) + "%";
         if(catcher.level > 0) heardAt = performance.now();
-        else if(performance.now() - heardAt > 4000) takeSays("No signal at all from the Helix. Check it's on and connected.", "bad");
+        else if(performance.now() - heardAt > 4000) takeSays("No signal at all from " + diName() + ". Check it's on and connected, and the channel in Settings → Audio.", "bad");
         if(result === "start") takeSays(t.note.muted ? "Got it…" : "Let it ring…");
         else if(result) await finishTake(t, result, rate);
         if(t !== takes) return;

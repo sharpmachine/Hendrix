@@ -1,7 +1,7 @@
 // Streams one channel of an audio interface to the Hendrix server.
 //
-// Browsers only pass on an interface's first two channels, but the Helix sends
-// its dry guitar signal (DI) on 7 and 8. This is an app rather than a plain
+// Browsers only pass on an interface's first two channels, but many send
+// the dry guitar signal (DI) on a later one, like the Helix on 7 and 8. This is an app rather than a plain
 // command so macOS can ask for microphone access under its own name.
 //
 // Usage: open -n -g "Hendrix Audio.app" --args <socket path> <device name> <channel>

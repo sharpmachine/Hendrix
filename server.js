@@ -860,14 +860,22 @@ async function handleGuitar(req, res, url){
 }
 
 // ---------- guitar DI ----------
-// Browsers only hand over an interface's first two channels, and the Helix's dry
-// signal is on 7 and 8. The Hendrix Audio app (native/HendrixAudio.swift) reads
-// it and sends it here over a private socket, and it's passed on to the page as
-// raw 32-bit float samples. The app runs only while a page is listening.
-const DI = { device:"HELIX", channel:7 };
+// Browsers only hand over an interface's first two channels, and the dry signal is
+// often on a later one. The Hendrix Audio app (native/HendrixAudio.swift) reads the
+// channel picked in Settings and sends it here over a private socket, and it's passed
+// on to the page as raw 32-bit float samples. The app runs only while a page is listening.
 const DI_APP = path.join(os.homedir(), "Library/Application Support/Hendrix/Hendrix Audio.app");
 
-function streamDI(res){
+// Everything on this Mac with an audio input: [{ name, channels }].
+async function listInterfaces(){
+  const found = JSON.parse(await new Promise((resolve, reject) => execFile("/usr/sbin/system_profiler", ["SPAudioDataType", "-json"], { timeout:10000, maxBuffer:4e6 },
+    (err, out) => err ? reject(new Error("Couldn't list this Mac's audio interfaces.")) : resolve(out))));
+  return found.SPAudioDataType.flatMap((group) => group._items || []).filter((d) => d.coreaudio_device_input > 0)
+    .map((d) => ({ name:d._name, channels:d.coreaudio_device_input }));
+}
+
+function streamDI(res, device, channel){
+  if(!device || device.length > 200 || !Number.isInteger(channel) || channel < 1 || channel > 256) return send(res, 400, "Choose your interface under Settings → Audio → DI signal");
   if(!fs.existsSync(DI_APP)) return send(res, 501, "The Hendrix Audio helper isn't installed. Run scripts/build-audio.sh");
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), "hendrix-"));   // readable by this user only
   const socketPath = path.join(dir, "di");
@@ -896,7 +904,7 @@ function streamDI(res){
       try{ info = JSON.parse(head.subarray(0, end).toString("utf8")); }catch(err){ return finish(503, "The Hendrix Audio helper sent something unexpected"); }
       if(info.error) return finish(503, info.error);
       res.writeHead(200, { "Content-Type":"application/octet-stream", "Cache-Control":"no-store",
-        "X-Sample-Rate":String(info.rate), "X-Device":encodeURIComponent(`${info.device} DI (channel ${DI.channel})`) });
+        "X-Sample-Rate":String(info.rate), "X-Device":encodeURIComponent(`${info.device} DI (channel ${channel})`) });
       res.socket.setNoDelay(true);
       res.write(head.subarray(end + 1));
       c.pipe(res);
@@ -908,7 +916,7 @@ function streamDI(res){
   res.on("close", () => finish());
   listener.on("error", (err) => finish(503, err.message));
   listener.listen(socketPath, () => {
-    execFile("open", ["-n", "-g", DI_APP, "--args", socketPath, DI.device, String(DI.channel)],
+    execFile("open", ["-n", "-g", DI_APP, "--args", socketPath, device, String(channel)],
       (err) => { if(err) finish(503, "Can't open the Hendrix Audio helper"); });
   });
 }
@@ -934,10 +942,12 @@ async function handle(req, res){
 
   if(url.pathname.startsWith("/my-guitar/")) return handleGuitar(req, res, url);
 
-  if(url.pathname === "/di" && req.method === "GET"){
+  if((url.pathname === "/di" || url.pathname === "/di/interfaces") && req.method === "GET"){
     // Other sites can request a URL without an Origin header, but can't add this one.
     if(req.headers["x-hendrix"] !== "1") return send(res, 403, "Forbidden");
-    return streamDI(res);
+    if(url.pathname === "/di") return streamDI(res, url.searchParams.get("device"), Number(url.searchParams.get("channel")));
+    if(process.platform !== "darwin") return send(res, 501, "The DI signal needs a Mac");
+    return send(res, 200, { interfaces:await listInterfaces(), helper:fs.existsSync(DI_APP) }, { "Cache-Control":"no-store" });
   }
 
   if(url.pathname === "/bridge/events" && req.method === "GET"){
