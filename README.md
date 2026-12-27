@@ -70,7 +70,7 @@ The metronome, **Save last** and **Record** are along the bottom on every screen
 3. **Export and ···:** send it to Logic, save audio, MIDI or a video clip, trim silence, or delete it.
 4. **Timeline:** drag across it to choose the part to loop.
 5. **Play, loop and speed:** as slow as 25%, at the same pitch. Space plays and pauses.
-6. **Tab:** drag across it to loop beats, and click a note to fix it.
+6. **Tab:** drag across it to loop beats. Click a string and type a fret to fix it.
 7. **Tempo, key and notes:** correct the tempo, see which keys fit, and write down how it's played.
 
 ### The fretboard
