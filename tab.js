@@ -439,13 +439,18 @@
   // Puts a note exactly where the player says, [[string, fret], …], and takes its
   // pitches from there. What was heard is kept, so `unplace` can go back to it.
   function place(note, at, open){
-    if(!note.heard) note.heard = note.midis;
+    if(!note.heard && !note.added) note.heard = note.midis;
     note.at = at.slice().sort(function(a, b){ return a[0] - b[0]; });
     note.midis = note.at.map(function(p){ return open[p[0]] + p[1]; }).sort(function(a, b){ return a - b; });
   }
   function unplace(note){
     if(note.heard) note.midis = note.heard;
     delete note.at; delete note.heard;
+  }
+  // The same pitches, that many strings up or down the neck, or null if they don't fit.
+  function restring(shape, by, open){
+    var moved = shape.map(function(p){ var s = p[0] + by; return [s, open[p[0]] + p[1] - open[s]]; });
+    return moved.every(function(p){ return p[1] >= 0 && p[1] <= FRETS; }) ? moved : null;       // off the edge is NaN, so it fails too
   }
   // Other ways to play one note or chord, easiest first.
   function options(note, open){
@@ -507,7 +512,8 @@
   // tab: { notes, tempo, start, feel, cuts }, start being the first beat of a bar.
   // Only notes between from and to are included. Bars are numbered from 1, at the
   // one holding the first note. Each has `from` and `to`, where it can be cut without
-  // losing a note played a little early. time() does the same for any slot from the start.
+  // losing a note played a little early. time() does the same for any slot from the start,
+  // and slot() goes back: the slot nearest a time.
   function layout(tab, open, beats, from, to){
     var step = 60/tab.tempo/tab.feel, perBar = beats*tab.feel, notes = [], cuts = cutsIn(tab, from, to), start = closeUp(cuts, tab.start);
     tab.notes.forEach(function(n, i){ if(kept(tab, n, from, to)) notes.push(Object.assign({ index:i }, n)); });
@@ -526,7 +532,8 @@
       bars[bar - first].items.push({ index:n.index, slot:slot - bar*perBar, t:n.t, d:n.d, slur:!!n.slur, pm:!!n.pm, fixed:!!n.at, shape:shapes[i], midis:n.midis, chord:n.midis.length > 1 ? Chords.name(n.midis) : null });
     });
     return { bars:bars, perBar:perBar, step:step, cuts:cuts,
-      time:function(slot, end){ return openUp(cuts, start + ((first || 0)*perBar + slot - .5)*step, end); } };
+      time:function(slot, end){ return openUp(cuts, start + ((first || 0)*perBar + slot - .5)*step, end); },
+      slot:function(t){ return Math.round((closeUp(cuts, t) - start)/step) - (first || 0)*perBar; } };
   }
 
   // The chord names to write above one row of bars: [{ item, bar, label, line }].
@@ -645,5 +652,5 @@
     return new Uint8Array([77,84,104,100, 0,0,0,6, 0,0, 0,1, PPQ >> 8, PPQ & 255, 77,84,114,107, n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255].concat(out));
   }
 
-  global.HendrixTab = { palmMutes:palmMutes, brightness:brightness, span:span, midi:midi, tooLow:tooLow, transcribe:transcribe, findTempo:findTempo, finger:finger, place:place, unplace:unplace, options:options, layout:layout, cutsIn:cutsIn, keepBars:keepBars, dropBars:dropBars, pieces:pieces, chordNames:chordNames, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
+  global.HendrixTab = { palmMutes:palmMutes, brightness:brightness, span:span, midi:midi, tooLow:tooLow, transcribe:transcribe, findTempo:findTempo, finger:finger, place:place, unplace:unplace, restring:restring, options:options, layout:layout, cutsIn:cutsIn, keepBars:keepBars, dropBars:dropBars, pieces:pieces, chordNames:chordNames, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
 })(typeof window !== "undefined" ? window : globalThis);

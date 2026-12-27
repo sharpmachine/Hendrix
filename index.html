@@ -85,7 +85,7 @@
   /* ---- top bar ---- */
   .topbar{
     flex:0 0 52px;display:flex;align-items:stretch;padding:0 var(--pad);
-    background:var(--panel);border-bottom:1px solid var(--line);
+    border-bottom:1px solid var(--line);
   }
   .brand{align-self:center;font-family:var(--title);font-size:16px;font-weight:600;letter-spacing:.133em;color:var(--brass);text-transform:uppercase;margin-right:22px;}
   .places{display:flex;gap:2px;}
@@ -248,6 +248,7 @@
   .riff-tab .hit,.riff-tab .bar-head{cursor:pointer;}
   .riff-tab .shade{fill:rgba(12,14,16,.58);pointer-events:none;}
   .riff-tab .grip{cursor:ew-resize;}
+  .riff-tab .cursor{fill:none;stroke:var(--teal);stroke-width:1.5;pointer-events:none;}
   .riff-tab .bar-head rect{fill:transparent;}
   .riff-tab .bar-head:hover rect{fill:rgba(79,216,196,.12);}
   .riff-tab .bar-head:hover text{fill:var(--teal);}
@@ -381,7 +382,7 @@
   /* ---- bottom bar ---- */
   .bottombar{
     position:relative;flex:0 0 60px;display:flex;align-items:center;gap:8px;padding:0 var(--pad);
-    background:var(--panel);border-top:1px solid var(--line);
+    border-top:1px solid var(--line);
   }
   .bottombar .step{width:24px;min-height:24px;height:24px;padding:0;touch-action:manipulation;}
   .bottombar .step .icon{width:14px;height:14px;}
@@ -774,7 +775,7 @@
       <span class="riff-info" id="riffHint" role="status"></span>
     </div>
     <div class="riff-bottom">
-      <div class="riff-tab" id="riffTab" tabindex="0" role="group" aria-label="Tab. Arrow keys move the selection, Shift extends it, Shift and Return open the edit menu."></div>
+      <div class="riff-tab" id="riffTab" tabindex="0" role="group" aria-label="Tab. Left and right go from stroke to stroke, up and down from string to string. Type a fret to put it there. Shift extends the selection, Shift and Return open the edit menu."></div>
       <div class="riff-side">
         <div class="field"><label class="group-label" for="riffTempo">Tempo</label>
           <div class="btns"><input id="riffTempo" type="number" min="30" max="400" step="0.1" autocomplete="off">
@@ -992,8 +993,12 @@
   <div class="riff-picked" id="riffPicked"></div>
   <div class="riff-menu-row" id="riffPlaces"><span class="riff-info">Play it at</span><div class="btns" id="riffOptions"></div></div>
   <div class="riff-menu-row" id="riffFretRow"><span class="riff-info">Or type the frets</span><div class="riff-frets" id="riffFrets"></div></div>
-  <button id="riffUp" type="button">Up a fret <kbd>↑</kbd></button>
-  <button id="riffDown" type="button">Down a fret <kbd>↓</kbd></button>
+  <button id="riffUp" type="button">Up a fret <kbd>⌥↑</kbd></button>
+  <button id="riffDown" type="button">Down a fret <kbd>⌥↓</kbd></button>
+  <button id="riffHigher" type="button">Same notes, next string up <kbd>⌘↑</kbd></button>
+  <button id="riffLower" type="button">Same notes, next string down <kbd>⌘↓</kbd></button>
+  <button id="riffEarlier" type="button">Move earlier <kbd>⌘←</kbd></button>
+  <button id="riffLater" type="button">Move later <kbd>⌘→</kbd></button>
   <button id="riffMute" type="button" aria-pressed="false">Palm mute</button>
   <button id="riffAuto" type="button">Back to what Hendrix heard</button>
   <hr>
@@ -3542,7 +3547,7 @@
   // rest, since there's nothing to keep, and the next note wakes them. server.js stores saved riffs as
   // ordinary files. The recorder itself is in riffs.js.
   var riffEl = {};
-  ["Record","Discard","Cut","Save","Status","Retry","Live","LiveVideo","Trim","Tempo","Guess","Key","Half","Double","Beats","Feel","Copy","Clip","Export","Logic","TabInfo","Menu","Edit","Uncut","Whole","Here","Keep","Before","After","Drop","Picked","Hint","Undo","Same","Places","Options","FretRow","Frets","Comment","Down","Up","Mute","Auto","Gone","Tab","Player","Name","Video","Screen","Timeline","Play","Loop","All","Speeds",
+  ["Record","Discard","Cut","Save","Status","Retry","Live","LiveVideo","Trim","Tempo","Guess","Key","Half","Double","Beats","Feel","Copy","Clip","Export","Logic","TabInfo","Menu","Edit","Uncut","Whole","Here","Keep","Before","After","Drop","Picked","Hint","Undo","Same","Places","Options","FretRow","Frets","Comment","Down","Up","Higher","Lower","Earlier","Later","Mute","Auto","Gone","Tab","Player","Name","Video","Screen","Timeline","Play","Loop","All","Speeds",
    "Time","Notes","Info","Delete","Close","Prev","Next","List","Empty","Search","Tuning","Sort","Camera"].forEach(function(k){ riffEl[k] = document.getElementById("riff" + k); });
   var RIFF_KEY = "hendrix_riffs", SPEEDS = [.25, .5, .75, 1];
   var riffPrefs = { camera:"default" };     // camera: "default", "none" or a device id
@@ -3553,7 +3558,7 @@
   var cap = { session:0, stream:null, recorder:null, starting:false, ring:null, take:null, timer:null, saving:0, hush:null, unsent:[],
     works:!!navigator.mediaDevices && !!window.MediaRecorder && /^http/.test(location.protocol), heardAt:performance.now(), resting:false, retry:null, lost:false, savedAs:"" };
   var REST = 10*60000, LONGEST = 10*60;      // seconds
-  var riff = { open:null, list:[], loop:true, before:null, dressed:null, frame:0, saveTimer:null };
+  var riff = { open:null, list:[], loop:true, picks:[], spot:null, string:0, before:null, dressed:null, frame:0, saveTimer:null };
 
   function riffFeed(bytes, count){
     if(!cap.recorder) return;
@@ -4111,13 +4116,17 @@
       if(riff.tabJob !== job || riff.open !== r) return;
       notes.forEach(function(n){ n.t = Math.round((n.t + a)*1000)/1000; });
       if(old) old.notes.forEach(function(was){           // keep corrections made by hand
-        if(!was.at && !was.gone && !was.pmFixed) return;
-        var same = notes.filter(function(n){ return Math.abs(n.t - was.t) < .06; })[0];
+        if(was.added){ if(!was.gone) notes.push(was); return; }
+        if(!was.at && !was.gone && !was.pmFixed && was.heardAt === undefined) return;
+        var heard = was.heardAt === undefined ? was.t : was.heardAt;
+        var same = notes.filter(function(n){ return !n.added && Math.abs(n.t - heard) < .06; })[0];
         if(!same) return;
+        if(was.heardAt !== undefined){ same.heardAt = heard; same.t = was.t; }
         if(was.at) HendrixTab.place(same, was.at, r.open_midi);
         if(was.gone) same.gone = true;
         if(was.pmFixed){ same.pm = was.pm; same.pmFixed = true; }
       });
+      notes.sort(function(p, q){ return p.t - q.t; });
       if(r.di) HendrixTab.palmMutes(sound.getChannelData(0), rate, notes);      // an amp's distortion hides them
       var time = old && old.fixed ? { tempo:old.tempo, start:old.start, feel:old.feel, fixed:true } : HendrixTab.findTempo(notes, r.tempo);
       r.tab = Object.assign({ notes:notes, beats:old ? old.beats : r.beats || 4, comments:old && old.comments || [], cuts:old && old.cuts || [], range:[a, b], mutes:!!r.di }, time);
@@ -4164,6 +4173,7 @@
     riff.geo = { left:left, bar:bar, slot:slot, rowH:rowH, top:top, high:high, rows:rows, perRow:perRow };
     if(riff.bars && riff.bars[1] >= plan.bars.length) riff.bars = null;
     if(riff.beats && riff.beats[1] >= plan.bars.length*tab.beats) riff.beats = null;
+    var cursor = tabCursor();
     var chosenBeats = riff.bars || riff.beats ? pickedBeats() : null, shade = [];
     var beatX = function(k, beat){ return left + k*bar + (beat <= 0 ? 0 : beat >= tab.beats ? bar : 10 + beat*tab.feel*slot); };
     var line = function(x1, y1, x2, y2, c){ out.push('<line x1="'+x1+'" y1="'+y1+'" x2="'+x2+'" y2="'+y2+'" stroke="'+c+'"/>'); };
@@ -4220,6 +4230,11 @@
           riff.spots.push({ t:n.t, x:x, y:y0 - 6, h:high + 12 });
         });
       });
+    }
+    if(cursor){
+      var cx = left + (Math.floor(cursor.slot/plan.perBar) % perRow)*bar + 10 + (cursor.slot % plan.perBar)*slot + slot/2;
+      var cy = Math.floor(cursor.slot/plan.perBar/perRow)*rowH + top + (strings-1-cursor.string)*GAP, cw = Math.max(16, slot);
+      out.push('<rect class="cursor" x="'+(cx-cw/2)+'" y="'+(cy-7)+'" width="'+cw+'" height="14" rx="2"/>');
     }
     riffEl.Tab.innerHTML = plan.bars.length ? '<svg width="'+(left + Math.min(perRow, plan.bars.length)*bar + 2)+'" height="'+(rows*rowH)+'"><rect id="riffHead" width="'+slot+'" height="0" rx="2" fill="rgba(183,156,255,.32)"/>'+out.join("")+shade.join("")+"</svg>" : "";
     if(!riff.drag || riff.drag.still) setSection();        // once a drag is finished
@@ -4283,7 +4298,7 @@
     riffEl.Undo.disabled = !riff.past.length;
     riffEl.Uncut.hidden = !riff.plan.cuts.length && !riff.open.pieces;
     setWords(riffEl.Uncut, riff.open.pieces ? "Restore full recording" : "Bring back deleted bars");
-    riffEl.Hint.textContent = (riff.told || (some || riff.beats ? "" : "Drag across the tab to loop beats, or click a bar number to loop the bar.")) +
+    riffEl.Hint.textContent = (riff.told || (tabCursor() ? "Type a fret" + (n ? ". ⌘↑↓ changes string, ⌘←→ moves it in time." : " to add a note here.") : some || riff.beats ? "" : "Drag across the tab to loop beats, or click a bar number to loop the bar.")) +
       (notes ? " " + notes + (notes === 1 ? " comment" : " comments") + " waiting: ask Claude to fix the comments on this riff." : "");
     if(!some) closeMenu();
     if(riffEl.Menu.hidden) return;
@@ -4306,9 +4321,10 @@
     riffEl.Drop.hidden = !riff.bars || first && last;
     if(riff.bars) label(riffEl.Drop, "Delete " + barWords(), "⌫");
     riffEl.Gone.hidden = !n;
-    label(riffEl.Gone, riff.bars ? "Clear the notes, keep the space" : "Delete " + kind, riff.bars ? "" : "⌫");
-    riffEl.Up.hidden = riffEl.Down.hidden = riffEl.Mute.hidden = !pitched;
-    riffEl.Auto.hidden = !items.some(function(o){ return o.fixed; });
+    label(riffEl.Gone, riff.bars ? "Clear the notes, keep the space" : "Delete " + kind, riff.bars ? "" : tabCursor() && n.shape.length > 1 ? "⌘⌫" : "⌫");
+    riffEl.Up.hidden = riffEl.Down.hidden = riffEl.Higher.hidden = riffEl.Lower.hidden = riffEl.Mute.hidden = !pitched;
+    riffEl.Earlier.hidden = riffEl.Later.hidden = !n;
+    riffEl.Auto.hidden = !items.some(function(o){ return o.fixed && !tab.notes[o.index].added; });
     riffEl.Comment.parentNode.hidden = !n;
     riffEl.Places.hidden = !alike || !n.midis.length;
     riffEl.FretRow.hidden = !alike;
@@ -4390,7 +4406,9 @@
   // first and last, and picks are whatever is in them. riff.beats is the same for beats,
   // counted from the start of the tab. Bars and beats are also what playback loops. anchor and head are the ends
   // of the selection: Shift moves the head.
-  function forgetPicks(){ riff.picks = []; riff.bars = riff.beats = null; riff.told = ""; }
+  // The cursor is one string of the only stroke picked, or of an empty place: riff.spot is
+  // when that is, and riff.string the string, counted from the lowest.
+  function forgetPicks(){ riff.picks = []; riff.bars = riff.beats = riff.spot = null; riff.told = ""; }
   function pickRange(a, b){
     var order = tabItems().map(function(n){ return n.index; }), i = order.indexOf(a), k = order.indexOf(b);
     forgetPicks();
@@ -4440,11 +4458,11 @@
     if(name) on = +name.dataset.note;
     else if(down >= -6) riff.plan.bars[bar].items.forEach(function(n){ if(Math.floor(slot) === n.slot) on = n.index; });
     var grip = e.target.closest && e.target.closest("[data-grip]");
-    return { grip:grip ? +grip.dataset.grip : null, bar:bar, at:bar*riff.plan.perBar + Math.max(0, Math.min(riff.plan.perBar - .01, slot)), note:on, head:on === null && down < -6,
+    return { string:Math.max(0, Math.min(riff.open.open_midi.length - 1, riff.open.open_midi.length - 1 - Math.round(down/GAP))), grip:grip ? +grip.dataset.grip : null, bar:bar, at:bar*riff.plan.perBar + Math.max(0, Math.min(riff.plan.perBar - .01, slot)), note:on, head:on === null && down < -6,
       inside:y >= 0 && y < g.rows*g.rowH && x >= 0 && row*g.perRow + col < count };
   }
   function clickTab(p, e){
-    var only = riff.picks.length === 1 && riff.picks[0] === p.note, had = riff.picks.indexOf(p.note);
+    var c = tabCursor(), only = c && c.on && c.on.index === p.note && c.string === p.string, had = riff.picks.indexOf(p.note);
     if(p.grip !== null) return;
     if(!p.inside) forgetPicks();
     else if(e.shiftKey && riff.bars && p.head) pickBars(riff.barAnchor, p.bar);
@@ -4454,15 +4472,112 @@
       else if(riff.bars && riff.bars[0] === p.bar && riff.bars[1] === p.bar) forgetPicks();
       else pickBars(p.bar, p.bar);
     }
-    else if(p.note === null){ forgetPicks(); riffEl.Video.currentTime = Math.max(0, riff.plan.time(Math.floor(p.at))); }
+    else if(p.note === null){ putCursor(Math.floor(p.at), p.string); riffEl.Video.currentTime = Math.max(0, riff.plan.time(Math.floor(p.at))); }
     else if(e.metaKey){
       riff.bars = riff.beats = null; riff.told = "";
       if(had >= 0) riff.picks.splice(had, 1); else riff.picks.push(p.note);
       riff.anchor = riff.head = p.note;
     }
-    else if(only && !riff.bars && !riff.beats) forgetPicks();
-    else { pickRange(p.note, p.note); riffEl.Video.currentTime = riff.open.tab.notes[p.note].t; }
+    else if(only) forgetPicks();
+    else { pickRange(p.note, p.note); riff.string = p.string; riffEl.Video.currentTime = riff.open.tab.notes[p.note].t; }
   }
+  // ----- the cursor -----
+  function slotOf(n){ return barOf(n.index)*riff.plan.perBar + n.slot; }
+  function strokeIn(slot){ return tabItems().filter(function(n){ return slotOf(n) === slot; })[0]; }
+  function tabCursor(){
+    if(!riff.plan || riff.bars || riff.beats) return null;
+    var on = riff.picks.length === 1 ? pickedItems()[0] : null, slot = on ? slotOf(on) : !riff.picks.length && riff.spot !== null ? riff.plan.slot(riff.spot) : -1;
+    if(slot < 0 || slot >= riff.plan.bars.length*riff.plan.perBar) return null;
+    return { slot:slot, string:Math.min(riff.string, riff.open.open_midi.length - 1), on:on || null };
+  }
+  // The string of a stroke nearest the cursor's, so stepping along lands on notes.
+  function nearString(shape){
+    return shape.reduce(function(best, p){ return best < 0 || Math.abs(p[0] - riff.string) < Math.abs(best - riff.string) ? p[0] : best; }, -1);
+  }
+  function putCursor(slot, string){
+    var there = strokeIn(slot);
+    if(there) pickRange(there.index, there.index);
+    else { forgetPicks(); riff.spot = riff.plan.time(slot + .5); }
+    riff.string = string;
+  }
+  function stepSlot(by){
+    var c = tabCursor();
+    if(!c) return;
+    putCursor(Math.max(0, Math.min(riff.plan.bars.length*riff.plan.perBar - 1, c.slot + by)), c.string);
+    riffEl.Video.currentTime = Math.max(0, riff.plan.time(tabCursor().slot));
+    drawTab();
+  }
+  // Up and down go from string to string. From several strokes, the last one touched.
+  function stepString(by){
+    var c = tabCursor(), all = pickedItems(), n = all.filter(function(o){ return o.index === riff.head; })[0] || all[all.length-1];
+    if(c) riff.string = Math.max(0, Math.min(riff.open.open_midi.length - 1, c.string + by));
+    else if(n){ pickRange(n.index, n.index); if(n.shape.length) riff.string = nearString(n.shape); }
+    drawTab();
+  }
+  // Typing a fret puts it on the cursor's string, adding a stroke if the place is empty.
+  // A second digit soon after makes one number of the two, and one step to undo.
+  function typeFret(digit){
+    var c = tabCursor(), last = riff.typed, now = performance.now(), fret = digit;
+    if(!c) return;
+    var place = c.slot + "/" + c.string;
+    if(last && last.place === place && now - last.at < 900 && last.fret && last.fret*10 + digit <= 24){
+      fret = last.fret*10 + digit;
+      riff.saved = riff.past.pop();
+    }
+    if(!setFret(c, fret)) return;
+    riff.typed = { place:place, at:now, fret:fret };
+  }
+  function setFret(c, fret){
+    var tab = riff.open.tab, open = riff.open.open_midi;
+    if(c.on){
+      eachPicked(function(note, n){
+        HendrixTab.place(note, n.shape.filter(function(p){ return p[0] !== c.string; }).concat([[c.string, fret]]), open);
+      });
+      return true;
+    }
+    var t = Math.round(riff.plan.time(c.slot + .5)*1000)/1000, loop = riff.open.loop;
+    if(t < loop[0] || t >= loop[1]){ riff.told = "That's outside the loop."; drawTab(); return false; }
+    var next = tabItems().filter(function(n){ return slotOf(n) > c.slot; })[0];
+    var at = next ? next.index : tab.notes.findIndex(function(n){ return n.t > t; }), beat = 60/tab.tempo;
+    if(at < 0) at = tab.notes.length;
+    var note = { t:t, d:Math.round(Math.min(beat, (next ? next.t : loop[1]) - t)*1000)/1000, midis:[], added:true };
+    HendrixTab.place(note, [[c.string, fret]], open);
+    tab.notes.splice(at, 0, note);
+    pickRange(at, at);
+    tabChanged();
+    return true;
+  }
+  // The note under the cursor. The last one takes its stroke with it.
+  function deleteNote(){
+    var c = tabCursor(), n = c && c.on, left = n && n.shape.filter(function(p){ return p[0] !== c.string; });
+    if(!n) return;
+    if(n.shape.length && left.length === n.shape.length){ riff.told = "There's no note on that string. ⌘⌫ deletes the whole stroke."; drawTab(); return; }
+    if(left.length) eachPicked(function(note){ HendrixTab.place(note, left, riff.open.open_midi); });
+    else deleteStrokes();
+  }
+  function restringPicked(by){
+    var open = riff.open.open_midi, moved = {}, stuck = false;
+    pickedItems().forEach(function(n){ if(n.midis.length && !(moved[n.index] = HendrixTab.restring(n.shape, by, open))) stuck = true; });
+    if(stuck){ riff.told = "That can't be played one string " + (by > 0 ? "up." : "down."); drawTab(); return; }
+    riff.string = Math.max(0, Math.min(open.length - 1, riff.string + by));
+    eachPicked(function(note, n){ if(moved[n.index]) HendrixTab.place(note, moved[n.index], open); });
+  }
+  // One place earlier or later, landing right on it. Strokes never pass each other.
+  function movePicked(by){
+    var items = pickedItems(), tab = riff.open.tab, loop = riff.open.loop, most = riff.plan.bars.length*riff.plan.perBar, to = {};
+    var free = items.length && items.every(function(n){
+      var slot = slotOf(n) + by, there = strokeIn(slot), t = to[n.index] = Math.round(riff.plan.time(slot + .5)*1000)/1000;
+      return slot >= 0 && slot < most && t >= loop[0] && t < loop[1] && (!there || riff.picks.indexOf(there.index) >= 0);
+    });
+    if(!free){ riff.told = items.length ? "There's no room to move " + (items.length > 1 ? "them" : "it") + " that way." : ""; drawTab(); return; }
+    var comments = (tab.comments || []).map(function(c){ return c.at.slice(); });
+    eachPicked(function(note, n){
+      comments.forEach(function(at, i){ at.forEach(function(t, k){ if(Math.abs(t - n.t) < .03) tab.comments[i].at[k] = to[n.index]; }); });
+      if(!note.added && note.heardAt === undefined) note.heardAt = note.t;
+      note.t = to[n.index];
+    });
+  }
+
   // Arrow keys: along the tab, or with Shift, stretch the selection.
   function stepPicked(by, stretch){
     var order = tabItems().map(function(n){ return n.index; }), last = riff.plan.bars.length - 1;
@@ -4474,8 +4589,13 @@
       var beat = riff.beatHead + by;
       pickBeats(stretch ? riff.beatAnchor : beat, beat);
     } else {
-      var to = riff.picks.length ? order[Math.max(0, Math.min(order.length - 1, order.indexOf(riff.head) + by))] : order[by > 0 ? 0 : order.length - 1];
+      var c = tabCursor(), beside = c && !c.on && tabItems().filter(function(n){ return by > 0 ? slotOf(n) > c.slot : slotOf(n) < c.slot; });
+      if(beside && !beside.length) return;
+      var to = beside ? beside[by > 0 ? 0 : beside.length - 1].index :
+        riff.picks.length ? order[Math.max(0, Math.min(order.length - 1, order.indexOf(riff.head) + by))] : order[by > 0 ? 0 : order.length - 1];
       pickRange(stretch && riff.picks.length ? riff.anchor : to, to);
+      var on = tabCursor();
+      if(on && on.on.shape.length) riff.string = nearString(on.on.shape);
       if(!stretch) riffEl.Video.currentTime = riff.open.tab.notes[to].t;
     }
     drawTab();
@@ -4597,13 +4717,14 @@
     tabChanged(true);
   }
   function deleteStrokes(){
-    var n = riff.picks.length;
+    var n = riff.picks.length, c = tabCursor();
     if(!n) return;
     closeMenu(true);
     riff.picks.forEach(function(i){ riff.open.tab.notes[i].gone = true; });
     forgetPicks();
     riff.told = n + (n === 1 ? " stroke" : " strokes") + " deleted. Undo brings " + (n === 1 ? "it" : "them") + " back.";
     tabChanged();
+    if(c){ putCursor(c.slot, c.string); drawTab(); }         // so another can be typed there
   }
 
   function undoTab(){
@@ -4616,12 +4737,15 @@
       return;
     }
     riff.saved = riff.past.pop();
-    var was = JSON.parse(riff.saved);
+    var was = JSON.parse(riff.saved), c = tabCursor(), spot = c && riff.plan.time(c.slot + .5);
+    if(was.tab.notes.length !== riff.open.tab.notes.length) forgetPicks();       // strokes were added, so the numbers have shifted
+    else c = null;
     riff.tabJob = null;
     riff.bars = riff.beats = null; riff.told = "";
     riff.open.tab = was.tab; riff.open.loop = was.loop;
     keepRiff(was);
     drawTab();
+    if(c && riff.plan.slot(spot) >= 0){ putCursor(riff.plan.slot(spot), c.string); drawTab(); }
   }
   function setTempo(bpm){
     if(!(bpm >= 30 && bpm <= 400)) return;
@@ -4871,7 +4995,7 @@
     var spots = riff.bars ? [] : pickedItems().map(function(n){ return barOf(n.index)*riff.plan.perBar + n.slot; });
     var between = riff.beats ? beatAt(p.at) >= riff.beats[0] && beatAt(p.at) <= riff.beats[1] : spots.length > 1 && p.at >= spots[0] && p.at <= spots[spots.length-1] + 1;
     if(p.inside && !inBars){
-      if(p.note !== null && riff.picks.indexOf(p.note) < 0) pickRange(p.note, p.note);
+      if(p.note !== null && riff.picks.indexOf(p.note) < 0){ pickRange(p.note, p.note); riff.string = p.string; }
       else if(p.note === null && (p.head || !between)) pickBars(p.bar, p.bar);
     }
     drawTab();
@@ -4879,14 +5003,21 @@
   });
   riffEl.Tab.addEventListener("keydown", function(e){
     if(!riff.open || !riff.open.tab || !riff.plan || !riff.plan.bars.length) return;
-    var some = riff.picks.length || riff.bars || riff.beats, command = e.metaKey || e.ctrlKey;
-    if((e.key === "ArrowLeft" || e.key === "ArrowRight") && (some || tabbed)) stepPicked(e.key === "ArrowLeft" ? -1 : 1, e.shiftKey);
+    var c = tabCursor(), some = riff.picks.length || riff.bars || riff.beats || c, command = e.metaKey || e.ctrlKey;
+    var along = { ArrowLeft:-1, ArrowRight:1 }[e.key], across = { ArrowDown:-1, ArrowUp:1 }[e.key];
+    if(along && command && some) movePicked(along);
+    else if(along && e.altKey && c) stepSlot(along);
+    else if(along && !command && (some || tabbed)) stepPicked(along, e.shiftKey);
+    else if(across && command && some) restringPicked(across);
+    else if((e.key === "Delete" || e.key === "Backspace") && command && riff.picks.length && !riff.bars) deleteStrokes();
     else if(command && e.key.toLowerCase() === "a"){ pickBars(0, riff.plan.bars.length - 1); drawTab(); }
     else if(!some || command) return;
-    else if(e.key === "ArrowUp" || e.key === "ArrowDown") shiftPicked(e.key === "ArrowUp" ? 1 : -1);
+    else if(across && e.altKey) shiftPicked(across);
+    else if(across) stepString(across);
+    else if(c && /^[0-9]$/.test(e.key)) typeFret(+e.key);
     else if(e.key === "Enter" && e.shiftKey){ var box = riffEl.Edit.getBoundingClientRect(); openMenu(box.left, box.bottom + 4); }
     else if(e.key === "Escape"){ forgetPicks(); drawTab(); }
-    else if(e.key === "Delete" || e.key === "Backspace"){ if(riff.bars) deleteBars(); else deleteStrokes(); }
+    else if(e.key === "Delete" || e.key === "Backspace"){ if(riff.bars) deleteBars(); else if(c) deleteNote(); else deleteStrokes(); }
     else return;
     e.preventDefault();
   });
@@ -4934,6 +5065,10 @@
   });
   riffEl.Down.addEventListener("click", function(){ shiftPicked(-1); });
   riffEl.Up.addEventListener("click", function(){ shiftPicked(1); });
+  riffEl.Higher.addEventListener("click", function(){ restringPicked(1); });
+  riffEl.Lower.addEventListener("click", function(){ restringPicked(-1); });
+  riffEl.Earlier.addEventListener("click", function(){ movePicked(-1); });
+  riffEl.Later.addEventListener("click", function(){ movePicked(1); });
   riffEl.Mute.addEventListener("click", function(){
     var on = riffEl.Mute.getAttribute("aria-pressed") !== "true";
     eachPicked(function(note){ if(note.midis.length){ note.pm = on; note.pmFixed = true; } });

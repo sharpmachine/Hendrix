@@ -416,6 +416,8 @@ function checkTab(tab){
     throw new Error("That isn't a valid tab.");
   return tab;
 }
+// A note moved by hand remembers when it was heard, which has to follow any trim.
+const heardAt = (n, moved) => n.heardAt === undefined ? n : { ...n, heardAt:moved(n.heardAt) };
 const NOTE_NAMES = ["C","C#","D","D#","E","F","F#","G","G#","A","A#","B"];
 const pitch = (m) => NOTE_NAMES[m % 12] + (Math.floor(m / 12) - 1);
 function describeTab(riff){
@@ -498,7 +500,7 @@ async function trimRiff(id, { from, to }){
   riff.events = move(riff.events); riff.chords = move(riff.chords);
   if(riff.loop) riff.loop = [Math.max(0, shift(riff.loop[0])), Math.min(length, shift(riff.loop[1]))];
   if(!riff.loop || riff.loop[1] - riff.loop[0] < .3) riff.loop = [0, length];
-  if(riff.tab) riff.tab = { ...riff.tab, start:shift(riff.tab.start), range:riff.tab.range && riff.tab.range.map(shift), notes:move(riff.tab.notes),
+  if(riff.tab) riff.tab = { ...riff.tab, start:shift(riff.tab.start), range:riff.tab.range && riff.tab.range.map(shift), notes:move(riff.tab.notes).map((n) => heardAt(n, shift)),
     cuts:(riff.tab.cuts || []).map((c) => c.map(shift)), comments:(riff.tab.comments || []).map((c) => ({ ...c, at:c.at.map(shift) })) };
   const { id:_, ...rest } = riff;
   await writeRiff(id, rest);
@@ -638,7 +640,7 @@ function cutRiff(id, pieces){
     if(riff.tab){
       const { cuts, ...tab } = riff.tab;
       riff.tab = { ...tab, start:t(tab.start), range:tab.range && tab.range.map(t), fixed:true,        // the tempo was good enough to cut by
-        notes:tab.notes.filter((n) => inside(n.t)).map((n) => ({ ...n, t:t(n.t), d:Math.max(.02, Math.round((t(n.t + n.d) - t(n.t)) * 1000) / 1000) })),
+        notes:tab.notes.filter((n) => inside(n.t)).map((n) => ({ ...heardAt(n, t), t:t(n.t), d:Math.max(.02, Math.round((t(n.t + n.d) - t(n.t)) * 1000) / 1000) })),
         comments:(tab.comments || []).map((c) => ({ ...c, at:c.at.filter(inside).map(t) })).filter((c) => c.at.length) };
     }
     return save(id, riff);
@@ -654,13 +656,15 @@ function uncutRiff(id, all){
     await remake(id, now, first ? null : was.pieces, async () => { if(!first) await writeHistory(id, history); });
     const riff = { ...was, id, name:now.name, notes:now.notes };
     if(all && riff.tab && now.tab){
-      const pieces = now.pieces, { tempo, feel, beats, fixed } = now.tab, near = (t) => riff.tab.notes.findIndex((n) => Math.abs(n.t - t) < .012);
+      const pieces = now.pieces, { tempo, feel, beats, fixed } = now.tab, near = (t) => riff.tab.notes.findIndex((n) => Math.abs((n.heardAt === undefined ? n.t : n.heardAt) - t) < .012);
       riff.tab = { ...riff.tab, tempo, feel, beats, fixed, start:Math.round(back(pieces, now.tab.start) * 1000) / 1000, notes:riff.tab.notes.slice() };
       delete riff.tab.cuts;
       for(const n of now.tab.notes){
-        const t = back(pieces, n.t), i = near(t);
-        if(i >= 0) riff.tab.notes[i] = { ...n, t:riff.tab.notes[i].t, d:riff.tab.notes[i].d };
+        const t = Math.round(back(pieces, n.t) * 1000) / 1000, moved = n.heardAt !== undefined, i = near(moved ? back(pieces, n.heardAt) : t), was = riff.tab.notes[i];
+        if(was) riff.tab.notes[i] = moved ? { ...n, t, d:was.d, heardAt:was.heardAt === undefined ? was.t : was.heardAt } : { ...n, t:was.t, d:was.d };
+        else if(n.added) riff.tab.notes.push({ ...n, t });
       }
+      riff.tab.notes.sort((a, b) => a.t - b.t);
       const gone = (c) => !c.at.some((t) => pieces.some(([a, b]) => t >= a && t < b));
       riff.tab.comments = (riff.tab.comments || []).filter(gone).concat((now.tab.comments || []).map((c) => ({ ...c, at:c.at.map((t) => Math.round(back(pieces, t) * 1000) / 1000) })));
     }
