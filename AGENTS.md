@@ -30,7 +30,7 @@ Do the first two steps for everyone. Ask before the rest: each one is optional, 
 
 - **Where things are:** "Under the hood" in the README lists the files. Colors and fonts are the variables at the top of the styles in `index.html`.
 - **Seeing a change:** reload the page. Changes to `server.js`, `plan.js`, `shapes.js`, `chords.js` or `tab.js` need the server restarted.
-- **After changing `plan.js`:** run `node --test tests/*.test.js`.
+- **After changing `plan.js` or `tab.js`:** run `node --test tests/*.test.js`.
 - **From a design:** `design/Hendrix.fig` has every screen but Today, Plan and the practice timer. If the person has changed it, read it through their design app's MCP server, or ask for pictures of the screens they changed. Match the look and keep how things work.
 - **After changing how it looks:** `node scripts/readme-tour.mjs` redraws the README's numbered pictures (Mac, with Chrome).
 

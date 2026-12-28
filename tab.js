@@ -296,7 +296,8 @@
     { name:"Harmonic Minor",    iv:[0,2,3,5,7,8,11], lean:.01 },
     { name:"Phrygian Dominant", iv:[0,1,4,5,7,8,10], lean:0 },
     { name:"Lydian",            iv:[0,2,4,6,7,9,11], lean:-.01 },
-    { name:"Locrian",           iv:[0,1,3,5,6,8,10], lean:-.05 }
+    { name:"Locrian",           iv:[0,1,3,5,6,8,10], lean:-.05 },
+    { name:"Double Harmonic Major", iv:[0,1,4,5,7,8,11], lean:-.02 }
   ];
   var MINOR_NAMES = ["C","C♯","D","E♭","E","F","F♯","G","G♯","A","B♭","B"], MAJOR_NAMES = ["C","D♭","D","E♭","E","F","F♯","G","A♭","A","B♭","B"];
 

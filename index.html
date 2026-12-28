@@ -4455,7 +4455,7 @@
     riffEl.Undo.disabled = !riff.past.length;
     riffEl.Uncut.hidden = !riff.plan.cuts.length && !riff.open.pieces;
     setWords(riffEl.Uncut, riff.open.pieces ? "Restore full recording" : "Bring back deleted bars");
-    riffEl.Hint.textContent = (riff.told || (tabCursor() ? "Type a fret" + (n ? ". ⌘↑↓ changes string, ⌘←→ moves it in time." : " to add a note here.") : some || riff.beats ? "" : "Drag across the tab to loop beats, or click a bar number to loop the bar.")) +
+    riffEl.Hint.textContent = (riff.told || (tabCursor() ? "Type a fret" + (n ? ". ⌘↑↓ changes string, ⌘←→ moves it in time." : " to add a note here.") : "")) +
       (notes ? " " + notes + (notes === 1 ? " comment" : " comments") + " waiting: ask Claude to fix the comments on this riff." : "");
     if(!some) closeMenu();
     if(riffEl.Menu.hidden) return;
