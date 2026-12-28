@@ -102,13 +102,20 @@
   main{flex:1;min-height:0;position:relative;display:flex;flex-direction:column;gap:var(--pad);padding:var(--pad);overflow:auto;}
   main > *{flex:0 0 auto;}
   body:not([data-screen="neck"]) .keybar,
-  body:not([data-screen="neck"]):not([data-screen="shape"]) .shown,
-  body:not([data-screen="find"]):not([data-screen="shapes"]):not([data-screen="shape"]) .practice-head,
+  body:not([data-screen="neck"]):not([data-screen="shape"]) #shownBar,
+  body:is([data-screen="neck"],[data-screen="riffs"],[data-screen="riff"],[data-screen="settings"]) .practice-head,
   body:not([data-screen="shape"]) #shapeHead,
-  body:not([data-screen="find"]) .quiz,
-  body:not([data-screen="find"]) .slowest,
-  body:not([data-screen="neck"]):not([data-screen="find"]):not([data-screen="shape"]) .scroller,
-  body:not([data-screen="neck"]):not([data-screen="find"]):not([data-screen="shape"]) .viz-row,
+  body:not([data-screen="find"]):not([data-screen="session"].asking) .quiz,
+  body:not([data-screen="find"]) .slowest:not(#countsRow),
+  body:not([data-screen="drill"]) #countsRow,
+  body:not(:is([data-screen="neck"],[data-screen="find"],[data-screen="shape"],[data-screen="session"],[data-screen="drill"])) :is(.scroller,.viz-row),
+  body:not([data-screen="session"]):not([data-screen="drill"]) :is(.session,.session-bar),
+  body[data-screen="session"].asking .session,
+  body:not([data-screen="session"]) .under-neck,
+  body:not([data-screen="session"]) .quiz :is(#sessionTime,#sessionPause,#sessionDone),
+  body:not([data-screen="today"]) #todayPage,
+  body:not([data-screen="plan"]) #planPage,
+  body:not([data-screen="changes"]) #changesPage,
   body:not([data-screen="shapes"]) #shapesPage,
   body:not([data-screen="riffs"]) #riffLibrary,
   body:not([data-screen="riff"]) #riffPlayer,
@@ -177,7 +184,7 @@
   .practice-head select{width:150px;}
   .practice-head select + select{width:130px;}
   .head-set{display:flex;gap:12px;}
-  body:not([data-screen="shapes"]) #shapeFilters,body:not([data-screen="find"]) #quizFilters{display:none;}
+  body:not([data-screen="shapes"]) #shapeFilters,body:not([data-screen="find"]) #quizFilters,body:is([data-screen="find"],[data-screen="shapes"],[data-screen="shape"]) #planHead{display:none;}
   body[data-screen="shape"] :is(#shownSave,#shownClear){display:none;}
   .quiz{display:flex;align-items:center;gap:15px;height:84px;padding:0 18px;background:var(--panel);border:1px solid var(--line);}
   .quiz-note{font-family:var(--title);font-weight:700;font-size:46px;line-height:1;color:var(--bone);}
@@ -193,7 +200,83 @@
   .slowest-text span{font-size:11px;color:var(--muted);}
   .slow-note{display:flex;align-items:center;gap:14px;height:44px;padding:0 14px;background:var(--panel);font-size:11.5px;color:var(--muted);}
   .slow-note b{font-family:var(--title);font-weight:700;font-size:28px;line-height:1;color:var(--bone);}
-  #slowestGo{margin-left:auto;}
+  #slowestGo,#changeChords{margin-left:auto;}
+  #countsRow .slow-note.best b{color:var(--teal);}
+  body:is([data-screen="find"],[data-screen="session"],[data-screen="drill"]) .viz-row{min-height:247px;}
+
+  /* ---- the practice plan ---- */
+  button.go{background:var(--brass);border-color:var(--brass);color:#17120C;font-weight:600;}
+  button.go:hover:not(:disabled){border-color:var(--bone);}
+  #planHead{position:relative;align-items:center;}
+  #planSaid,#planNote{display:flex;align-items:center;gap:12px;}
+  #planNote{color:var(--muted);font-size:11.5px;}
+  #planMoveMenu{right:0;top:38px;padding:7px;width:310px;}
+  #planMoveMenu .item{flex-direction:column;align-items:flex-start;gap:3px;padding:8px;}
+  #planMoveMenu b{font-weight:600;} #planMoveMenu span{color:var(--muted);font-size:11px;}
+  #todayPage{overflow:auto;}
+  .day-head{display:flex;align-items:center;gap:12px;margin:8px 0 14px;}
+  .day-head > div{margin-right:auto;min-width:0;}
+  .day-head h1{white-space:normal;line-height:1.1;padding:4px 0;}
+  .day-sub,.day-long{margin:0;font-size:13.5px;color:var(--muted);}
+  .day-cols{display:flex;align-items:flex-start;gap:16px;}
+  .day-main{flex:1;min-width:0;display:flex;flex-direction:column;gap:14px;}
+  .day-main > .hint{margin:0;}
+  .day-steps{border:1px solid var(--line);}
+  .day-step{display:flex;align-items:center;gap:14px;min-height:76px;padding:16px 22px 16px 18px;}
+  .day-step + .day-step{border-top:1px solid var(--line);}
+  .day-step.off p{margin:0;color:var(--muted);}
+  .day-minutes{flex:0 0 78px;display:flex;align-items:baseline;gap:7px;font-size:11px;color:var(--muted);}
+  .day-minutes b{font-family:var(--title);font-size:28px;line-height:1;color:var(--bone);}
+  .day-minutes .icon{color:var(--text);}
+  .day-words{flex:1;min-width:0;}
+  .day-words b{font-size:14px;font-weight:600;color:var(--bone);}
+  .day-words p{margin:7px 0 0;line-height:1.5;max-width:820px;}
+  .day-words p.quietly{color:var(--muted);}
+  .day-words input{display:block;width:420px;max-width:100%;height:30px;margin-top:10px;}
+  .day-check{display:flex;align-items:center;flex-wrap:wrap;gap:14px;padding:16px 18px;background:var(--panel);border:1px solid var(--line);line-height:1.5;color:var(--muted);}
+  .day-check > b{color:var(--text);font-weight:600;} .day-check > span{flex:1;min-width:240px;}
+  .day-check .day-words{min-width:260px;} .day-check .day-words p:not(.quietly){color:var(--text);}
+  .day-check .day-answer{flex:0 0 auto;min-width:0;color:var(--teal);}
+  .day-week{flex:0 0 288px;display:flex;flex-direction:column;align-items:flex-start;padding:16px;background:var(--panel);border:1px solid var(--line);}
+  .day-week > .group-label{margin-bottom:8px;}
+  .week-day{display:flex;align-items:center;gap:10px;width:100%;min-height:34px;border-bottom:1px solid var(--line);color:var(--muted);}
+  .week-day span{flex:0 0 34px;} .week-day b{flex:1;min-width:0;font-weight:400;color:var(--text);overflow:hidden;text-overflow:ellipsis;white-space:nowrap;}
+  .week-day.did b,.week-day.off b{color:var(--muted);} .week-day.on span{color:var(--brass);font-weight:600;} .week-day.on b{color:var(--bone);font-weight:600;}
+  .week-day .icon{color:var(--text);}
+  .day-week .hint{margin:14px 0;}
+
+  .units{display:flex;gap:4px;margin-bottom:8px;}
+  .units .unit{flex:1 1 0;min-width:0;flex-direction:column;align-items:stretch;gap:8px;padding:0;border:0;border-radius:0;background:none;text-align:left;}
+  .units .unit > i,.session-bar > i{display:block;height:6px;background:var(--panel);}
+  .units .unit > i > i,.session-bar > i > i{display:block;height:100%;width:0;background:var(--brass);}
+  .units span{font-size:11px;font-weight:400;color:var(--muted);overflow:hidden;text-overflow:ellipsis;} .units span.on{color:var(--bone);font-weight:500;} .units .unit:hover span{color:var(--text);}
+  .list tr.unit-head th.unit-name{position:static;height:38px;padding:12px 14px 0;} .list tbody tr.unit-head,.list.plan-list tbody tr{cursor:default;}
+  .unit-head h3{color:var(--brass);} .list tbody tr.unit-head:hover{background:none;}
+  .list.plan-list td{height:40px;color:var(--text);}
+  .list.plan-list th:nth-child(1){width:4.3%;} .list.plan-list th:nth-child(2){width:7.4%;} .list.plan-list th:nth-child(3){width:25%;} .list.plan-list th:nth-child(4){width:15.6%;} .list.plan-list th:nth-child(5){width:15.6%;} .list.plan-list th:nth-child(6){width:auto;} .list.plan-list th:nth-child(7){width:96px;}
+  .list.plan-list tr.past td{color:var(--muted);} .list tbody tr.now{background:var(--panel);} .list tr.now td{color:var(--bone);font-weight:600;}
+  .list tr.now td.ends{color:var(--brass);} .list td.ends{color:var(--muted);} .ends .icon{color:var(--text);vertical-align:middle;}
+  .list.plan-list td input{width:100%;height:28px;font-weight:400;}
+  .topic{display:flex;align-items:center;gap:8px;height:30px;margin:0 -9px;padding:0 9px;border:1px solid transparent;}
+  .topic span{overflow:hidden;text-overflow:ellipsis;}
+  .topic:has(.grip){cursor:grab;touch-action:none;} .dragging-topic,.dragging-topic *{cursor:grabbing !important;user-select:none;}
+  .grip{min-height:0;padding:0;border:0;background:none;color:var(--muted);cursor:inherit;} .topic:hover .grip{color:var(--text);}
+  .topic.taking{border-color:var(--brass);background:var(--screen);color:var(--bone);font-weight:600;} .topic.giving{border-color:var(--line);color:var(--muted);font-weight:400;}
+  .swapping .starts,.swapping .grip{color:var(--brass) !important;}
+  .song{min-height:0;max-width:100%;padding:4px 0;border:0;background:none;font-weight:inherit;overflow:hidden;text-overflow:ellipsis;display:block;} .song.wanted{color:var(--brass);} .song.later{color:var(--muted);} .song:hover{color:var(--bone);}
+  .list.changes-list th:nth-child(1){width:28.3%;} .list.changes-list th:nth-child(2){width:32.6%;} .list.changes-list th:nth-child(3){width:14%;} .list.changes-list th:nth-child(4){width:auto;}
+  .list.changes-list td{height:43px;} .list.changes-list td:nth-child(2){color:var(--muted);} .list.changes-list .name{font-size:12.5px;font-weight:500;} .list.changes-list tr.now .name{font-weight:600;color:var(--bone);} .list.changes-list tr.now td:nth-child(2){color:var(--bone);}
+  .list.changes-list td.best{color:var(--teal);}
+  .add-pair{display:flex;align-items:center;gap:8px;} .add-pair input:nth-child(-n+2){width:200px;} .add-pair input:nth-child(3){width:260px;} .add-pair .bad{color:#E58B7B;overflow:hidden;text-overflow:ellipsis;}
+
+  .session{display:flex;align-items:center;gap:20px;min-height:84px;padding:10px 18px;background:var(--panel);border:1px solid var(--line);}
+  .session-time,.session-count{font-family:var(--title);font-weight:700;font-size:46px;line-height:1;color:var(--bone);font-variant-numeric:tabular-nums;}
+  .quiz .session-time{margin-right:8px;}
+  .session-count{color:var(--teal);} .session-count-words{color:var(--muted);}
+  .session-words{flex:1;min-width:0;display:flex;flex-direction:column;gap:8px;}
+  .session-words b{font-size:14px;font-weight:600;color:var(--bone);} .session-words span{line-height:1.45;color:var(--muted);}
+  .session-bar{display:flex;gap:4px;} .session-bar > i{flex:1 1 0;height:4px;}
+  .under-neck{display:flex;gap:15px;line-height:1.5;color:var(--muted);} .under-neck b{color:var(--text);font-weight:600;white-space:nowrap;}
 
   /* ---- lists: riffs and saved shapes ---- */
   .page{flex:1 1 0;min-height:0;display:flex;flex-direction:column;}
@@ -451,6 +534,7 @@
   .note.shown{transition:none;}
   .note.shown.sounding,.note.shown.emphasis.sounding{background:#B79CFF;color:#160D2B;border-color:#E3D8FF;z-index:3;box-shadow:0 0 0 3px rgba(183,156,255,.35),0 0 14px 2px rgba(183,156,255,.5);}
   .note.shown.emphasis{background:var(--bone);border-color:var(--bone);box-shadow:0 0 0 3px rgba(201,135,63,.9);}
+  .note.shown.quiet{box-shadow:none;} .note.shown.quiet:not(.emphasis){background:#3B3730;color:#A8A199;border-color:#4A443C;font-weight:500;z-index:0;}
   /* note being played, from live detection */
   .note.playing{
     background:var(--teal);color:#08201C;border-color:#B8FFF3;font-weight:700;z-index:2;opacity:1;
@@ -465,8 +549,11 @@
 
   @media (prefers-reduced-motion:reduce){*{transition:none !important;}}
   @media (max-width:1100px){
+    .list.plan-list th:nth-child(1){width:52px;} .list.plan-list th:nth-child(2){width:80px;} .list.plan-list th:nth-child(1),.list.plan-list td:nth-child(1){padding-right:0;}
     .notices{display:none;} .notices:has(.bad){display:flex;}
     .quiz-lead{display:none;}
+    .day-cols{flex-direction:column;align-items:stretch;} .day-week{flex:0 0 auto;}
+    .units span{font-size:10px;}
   }
 
   /* ================= SIMPLE VIEW =================
@@ -549,6 +636,7 @@
   <symbol id="i-minus" viewBox="0 0 24 24"><path d="M5 12h14"/></symbol>
   <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14"/></symbol>
   <symbol id="i-down" viewBox="0 0 24 24"><path d="M6 9l6 6 6-6"/></symbol>
+  <symbol id="i-grip" viewBox="0 0 24 24"><path fill="currentColor" stroke-width="1" d="M8.5 5h.01M15.5 5h.01M8.5 12h.01M15.5 12h.01M8.5 19h.01M15.5 19h.01" style="stroke-width:3.4"/></symbol>
   <symbol id="i-stop" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="3" fill="currentColor"/></symbol>
   <symbol id="i-pause" viewBox="0 0 24 24"><path fill="currentColor" d="M6 5h3v14H6zM15 5h3v14h-3z"/></symbol>
 </svg>
@@ -620,9 +708,21 @@
   <!-- practice -->
   <div class="practice-head">
     <nav class="tabs" aria-label="Practice">
+      <button class="tab" type="button" data-screen="today">Today</button>
+      <button class="tab" type="button" data-screen="plan">Plan</button>
       <button class="tab" type="button" data-screen="find">Find the Note</button>
       <button class="tab" type="button" data-screen="shapes">Saved shapes</button>
     </nav>
+    <div class="head-set" id="planHead">
+      <span id="planSaid" role="status"></span>
+      <span id="planNote"></span>
+      <button id="planMoveBtn" type="button" hidden>Move plan a week</button>
+      <button id="planEdit" type="button" aria-pressed="false" hidden><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>Edit plan</button>
+      <div class="popover" id="planMoveMenu" hidden>
+        <button class="item" type="button" data-move="wait"><b>Start this week next week</b><span>Take this week off. Everything waits.</span></button>
+        <button class="item" type="button" data-move="redo"><b>Do last week’s now</b><span>You missed it, so this week’s follows it.</span></button>
+      </div>
+    </div>
     <div class="head-set" id="quizFilters">
       <select id="quizPool" autocomplete="off" aria-label="Notes to find">
         <option value="all">All 12 notes</option>
@@ -648,6 +748,44 @@
     <span class="quiz-feedback" id="quizFeedback" aria-live="polite"></span>
     <button id="quizShow" type="button"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>Show me</button>
     <button id="quizSkip" type="button"><svg class="icon" aria-hidden="true"><use href="#i-skip"/></svg>Skip</button>
+  </div>
+
+  <!-- a step of the day, or a minute of chord changes. The clock and buttons move to Find the Note's panel for its step -->
+  <div class="session" id="sessionPanel">
+    <span class="session-time" id="sessionTime" role="timer"></span>
+    <div class="session-words"><b id="sessionTitle"></b><span id="sessionText"></span></div>
+    <span class="session-count" id="sessionCount" aria-live="off"></span>
+    <span class="session-count-words" id="sessionCountWords"></span>
+    <button id="sessionAdd" type="button" title="For a clean one Hendrix didn't hear">Add one</button>
+    <button id="drillGo" type="button"><svg class="icon" aria-hidden="true"><use href="#i-play"/></svg><span></span></button>
+    <button id="sessionPause" type="button"><svg class="icon" aria-hidden="true"><use href="#i-pause"/></svg><span></span></button>
+    <button id="sessionDone" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg>Done</button>
+  </div>
+  <div class="session-bar" id="sessionBar" aria-hidden="true"></div>
+
+  <div class="page" id="todayPage"></div>
+
+  <div class="page" id="planPage">
+    <div class="units" id="planUnits"></div>
+    <div class="list-wrap">
+      <table class="list plan-list">
+        <thead><tr><th class="group-label">Week</th><th class="group-label">Starts</th><th class="group-label">Theory</th><th class="group-label">Course</th><th class="group-label">Song</th><th class="group-label">Fretboard notes</th><th></th></tr></thead>
+        <tbody id="planRows"></tbody>
+      </table>
+      <div class="empty" id="planEmpty" hidden></div>
+    </div>
+  </div>
+
+  <div class="page" id="changesPage">
+    <div class="day-head"><div><h1>Chord changes</h1><p class="day-sub" id="changesTuning"></p></div>
+      <button id="changesAdd" type="button"><svg class="icon" aria-hidden="true"><use href="#i-plus"/></svg>Add your own</button></div>
+    <div class="list-wrap">
+      <table class="list changes-list">
+        <thead><tr><th class="group-label">Change</th><th class="group-label">What makes it eerie</th><th class="group-label">Best</th><th></th></tr></thead>
+        <tbody id="changesList"></tbody>
+      </table>
+      <div class="empty" id="changesEmpty" hidden></div>
+    </div>
   </div>
 
   <div class="riff-head" id="shapeHead">
@@ -688,18 +826,25 @@
     <div class="shown-tab" id="shownTab" hidden></div>
   </div>
 
+  <!-- under the neck, above the visualizer -->
+  <div class="slowest">
+    <div class="slowest-text"><b>Your slowest notes</b><span id="quizScore"></span></div>
+    <div class="btns" id="slowestNotes"></div>
+    <button id="slowestGo" class="main" type="button">Practice these</button>
+  </div>
+  <div class="under-neck" id="underNeck"></div>
+  <div class="slowest" id="countsRow">
+    <div class="slowest-text"><b>Your counts</b><span>Goal: 30 a minute</span></div>
+    <div class="btns" id="countsList"></div>
+    <button id="changeChords" class="main" type="button"><svg class="icon" aria-hidden="true"><use href="#i-edit"/></svg>Change chords</button>
+  </div>
+
   <div class="viz-row" id="vizRow">
     <div class="viz-stage" id="vizStage">
       <button id="vizFullscreen" class="icon-only" type="button" aria-label="Fill the screen" title="Fill the screen. Esc to come back"><svg class="icon" aria-hidden="true"><use href="#i-expand"/></svg></button>
       <div class="viz-placeholder" id="vizPlaceholder"></div>
     </div>
   </div>
-  <div class="slowest">
-    <div class="slowest-text"><b>Your slowest notes</b><span id="quizScore"></span></div>
-    <div class="btns" id="slowestNotes"></div>
-    <button id="slowestGo" class="main" type="button">Practice these</button>
-  </div>
-
   <div class="page" id="shapesPage">
     <div class="list-wrap">
       <table class="list">
@@ -1027,6 +1172,7 @@
 <script src="sampler.js"></script>
 <script src="riffs.js"></script>
 <script src="tab.js"></script>
+<script src="plan.js"></script>
 <script>
 (function(){
   "use strict";
@@ -1206,7 +1352,7 @@
         root:root().name, scale:scale().id, chord:state.chord,
         label:state.label, position:state.position,
         bpm:metro.bpm, beats:metro.beatsPerMeasure, accent:metro.accentFirst,
-        view:{ riff:"riffs", shape:"shapes", settings:"neck" }[view] || view
+        view:{ riff:"riffs", shape:"shapes", settings:"neck", session:"today", drill:"today" }[view] || view
       }));
     }catch(e){}
   }
@@ -1557,6 +1703,7 @@
     });
 
     paint();
+    if(view === "session" || view === "drill") dressPractice();      // what's on the neck belongs to the old tuning
   }
 
   // State for the practice mode further down; the board painting needs it too.
@@ -1613,7 +1760,7 @@
     setIcon(shownEl.save, shown.saved ? "bookmarked" : "bookmark");
     setWords(shownEl.save, shown.saved ? "Saved to Practice" : "Save to Practice");
     shown.notes.forEach(function(n){
-      placeMarker(n.row, n.fret, "shown" + (n.emphasis ? " emphasis" : ""),
+      placeMarker(n.row, n.fret, "shown" + (n.emphasis ? " emphasis" : "") + (n.quiet ? " quiet" : ""),
         n.label || nameOf(board.open[n.row] + n.fret)).dataset.spot = n.row + ":" + n.fret;
     });
   }
@@ -2081,6 +2228,7 @@
     while(metro.nextNoteTime < metro.audioCtx.currentTime + metro.scheduleAhead){
       if(metro.running) scheduleClick(metro.currentBeat, metro.nextNoteTime);
       if(run.on && !run.ending) runBeat(metro.currentBeat, metro.nextNoteTime);
+      if(drill.on) drillBeat(metro.currentBeat, metro.nextNoteTime);
       metro.nextNoteTime += 60.0 / metro.bpm;
       metro.currentBeat = (metro.currentBeat + 1) % metro.beatsPerMeasure;
     }
@@ -2112,6 +2260,7 @@
     metro.running = false;
     stopClock();
     syncMetro();
+    if(drill.on) stopDrill();
   }
   function syncMetro(){
     press(mEl.toggle, metro.running);
@@ -2307,8 +2456,8 @@
   // ---------- places ----------
   // One view fills the window at a time; the CSS shows the parts that belong to it. Find the
   // Note runs while its view is open, and an open riff or saved shape has a view of its own.
-  var PLACE = { neck:"neck", find:"practice", shapes:"practice", shape:"practice", riffs:"riffs", riff:"riffs", settings:"settings" };
-  var view = "neck", section = "audio", cameFrom = "neck", practiceView = "find";
+  var PLACE = { neck:"neck", today:"practice", plan:"practice", session:"practice", drill:"practice", changes:"practice", find:"practice", shapes:"practice", shape:"practice", riffs:"riffs", riff:"riffs", settings:"settings" };
+  var view = "neck", section = "audio", cameFrom = "neck", practiceView = "today";
   var settingsBtn = document.getElementById("settingsBtn");
   function showView(next){
     if(next === "riff" && !riff.open) next = "riffs";
@@ -2319,6 +2468,9 @@
     if(midi.learning){ setLearning(null); refreshMidiStatus(); }
     if(was === "neck" || was === "shape") stopRun();
     if(was === "shape") undressShape();
+    if((was === "session" || was === "drill") && next !== "session" && next !== "drill") undressPractice();
+    if(was === "plan"){ said = ""; planEdit = false; }
+    if(was === "changes") adding = null;
     if(was === "riff" && riffEl.Video.paused) undressNeck();      // while it plays, the neck and visualizer follow it
     if(next === "settings") cameFrom = was;
     if(PLACE[next] === "practice"){
@@ -2333,13 +2485,15 @@
     if(next === "riff"){ dressNeck(); if(riff.plan) drawTab(); }
     if(next === "shapes"){ shape.open = null; listShapes(); }
     if(next === "shape") dressShape();
+    if(next === "session" || next === "drill") dressPractice();
+    drawPractice();
     if(next === "neck") drawShownTab();                    // it had no width to measure while hidden
     saveState();
   }
   function drawView(){
     document.body.dataset.screen = view;
     each(document, "[data-place]", function(b){ current(b, b.dataset.place === PLACE[view]); });
-    each(document, ".tabs [data-screen]", function(b){ current(b, b.dataset.screen === (view === "shape" ? "shapes" : view)); });
+    each(document, ".tabs [data-screen]", function(b){ current(b, b.dataset.screen === ({ shape:"shapes", session:"today", drill:"today", changes:"today" }[view] || view)); });
     each(document, "nav [data-section]", function(b){ current(b, b.dataset.section === section); });
     each(document, ".settings-page > div", function(d){ d.hidden = d.dataset.section !== section; });
     press(settingsBtn, view === "settings");
@@ -3046,7 +3200,9 @@
     if(det.analyser) det.analyser.getFloatTimeDomainData(det.buf);
     else if(performance.now() - det.di.fedAt > 300) det.buf.fill(0);   // stalled: don't hold the last note
     var gate = Math.pow(10, gateDb() / 20), now = performance.now();
-    var r = det.listener.push(det.buf, gate, now, { single:quiz.on, scale:scalePcs(), lowest:lowestString });       // practice asks for single notes
+    var r = det.listener.push(det.buf, gate, now, { single:quiz.on, scale:scalePcs(), lowest:lowestString,
+      expect:drill.on ? [drill.places[drill.turn].pcs, drill.places[1 - drill.turn].pcs] : null });       // practice asks for single notes
+    drillHeard(r.fits);
     if(r.level >= gate) hearPlaying(now);
     if(r.level > 0){ det.silentSince = now; inputAlive(now); }
     else if(now - det.silentSince > 4000) inputDead(now);
@@ -3810,6 +3966,7 @@
       }
       info = job.saved || info;
       cap.savedAs = info.name;
+      if(session.on) session.riff = { id:job.id, name:info.name };
       setTimeout(function(){ cap.savedAs = ""; syncSave(); }, 5000);
       riffStatus(job.untrimmed ? "The silence couldn't be trimmed off it." : "", false, 8000);
       return { id:job.id, name:info.name, seconds:info.duration, loop:info.loop, video:hasVideo, notes_heard:info.events.length,
@@ -5217,7 +5374,7 @@
   function quizNext(){
     clearTimeout(quiz.nextTimer);
     var pool = quiz.pool === "focus" ? quiz.focus : quiz.pool === "scale" ? scalePcs() : quiz.pool === "natural" ? [0,2,4,5,7,9,11] : [0,1,2,3,4,5,6,7,8,9,10,11];
-    quiz.string = quiz.where === "any" ? null :
+    quiz.string = quiz.among ? quiz.among[Math.floor(Math.random() * quiz.among.length)] : quiz.where === "any" ? null :
       quiz.where === "random" ? Math.floor(Math.random() * state.count) : quiz.where;
     // Only notes that are there. A few frets of one string might hold none of the ones picked, so then it's any that are.
     var last = quiz.pc, there = quizPlaces().map(function(at){ return (board.open[at[0]] + at[1]) % 12; });
@@ -5344,6 +5501,7 @@
     saveQuiz();
   }
   function saveQuiz(){
+    if(lent && lent.quiz) return;                          // the plan's choices, not the user's
     try{ localStorage.setItem(QUIZ_KEY, JSON.stringify({ pool:quiz.pool === "focus" ? "all" : quiz.pool, where:quiz.where, position:quiz.position })); }catch(e){}
   }
   quizEl.skip.addEventListener("click", quizSkip);
@@ -5425,13 +5583,745 @@
   }
   [shapeEl.Search, shapeEl.Kind, shapeEl.Sort].forEach(function(o){ o.addEventListener("input", listShapes); });
 
+  // ---------- the practice plan ----------
+  // server.js keeps the plan and the record of what's been practiced, and plan.js knows the
+  // rules. This draws them, runs a day's steps against the clock, and drills chord changes.
+  // `practice` is the last thing the server said; nothing here changes it any other way.
+  var practice = { plan:null, record:{ days:{}, changes:[] }, undo:null, ready:false, error:"" }, said = "";
+  var planEl = {};
+  ["planSaid","planNote","planMoveBtn","planMoveMenu","planEdit","todayPage","planPage","planUnits","planRows","planEmpty","changesPage","changesTuning","changesAdd","changesList","changesEmpty",
+   "sessionPanel","sessionTime","sessionTitle","sessionText","sessionCount","sessionCountWords","sessionAdd","sessionPause","sessionDone","drillGo","sessionBar","underNeck","countsRow","countsList"].forEach(function(id){ planEl[id] = document.getElementById(id); });
+
+  function heardFrom(next){
+    var changed = practice.ready && next.undo && next.undo !== practice.undo;
+    practice = { plan:next.plan, record:next.record, undo:next.undo, ready:true, error:"" };
+    if(changed) said = next.undo; else if(!next.undo) said = "";
+    drawPractice();
+  }
+  async function loadPractice(){
+    try{
+      var r = await fetch("/practice");
+      if(!r.ok) throw new Error("Restart Hendrix to use the practice plan. It was updated while it was running.");
+      heardFrom(await r.json());
+    }catch(err){
+      practice.ready = true;
+      practice.error = /Restart/.test(err.message) ? err.message : "The practice plan needs Hendrix running with server.js.";
+      drawPractice();
+    }
+  }
+  async function changePractice(change, args){
+    var r = await fetch("/practice", { method:"POST", headers:{ "Content-Type":"application/json" }, body:JSON.stringify({ change:change, args:args || {} }) });
+    if(!r.ok) throw new Error((await r.text()) || "Couldn't save that.");
+    var next = await r.json();
+    heardFrom(next);
+    return next;
+  }
+  // The same, from a button: what goes wrong is said at the top of the page.
+  function doPractice(change, args){
+    return changePractice(change, args).catch(function(err){ riffStatus(err.message, true, 10000); });
+  }
+
+  function realToday(){ return HendrixPlan.toDay(new Date()); }
+  function planToday(){ return HendrixPlan.dayPlan(practice.plan, realToday()); }
+  // Before the plan starts, its first day can be tried out, but that's written down under the real date.
+  function recordDay(day){ return practice.plan && realToday() < practice.plan.weeks[0].starts ? realToday() : day.day; }
+  function doneOn(day){ return (practice.record.days[day] || { steps:{} }).steps; }
+  function dayDone(day, steps){ var d = doneOn(day); return !!steps.length && steps.every(function(_, i){ return d[i] && d[i].done; }); }
+  function longDay(day){ return HendrixPlan.DAYS[HendrixPlan.weekday(day)] + ", " + HendrixPlan.shortDay(day); }
+  function spell(minutes){
+    var h = Math.floor(minutes/60), m = minutes % 60;
+    return [h ? h + (h === 1 ? " hour" : " hours") : "", m || !h ? m + (m === 1 ? " minute" : " minutes") : ""].filter(Boolean).join(" ");
+  }
+  function make(tag, className, text){
+    var n = document.createElement(tag);
+    if(className) n.className = className;
+    if(text !== undefined) n.textContent = text;
+    return n;
+  }
+  function add(box){ for(var i=1;i<arguments.length;i++) if(arguments[i]) box.appendChild(arguments[i]); return box; }
+  function iconed(name, text, run, className){ var b = makeButton(text, run, className); b.insertBefore(icon(name), b.firstChild); return b; }
+
+  function drawPractice(){
+    if(view === "today") drawToday();
+    if(view === "plan") drawPlan();
+    if(view === "changes") drawChanges();
+    if(view === "session" || view === "drill") drawSession();
+    drawPracticeHead();
+  }
+  // The right-hand end of the tabs' row, which belongs to whichever screen is open.
+  function drawPracticeHead(){
+    var plan = practice.plan, day = plan && planToday(), note = "";
+    if(view === "today" && day) note = "Week " + day.week + " of " + day.weeks;
+    if((view === "session" || view === "drill") && session.on){
+      var before = session.day.steps.slice(0, session.i).map(function(s){ return s.title.toLowerCase(); }).join(" and ");
+      note = (before ? before[0].toUpperCase() + before.slice(1) + " done · " : "") + session.day.steps[session.i].title;
+    } else if((view === "changes" || view === "drill") && day && day.song) note = day.song;
+    planEl.planNote.textContent = note;
+    planEl.planSaid.textContent = said && (view === "today" || view === "plan") ? said : "";
+    if(planEl.planSaid.textContent) planEl.planSaid.appendChild(makeButton("Undo", function(){ doPractice("undo"); }));
+    planEl.planMoveBtn.hidden = planEl.planEdit.hidden = view !== "plan" || !plan;
+    press(planEl.planEdit, planEdit);
+  }
+
+  // ---------- today ----------
+  function drawToday(){
+    var box = planEl.todayPage, kept = document.activeElement && document.activeElement.id === "songInput" ? document.activeElement.value : null;
+    box.textContent = "";
+    if(!practice.ready) return;
+    if(!practice.plan){
+      add(box, make("div", "empty", practice.error || "No practice plan yet. Tell Claude what you want to learn and how much time you have, and it will write one here."));
+      return;
+    }
+    var day = planToday(), on = recordDay(day), did = doneOn(on), done = dayDone(on, day.steps);
+    var picking = !day.off && day.focus === "song" && !day.song, here = session.on && session.record === on;
+    var head = add(make("div", "day-head"),
+      add(make("div"), make("h1", "", picking ? "What are you learning this week?" : done ? "Done for today" : day.title || day.label),
+        make("p", "day-sub", day.label + " · " + longDay(day.day) + (realToday() < day.day ? ". The plan starts then." : ""))));
+    var total = day.steps.reduce(function(t, s){ return t + s.minutes; }, 0);
+    var spent = Object.keys(did).reduce(function(t, k){ return t + did[k].seconds; }, 0);
+    if(done) add(head, make("span", "day-long", spell(Math.max(1, Math.round(spent/60))) + " practiced"));
+    else if(!picking && day.steps.length) add(head, make("span", "day-long", spell(total)),
+      iconed("play", here ? "Carry on, " + clock(session.left/1000) : Object.keys(did).length ? "Carry on" : "Start", function(){ if(here) resumeSession(); else startSession(day); }, "go"));
+    if(session.on && !here) head.insertBefore(iconed("play", "Carry on " + longDay(session.day.day) + ", " + clock(session.left/1000), resumeSession), head.children[1] || null);
+
+    var main = make("div", "day-main");
+    if(picking) pickSong(main, day, kept);
+    else {
+      var steps = make("div", "day-steps");
+      day.steps.forEach(function(s, i){ add(steps, stepRow(day, s, i, did[i], done)); });
+      if(!day.steps.length) add(steps, add(make("div", "day-step off"), make("p", "", "Nothing planned. Play whatever you like.")));
+      add(main, steps);
+      if(day.check) add(main, checkBox(day, done));
+    }
+    add(box, head, add(make("div", "day-cols"), main, weekBox(day)));
+    if(kept !== null && picking) document.getElementById("songInput").focus();
+  }
+  function stepRow(day, s, i, did, allDone){
+    var row = make("div", "day-step"), words = make("div", "day-words"), finished = did && did.done;
+    var time = make("span", "day-minutes");
+    if(finished) add(time, icon("check")); else add(time, make("b", "", s.minutes), document.createTextNode("min"));
+    add(words, make("b", "", s.title), make("p", finished ? "quietly" : "", finished ? stepResult(did) : s.text));
+    add(row, time, words);
+    if(finished && did.riff) add(row, makeButton("Open riff", async function(){
+      try{
+        var r = (await riffCall("GET", "")).filter(function(x){ return x.id === did.riff.id; })[0];
+        if(!r) throw new Error(did.riff.name + " isn't in your riffs any more.");
+        openRiff(r);
+      }catch(err){ riffStatus(err.message, true, 8000); }
+    }));
+    else if(finished && did.found && did.found.slowest.length > 1) add(row, makeButton("Practice those", function(){
+      setQuizPool("focus", did.found.slowest.map(function(n){ return parseNote(n).pc; }));
+      showView("find");
+    }));
+    else if(!allDone && s.show && lessonNotes(s.show)) add(row, iconed("bulb", "Show on the neck", function(){
+      showView("neck");
+      setShown({ title:day.title, name:day.title, kind:"Notes", notes:lessonNotes(s.show), hideScale:true, tuning:state.tuning.join() });
+    }));
+    if(!finished) add(row, makeButton("Start here", function(){ startSession(day, i); }));
+    return row;
+  }
+  function stepResult(did){
+    var f = did.found;
+    if(f) return f.count + " found, " + f.average + " seconds average." + (f.slowest.length > 1 ? " " + f.slowest.join(" and ") + " were slowest." : "");
+    return spell(Math.max(1, Math.round(did.seconds/60))) + (did.riff ? ". You saved " + did.riff.name + "." : "");
+  }
+  function checkBox(day, done){
+    var c = day.check, box = make("div", "day-check");
+    if(c.today && done && !c.passed && !c.repeated){
+      add(box, add(make("div", "day-words"), make("b", "", "Can you do this?"), make("p", "", c.text), make("p", "quietly", "Repeating moves the rest of the theory back a week.")),
+        iconed("loop", "Repeat this week", function(){ doPractice("repeat", { week:day.day }); }, "main"),
+        iconed("check", "Got it", function(){ doPractice("passed", { week:day.day }); }, "go"));
+    } else add(box, make("b", "", c.day + "’s check"), make("span", "", c.text), c.passed || c.repeated ? make("span", "day-answer", c.passed ? "Got it" : "Repeating next week") : null);
+    return box;
+  }
+  function weekBox(day){
+    var box = add(make("aside", "day-week"), make("span", "group-label", "This week")), now = realToday();
+    HendrixPlan.weekDays(practice.plan, day.day).forEach(function(d){
+      var steps = HendrixPlan.dayPlan(practice.plan, d.day).steps;
+      var row = add(make("div", "week-day" + (d.off ? " off" : "") + (d.day === day.day ? " on" : "")), make("span", "", d.name), make("b", "", d.text));
+      if(dayDone(d.day, steps)){ row.classList.add("did"); add(row, icon("check")); }
+      add(box, row);
+    });
+    // One Move button for the page: it's drawn here on Today, and lives in the row of tabs on Plan.
+    var move = makeButton("Move plan a week", function(){ showView("plan"); planEl.planMoveBtn.click(); planEl.planMoveBtn.focus(); });
+    return add(box, make("p", "hint", "Miss a few days? Move the plan instead of doubling up."), now >= practice.plan.weeks[0].starts ? move : null);
+  }
+  function pickSong(main, day, kept){
+    var plan = practice.plan, last = null;
+    plan.weeks.slice(0, day.week - 1).forEach(function(w){ if(w.song) last = w; });
+    var input = make("input"), form = make("form", "day-step");
+    input.id = "songInput"; input.maxLength = 120; input.placeholder = "Song and artist"; input.autocomplete = "off"; input.setAttribute("aria-label", "Song and artist");
+    if(kept) input.value = kept;
+    var use = iconed("check", "Use this song", null, "go"); use.type = "submit";
+    form.addEventListener("submit", function(e){ e.preventDefault(); if(input.value.trim()) doPractice("song", { song:input.value }); else input.focus(); });
+    add(form, add(make("div", "day-words"), make("b", "", "A new song"), input), use);
+    var box = add(make("div", "day-steps"), form);
+    if(last) add(box, add(make("div", "day-step"), add(make("div", "day-words"), make("b", "", "Stay on " + last.song), make("p", "quietly", "You picked it for the week of " + HendrixPlan.shortDay(last.starts) + ".")),
+      makeButton("Keep going", function(){ doPractice("song", { song:last.song }); })));
+    var ask = makeButton("Copy for Claude", function(){
+      navigator.clipboard.writeText("What song should I learn this week? Look at my practice plan and suggest a few that go with it, then set the one I pick.")
+        .then(function(){ ask.textContent = "Copied"; }, function(){ ask.textContent = "Couldn't copy"; });
+    });
+    add(box, add(make("div", "day-step"), add(make("div", "day-words"), make("b", "", "Need an idea?"), make("p", "quietly", (day.idea ? day.idea + " would go with this week. " : "") + "Ask Claude for a few, out loud or in a message.")), ask));
+    add(main, box, make("p", "hint", "You can change your mind any time this week."));
+  }
+
+  // ---------- the whole plan ----------
+  var planEdit = false, planDrag = null;
+  function drawPlan(){
+    var plan = practice.plan, rows = planEl.planRows, bar = planEl.planUnits;
+    if(planDrag) return;                                   // it's redrawn when the drag is over
+    if(rows.contains(document.activeElement) && document.activeElement.tagName === "INPUT") document.activeElement.dataset.stale = "1";
+    rows.textContent = bar.textContent = "";
+    emptyList(rows, planEl.planEmpty, !practice.ready ? "" : practice.error || (plan ? "" : "No practice plan yet. Ask Claude to write one with you."));
+    rows.parentNode.hidden = !plan;
+    if(!plan) return;
+    var today = realToday(), now = today < plan.weeks[0].starts ? -1 : HendrixPlan.weekAt(plan, today);
+    HendrixPlan.units(plan).forEach(function(u){
+      var past = Math.max(0, Math.min(1, (now - u.from + (now >= 0 ? HendrixPlan.weekday(today)/7 : 0)) / u.weeks));
+      var part = makeButton("", function(){ var h = rows.querySelector('[data-from="' + u.from + '"]'); if(h) h.scrollIntoView({ block:"start" }); }, "unit");
+      part.style.flexGrow = u.weeks;
+      part.title = u.name;
+      var track = add(make("i"), make("i")); track.firstChild.style.width = past*100 + "%";
+      add(part, track, make("span", past > 0 && past < 1 ? "on" : "", u.name.replace(/^Unit \d+:\s*/, "")));
+      add(bar, part);
+      if(u.name){
+        var head = make("tr", "unit-head"), cell = add(make("th", "unit-name"), make("h3", "", u.name));
+        cell.colSpan = 7; cell.scope = "colgroup"; head.dataset.from = u.from;
+        add(rows, add(head, cell));
+      }
+      for(var i=u.from;i<u.from+u.weeks;i++) add(rows, weekRow(plan, i, now, today));
+    });
+  }
+  function weekRow(plan, i, now, today){
+    var w = plan.weeks[i], past = i < now, fixed = HendrixPlan.settled(plan, i, today), row = make("tr", past ? "past" : i === now ? "now" : "");
+    row.dataset.week = i;
+    var theory = make("td", "theory"), slot = make("div", "topic");
+    if(!fixed && !planEdit){
+      var grip = makeButton("", null, "grip"); add(grip, icon("grip"));
+      grip.setAttribute("aria-label", "Move " + w.theory.title + ". Drag it onto another week to swap them, or press the up and down arrows");
+      grip.addEventListener("keydown", function(e){
+        var to = e.key === "ArrowUp" ? i - 1 : e.key === "ArrowDown" ? i + 1 : -1;
+        if(to < 0 || !plan.weeks[to] || HendrixPlan.settled(plan, to, today)) return;
+        e.preventDefault();
+        doPractice("swap", { a:w.starts, b:plan.weeks[to].starts }).then(function(){
+          var g = planEl.planRows.querySelector('[data-week="' + to + '"] .grip'); if(g) g.focus();
+        });
+      });
+      slot.addEventListener("pointerdown", function(e){ if(e.button === 0) startDrag(e, i, slot); });
+      add(slot, grip);
+    }
+    add(slot, editable(w, "theory", w.theory.title));
+    add(theory, slot);
+    add(row, make("td", "", i + 1), make("td", "starts", HendrixPlan.shortDay(w.starts)), theory, add(make("td"), editable(w, "course", w.course.title)),
+      songCell(w, i, now), add(make("td"), editable(w, "notes", w.notes.title)));
+    var end = make("td", "ends");
+    if(i === now) end.textContent = "This week";
+    else if(w.theory.repeated) end.textContent = "Repeated";
+    else if(w.theory.passed || past && !w.theory.check && !w.theory.off) add(end, icon("check"));
+    return add(row, end);
+  }
+  function editable(w, column, text){
+    if(!planEdit) return make("span", "", text || "–");
+    var input = make("input");
+    input.value = text; input.maxLength = 160; input.autocomplete = "off";
+    input.setAttribute("aria-label", column + ", week of " + HendrixPlan.shortDay(w.starts));
+    input.addEventListener("change", function(){
+      if(input.dataset.stale) return;
+      var change = { week:w.starts }; change[column] = { title:input.value };
+      saveCell("edit", change);
+    });
+    return input;
+  }
+  // Saving redraws the table, so the box that was being moved to gets the focus back.
+  function saveCell(change, args){
+    setTimeout(function(){
+      var inputs = Array.prototype.slice.call(planEl.planRows.querySelectorAll("input")), at = inputs.indexOf(document.activeElement);
+      doPractice(change, args).then(function(){ var next = planEl.planRows.querySelectorAll("input")[at]; if(at >= 0 && next) next.focus(); });
+    });
+  }
+  function songCell(w, i, now){
+    var cell = make("td");
+    if(i < now && !planEdit) return add(cell, make("span", "", w.song || "–"));
+    if(planEdit) return add(cell, songInput(w));
+    var b = makeButton(w.song || (i === now ? "Pick a song" : "Your pick"), function(){
+      cell.textContent = "";
+      var input = add(cell, songInput(w)).firstChild;
+      input.addEventListener("blur", function(){ setTimeout(function(){ if(input.isConnected) drawPlan(); }, 300); });
+      input.focus(); input.select();
+    }, "song" + (w.song ? "" : i === now ? " wanted" : " later"));
+    return add(cell, b);
+  }
+  function songInput(w){
+    var input = make("input");
+    input.value = w.song; input.maxLength = 120; input.placeholder = "Song and artist"; input.autocomplete = "off";
+    input.setAttribute("aria-label", "Song, week of " + HendrixPlan.shortDay(w.starts));
+    input.addEventListener("change", function(){ if(!input.dataset.stale) saveCell("song", { song:input.value, week:w.starts }); });
+    input.addEventListener("keydown", function(e){
+      if(e.key === "Enter") input.blur();
+      if(e.key === "Escape"){ e.stopPropagation(); input.dataset.stale = "1"; drawPlan(); }
+    });
+    return input;
+  }
+  // Dragging a topic shows the two weeks as they'd be, and letting go swaps them.
+  function startDrag(e, from, slot){
+    var startY = e.clientY, plan = practice.plan, today = realToday();
+    planDrag = { from:from, to:null, slot:slot, live:false };
+    slot.setPointerCapture(e.pointerId);
+    function topic(i){ return planEl.planRows.querySelector('[data-week="' + i + '"] .topic'); }
+    function preview(to){
+      if(to === planDrag.to) return;
+      [planDrag.to, from].forEach(function(i){
+        if(typeof i !== "number") return;
+        var t = topic(i); t.classList.remove("taking", "giving"); t.closest("tr").classList.remove("swapping");
+        t.lastChild.textContent = plan.weeks[i].theory.title || "–";
+      });
+      planDrag.to = to;
+      planEl.planSaid.textContent = to === null ? "" : "Let go to swap " + [plan.weeks[from].starts, plan.weeks[to].starts].sort().map(HendrixPlan.shortDay).join(" and ");
+      if(to === null){ slot.classList.add("taking"); return; }
+      topic(to).classList.add("taking"); topic(to).lastChild.textContent = plan.weeks[from].theory.title;
+      slot.classList.add("giving"); slot.lastChild.textContent = plan.weeks[to].theory.title;
+      [from, to].forEach(function(i){ topic(i).closest("tr").classList.add("swapping"); });
+    }
+    function move(e){
+      if(!planDrag.live && Math.abs(e.clientY - startY) < 5) return;
+      if(!planDrag.live){ planDrag.live = true; planDrag.to = undefined; document.body.classList.add("dragging-topic"); preview(null); }
+      var box = planEl.planRows.closest(".list-wrap"), edge = box.getBoundingClientRect();
+      if(e.clientY > edge.bottom - 30) box.scrollTop += 12; else if(e.clientY < edge.top + 60) box.scrollTop -= 12;
+      var under = document.elementFromPoint(edge.left + 40, e.clientY), row = under && under.closest("[data-week]"), to = row ? +row.dataset.week : null;
+      preview(to === from || to === null || HendrixPlan.settled(plan, to, today) ? null : to);
+    }
+    function end(e){
+      var to = planDrag.live && e.type === "pointerup" ? planDrag.to : null;
+      slot.removeEventListener("pointermove", move);
+      ["pointerup","pointercancel"].forEach(function(t){ slot.removeEventListener(t, end); });
+      document.removeEventListener("keydown", cancel, true);
+      document.body.classList.remove("dragging-topic");
+      var moved = planDrag.live;
+      planDrag = null;
+      if(typeof to === "number") doPractice("swap", { a:plan.weeks[from].starts, b:plan.weeks[to].starts }).then(function(){ drawPractice(); });
+      else if(moved) drawPractice();
+    }
+    function cancel(e){ if(e.key === "Escape"){ e.stopPropagation(); end({ type:"cancel" }); } }
+    slot.addEventListener("pointermove", move);
+    ["pointerup","pointercancel"].forEach(function(t){ slot.addEventListener(t, end); });
+    document.addEventListener("keydown", cancel, true);
+  }
+  popoverButton(planEl.planMoveBtn, planEl.planMoveMenu);
+  each(planEl.planMoveMenu, "[data-move]", function(b){ b.addEventListener("click", function(){ closePopover(true); doPractice(b.dataset.move); }); });
+  planEl.planEdit.addEventListener("click", function(){ planEdit = !planEdit; drawPractice(); });
+
+  // ---------- a day's practice, against the clock ----------
+  // One step at a time. The clock carries on if you look something up elsewhere in Hendrix, and
+  // the step it's on is remembered through a reload.
+  var SESSION_KEY = "hendrix_session";
+  var session = { on:false, day:null, record:"", i:0, left:0, running:false, ends:0, began:0, spent:0, riff:null };
+  function sessionStep(){ return session.on ? session.day.steps[session.i] : null; }
+  function sessionScreen(){ return sessionStep().kind === "changes" ? "drill" : "session"; }
+  function startSession(day, i){
+    var on = recordDay(day), did = doneOn(on);
+    if(session.on) leaveStep(false);
+    if(i === undefined){ i = day.steps.findIndex(function(_, k){ return !(did[k] && did[k].done); }); if(i < 0) i = 0; }
+    session.on = true; session.day = day; session.record = on;
+    enterStep(i);
+  }
+  function enterStep(i){
+    var step = session.day.steps[i], did = doneOn(session.record)[i], full = step.minutes*60000, had = did && !did.done ? did.seconds*1000 : 0;
+    session.i = i; session.spent = 0; session.began = Date.now(); session.riff = null;
+    session.left = had < full - 5000 ? full - had : full;
+    setSessionRunning(true);
+    goToSession();
+  }
+  function goToSession(){
+    var to = sessionScreen();
+    if(view === to) dressPractice(); else showView(to);
+    drawPractice();
+  }
+  function resumeSession(){ setSessionRunning(true); goToSession(); }
+  function setSessionRunning(on){
+    if(on === session.running) return;
+    if(on) session.ends = Date.now() + session.left;
+    else { countDown(); if(drill.on) stopDrill(); }
+    session.running = on;
+    practiceTicking();
+    keepSession();
+  }
+  // Brings what's left up to date. A long gap means the computer slept, which isn't practice.
+  function countDown(){
+    if(!session.running) return;
+    var now = Date.now(), left = session.ends - now, gone = session.left - left;
+    if(gone > 90000 || gone < 0){ session.ends = now + session.left; return; }
+    session.left = left; session.spent += gone;
+  }
+  // Writes down the step being left. `done` ticks it off; without it the time still counts.
+  function leaveStep(done){
+    countDown();
+    var step = sessionStep(), args = { day:session.record, step:session.i, seconds:Math.round(session.spent/1000), done:done };
+    if(step.kind === "notes"){
+      var log = readQuizLog().filter(function(x){ return x.at >= session.began && x.outcome === "found"; }), by = {};
+      log.forEach(function(x){ (by[x.pc] = by[x.pc] || []).push(x.ms); });
+      function average(list){ return list.reduce(function(t, ms){ return t + ms; }, 0) / list.length; }
+      if(log.length) args.found = { count:log.length, average:average(log.map(function(x){ return x.ms; }))/1000,
+        slowest:Object.keys(by).sort(function(a, b){ return average(by[b]) - average(by[a]); }).slice(0, 2).map(function(pc){ return nameOf(+pc); }) };
+    }
+    if(session.riff) args.riff = session.riff;
+    return done || args.seconds >= 5 ? doPractice("practiced", args) : Promise.resolve();
+  }
+  function stepDone(){
+    if(!session.on) return;
+    if(drill.on) stopDrill();
+    var saving = leaveStep(true), next = session.i + 1;
+    session.running = false;
+    if(next < session.day.steps.length) enterStep(next);
+    else endSession();
+    return saving;
+  }
+  function endSession(){
+    session.on = session.running = false;
+    practiceTicking(); keepSession();
+    if(view === "session" || view === "drill") showView("today");
+  }
+  function stopSession(){
+    if(!session.on) return;
+    if(drill.on) stopDrill();
+    var saving = leaveStep(false);
+    endSession();
+    return saving;
+  }
+  function chime(){
+    var ctx = ensureAudio();
+    [659.3, 830.6, 987.8].forEach(function(hz, i){
+      var osc = ctx.createOscillator(), gain = ctx.createGain(), at = ctx.currentTime + .05 + i*.16;
+      osc.frequency.value = hz; osc.connect(gain); gain.connect(ctx.destination);
+      gain.gain.setValueAtTime(.0001, at); gain.gain.exponentialRampToValueAtTime(.3, at + .01); gain.gain.exponentialRampToValueAtTime(.0001, at + .9);
+      osc.start(at); osc.stop(at + 1);
+    });
+  }
+  var practiceTimer = null, keptAt = 0;
+  function practiceTicking(){
+    var on = session.running || drill.on;
+    if(on && !practiceTimer) practiceTimer = setInterval(practiceTick, 200);
+    if(!on){ clearInterval(practiceTimer); practiceTimer = null; }
+  }
+  function practiceTick(){
+    countDown();
+    if(drill.on && drill.ends && performance.now() >= drill.ends) finishRound();
+    if(session.running && session.left <= 0 && !drill.on){ chime(); stepDone(); return; }      // a round of changes is let finish
+    if(session.on && Date.now() - keptAt > 5000) keepSession();
+    drawClock();
+  }
+  function keepSession(){
+    keptAt = Date.now();
+    try{
+      if(session.on) localStorage.setItem(SESSION_KEY, JSON.stringify({ day:session.day, record:session.record, i:session.i, left:session.left, spent:session.spent, began:session.began, riff:session.riff }));
+      else localStorage.removeItem(SESSION_KEY);
+    }catch(e){}
+  }
+  // After a reload it's there again, paused. Yesterday's isn't: its time is written down instead.
+  function restoreSession(){
+    var kept = null;
+    try{ kept = JSON.parse(localStorage.getItem(SESSION_KEY) || "null"); }catch(e){}
+    if(!kept || !kept.day || !kept.day.steps || !kept.day.steps[kept.i] || !practice.plan) return;
+    Object.assign(session, { on:true, running:false }, kept);
+    if(HendrixPlan.toDay(new Date(kept.began)) !== realToday()){ leaveStep(false); session.on = false; keepSession(); }
+  }
+
+  // The notes a lesson is about, wherever they fall on its strings.
+  function lessonNotes(show){
+    var open = stringMidis().reverse(), notes = [];
+    show.names.forEach(function(name, i){
+      var pc = parseNote(name).pc;
+      open.forEach(function(m, row){
+        if(show.strings && show.strings.indexOf(row + 1) < 0) return;
+        for(var f=0; f<=Math.min(show.max_fret || state.frets, state.frets); f++) if((m + f) % 12 === pc) notes.push({ row:row, fret:f, emphasis:i === 0, quiet:true });
+      });
+    });
+    return notes.length ? notes : null;
+  }
+
+  // The practice screens borrow the neck, and Find the Note for a step of its own. What Neck was
+  // showing comes back afterwards.
+  var lent = null;
+  function dressPractice(){
+    if(!lent){ riffVideo.pause(); undressNeck(); lent = { shown:shown, quiz:null }; }
+    var step = view === "session" ? sessionStep() : null, asks = step && step.kind === "notes";
+    if(asks && !quiz.on) lendQuiz(step.ask);
+    if(!asks && quiz.on) returnQuiz();
+    var notes = step && step.show && lessonNotes(step.show);
+    if(view === "drill"){ if(!drill.pair) pickPair(lastPair()); else pickPair(drill.pair); }
+    else setShown(notes ? { title:session.day.title, notes:notes, hideScale:true, tuning:state.tuning.join() } : null);
+    drawSession();
+  }
+  function undressPractice(){
+    if(!lent) return;
+    if(drill.on) stopDrill();
+    if(quiz.on) returnQuiz();
+    var was = lent.shown; lent = null;
+    setShown(was && was.tuning === state.tuning.join() ? was : null);
+  }
+  function lendQuiz(ask){
+    lent.quiz = { pool:quiz.pool, where:quiz.where, position:quiz.position };
+    quiz.position = "none"; quiz.where = "any"; quiz.among = null;
+    lent.quiz.focus = quiz.focus;
+    quiz.pool = !ask ? "all" : ask.names ? "focus" : ask.pool === "naturals" ? "natural" : ask.pool;
+    if(ask && ask.names) quiz.focus = ask.names.map(function(n){ return parseNote(n).pc; });
+    if(ask && ask.strings){
+      quiz.among = ask.strings.map(function(n){ return state.count - n; }).filter(function(i){ return i >= 0; });
+      if(!quiz.among.length) quiz.among = null;
+    }
+    setQuiz(true);
+  }
+  function returnQuiz(){
+    if(lent.quiz) Object.assign(quiz, lent.quiz);
+    lent.quiz = null; quiz.among = null;
+    setQuiz(false);
+  }
+
+  function drawClock(){
+    if(view !== "session" && view !== "drill") return;
+    var left = view === "drill" ? (drill.on && drill.ends ? Math.max(0, drill.ends - performance.now()) : 60000) : session.left;
+    var text = clock(Math.ceil(left/1000));
+    if(planEl.sessionTime.textContent !== text) planEl.sessionTime.textContent = text;
+    each(planEl.sessionBar, "i > i", function(b, i){
+      var s = session.day.steps[i], full = s.minutes*60000;
+      b.style.width = (i < session.i ? 100 : i > session.i ? 0 : Math.max(0, Math.min(100, (1 - session.left/full)*100))) + "%";
+    });
+  }
+  function drawSession(){
+    var step = sessionStep(), drilling = view === "drill", asks = !drilling && step && step.kind === "notes";
+    if(!drilling && !step) return;
+    var pair = drill.pair, check = !drilling && session.day.check;
+    document.body.classList.toggle("asking", !!asks);
+    // The same clock and buttons, on whichever panel is showing.
+    var home = asks ? document.querySelector(".quiz") : planEl.sessionPanel;
+    if(planEl.sessionTime.parentNode !== home){
+      home.insertBefore(planEl.sessionTime, home.firstChild);
+      add(home, planEl.sessionPause, planEl.sessionDone);
+    }
+    refill(planEl.sessionBar, session.on ? session.record + session.day.steps.map(function(s){ return s.minutes; }) : "", function(box){
+      if(session.on) session.day.steps.forEach(function(s){ var i = add(make("i"), make("i")); i.style.flexGrow = s.minutes; i.title = s.title; add(box, i); });
+    });
+    planEl.sessionBar.hidden = !session.on;
+    planEl.sessionTitle.textContent = drilling ? (pair ? pair.from.name + " to " + pair.to.name : "Chord changes") : step.kind === "theory" || step.kind === "course" || step.kind === "song" ? session.day.title || step.title : step.title;
+    planEl.sessionText.textContent = drilling ? drillHint() : step.text;
+    [planEl.sessionCount, planEl.sessionCountWords, planEl.sessionAdd, planEl.drillGo].forEach(function(n){ n.hidden = !drilling || !pair; });
+    planEl.sessionCount.textContent = drill.count;
+    planEl.sessionCountWords.textContent = drill.count === 1 ? "clean switch" : "clean switches";
+    planEl.sessionAdd.disabled = !drill.on;
+    setWords(planEl.drillGo, drill.on ? "Stop" : drill.said ? "Go again" : "Start");
+    setIcon(planEl.drillGo, drill.on ? "stop" : "play");
+    planEl.drillGo.className = drill.on ? "main" : "go";
+    planEl.sessionPause.hidden = !session.on || drilling;
+    setWords(planEl.sessionPause, session.running ? "Pause" : "Resume");
+    setIcon(planEl.sessionPause, session.running ? "pause" : "play");
+    planEl.sessionDone.hidden = !session.on || drill.on;
+    planEl.underNeck.hidden = !check;
+    if(check){ planEl.underNeck.textContent = ""; add(planEl.underNeck, make("b", "", check.day + "’s check"), make("span", "", check.text)); }
+    planEl.countsRow.hidden = !drilling;
+    if(drilling) drawCounts();
+    drawClock(); drawPracticeHead();
+  }
+  planEl.sessionPause.addEventListener("click", function(){ setSessionRunning(!session.running); drawSession(); });
+  planEl.sessionDone.addEventListener("click", stepDone);
+  window.addEventListener("pagehide", function(){
+    if(session.on){ countDown(); session.running = false; keepSession(); }
+    if(lent){ undressPractice(); writeState(); }
+  });
+
+  // ---------- chord changes ----------
+  // Two chords, a change every bar, a minute at a time. Which one should be sounding is known, so
+  // each bar only asks how well what's heard fits it, and beats the one before. The tempo follows
+  // the playing and changes on the bar line; the metronome is put back afterwards.
+  var FITS = .7, LEADS = .04, LOOKS = 2;
+  var drill = { pair:null, places:null, on:false, count:0, ramp:null, prior:null, bars:0, turn:0, open:false, landed:false, hits:0, ends:0, timers:[], metro:null, tempo:null, said:"", problem:"" };
+  function lastPair(){
+    var list = practice.record.changes, best = null, when = "";
+    list.forEach(function(p){ var r = p.rounds[p.rounds.length-1]; if(r && r.day >= when){ when = r.day; best = p; } });
+    return best || list[0] || null;
+  }
+  // Where to play a chord: as it was written down, if this tuning still makes that chord, or the easiest shape.
+  function chordPlaces(chord){
+    var parsed = HendrixShapes.parse(chord.name), low = stringMidis(), open = low.slice().reverse();
+    var tones = parsed.iv.map(function(v){ return (parsed.root + v) % 12; });
+    var spots = (chord.shape || []).map(function(n){ return { row:n.string - 1, fret:n.fret }; });
+    var heard = spots.map(function(p){ return open[p.row] === undefined || p.fret > state.frets ? -1 : (open[p.row] + p.fret) % 12; });
+    if(!spots.length || heard.some(function(pc){ return tones.indexOf(pc) < 0; }) || !tones.every(function(pc){ return pc === (parsed.root + 7) % 12 || heard.indexOf(pc) >= 0; })){
+      var way = HendrixShapes.voicings(parsed, low, null)[0];
+      if(!way) throw new Error("There's no playable shape for " + chord.name + " in this tuning.");
+      spots = way.spots.map(function(p){ return { row:state.count - 1 - p[0], fret:p[1] }; });
+    }
+    var pcs = spots.map(function(p){ return (open[p.row] + p.fret) % 12; }).filter(function(pc, i, all){ return all.indexOf(pc) === i; });
+    return { name:chord.name, root:parsed.root, spots:spots, pcs:pcs };
+  }
+  function pickPair(pair){
+    if(drill.on) stopDrill();
+    if(pair !== drill.pair){ drill.count = 0; drill.said = ""; }
+    drill.pair = pair; drill.places = null; drill.problem = ""; drill.turn = 0;
+    if(pair) try{ drill.places = [chordPlaces(pair.from), chordPlaces(pair.to)]; }catch(err){ drill.problem = err.message; }
+    showPair();
+  }
+  function showPair(){
+    if(view !== "drill") return;
+    if(!drill.places){ setShown(null); return; }
+    var now = drill.places[drill.turn], next = drill.places[1 - drill.turn], notes = now.spots.map(function(p){ return { row:p.row, fret:p.fret, emphasis:(board.open[p.row] + p.fret) % 12 === now.root }; });
+    next.spots.forEach(function(p){ if(!notes.some(function(n){ return n.row === p.row && n.fret === p.fret; })) notes.push({ row:p.row, fret:p.fret, quiet:true }); });
+    if(shown && drill.on){ shown.notes = notes; paintShown(); }
+    else setShown({ title:now.name, notes:notes, hideScale:true, tuning:state.tuning.join() });
+  }
+  function drillHint(){
+    if(!drill.pair) return "No chord changes yet. Press Change chords to add one.";
+    if(drill.problem) return drill.problem;
+    if(!drill.on && drill.said) return drill.said;
+    var now = drill.places[drill.turn], next = drill.places[1 - drill.turn], stay = now.spots.filter(function(p){ return p.fret && next.spots.some(function(q){ return q.row === p.row && q.fret === p.fret; }); });
+    var names = stay.map(function(p){ return nameOf(board.open[p.row] + p.fret); });
+    var hint = now.name + " is lit and " + next.name + " is next, in gray." + (names.length === 1 ? " Your finger on " + names[0] + " stays put." : names.length ? " Your fingers on " + names.join(" and ") + " stay put." : "");
+    if(drill.on && drill.bars < 2) return "One bar to get ready. Strum " + now.name + " on the next beat 1.";
+    return drill.on || det.on ? hint : hint + " Hendrix isn't listening, so press Add one for each clean switch.";
+  }
+  function startDrill(bpm){
+    if(!drill.pair) throw new Error("There are no chord changes yet. Add one first.");
+    if(drill.on) return;
+    pickPair(drill.pair);
+    if(!drill.places) throw new Error(drill.problem);
+    stopRun();
+    drill.metro = { bpm:metro.bpm, beats:metro.beatsPerMeasure, running:metro.running };
+    stopMetro();
+    drill.ramp = HendrixPlan.rampStart(drill.pair.rounds);
+    if(bpm) drill.ramp.bpm = bpm;
+    Object.assign(drill, { on:true, count:0, prior:null, bars:0, turn:0, open:false, landed:false, missed:false, hits:0, ends:0, timers:[], tempo:null, said:"" });
+    setBeats(4); setBpm(drill.ramp.bpm);
+    startMetro();
+    if(session.on && !session.running) setSessionRunning(true);
+    practiceTicking();
+    drawSession();
+  }
+  // From the metronome, a moment before each beat sounds.
+  function drillBeat(beat, time){
+    if(beat !== 0) return;
+    if(drill.tempo !== null){ setBpm(drill.tempo); drill.tempo = null; }
+    var bar = drill.bars++, length = 60000 / metro.bpm * metro.beatsPerMeasure, wait = Math.max(0, (time - metro.audioCtx.currentTime)*1000);
+    drill.timers.push(setTimeout(landBar, wait, bar, length));
+    if(drill.timers.length > 20) drill.timers.splice(0, 10);
+  }
+  function landBar(bar, length){
+    if(!drill.on || bar === 0) return;                     // the first bar is for getting ready
+    if(bar === 1) drill.ends = performance.now() + 60000;
+    drill.turn = (bar - 1) % 2;
+    Object.assign(drill, { open:true, landed:false, missed:false, hits:0, first:bar === 1 });
+    showPair(); drawSession();
+    // Changed by beat 3, with a moment for Hendrix to hear it.
+    drill.timers.push(setTimeout(closeSwitch, Math.min(length - 60, length/2 + 300)));
+  }
+  function closeSwitch(){
+    if(!drill.on || !drill.open) return;
+    drill.open = false;
+    if(drill.landed || drill.first || !det.on) return;
+    drill.missed = true;
+    follow(false);
+  }
+  function drillHeard(fits){
+    if(!drill.on || !drill.open || drill.landed || !fits) return;
+    drill.hits = fits[0] >= FITS && fits[0] - fits[1] >= LEADS ? drill.hits + 1 : 0;
+    if(drill.hits < LOOKS) return;
+    drill.landed = true;
+    if(!drill.first) countSwitch();
+  }
+  function countSwitch(){ drill.count++; follow(true); drawSession(); }
+  function follow(clean){
+    drill.prior = drill.ramp;
+    drill.ramp = HendrixPlan.ramp(Object.assign({}, drill.ramp, { bpm:drill.tempo || metro.bpm }), clean);
+    if(drill.ramp.bpm !== metro.bpm) drill.tempo = drill.ramp.bpm;
+  }
+  // For a clean one Hendrix didn't hear: it takes back the miss as well.
+  function addSwitch(){
+    if(!drill.on) return;
+    if(drill.missed){ drill.ramp = drill.prior; drill.tempo = drill.ramp.bpm === metro.bpm ? null : drill.ramp.bpm; }
+    drill.missed = false; drill.landed = true;
+    countSwitch();
+  }
+  function stopDrill(){
+    if(!drill.on) return;
+    drill.on = false;
+    drill.timers.forEach(clearTimeout); drill.timers = [];
+    var at = drill.tempo || metro.bpm, was = drill.metro, played = !!drill.ends;
+    stopMetro(); setBeats(was.beats); setBpm(was.bpm);
+    drill.said = !played ? "" : drill.count + (drill.count === 1 ? " clean switch" : " clean switches") + ", finishing at " + at + " BPM.";
+    if(played && drill.count) doPractice("round", { id:drill.pair.id, count:drill.count, bpm:at });
+    drill.ends = 0; drill.turn = 0;
+    practiceTicking();
+    showPair();
+    if(view === "drill") drawSession();
+  }
+  function finishRound(){ chime(); stopDrill(); }
+  function drawCounts(){
+    var pair = drill.pair && practice.record.changes.filter(function(c){ return c.id === drill.pair.id; })[0], days = HendrixPlan.bests(pair && pair.rounds), box = planEl.countsList;
+    box.textContent = "";
+    var best = days.filter(function(d){ return d.best; })[0], shownDays = days.slice(-4);
+    if(best && shownDays.indexOf(best) < 0) shownDays = [best].concat(shownDays.slice(1));
+    shownDays.forEach(function(d){ add(box, add(make("span", "slow-note" + (d.best ? " best" : "")), make("b", "", d.count), document.createTextNode(HendrixPlan.shortDay(d.day) + (d.best ? ", best" : "")))); });
+    if(!days.length) add(box, make("span", "hint", "Your first round goes here."));
+  }
+  planEl.drillGo.addEventListener("click", function(){ if(drill.on) stopDrill(); else try{ startDrill(); }catch(err){ riffStatus(err.message, true, 8000); } });
+  planEl.sessionAdd.addEventListener("click", addSwitch);
+  document.getElementById("changeChords").addEventListener("click", function(){ showView("changes"); });
+
+  // Every pair there is, under the headings they were added with.
+  var adding = null;                                       // the heading a new one is being added under
+  function drawChanges(){
+    var list = planEl.changesList, all = practice.record.changes, day = practice.plan && planToday(), song = day && day.song, groups = [];
+    planEl.changesTuning.textContent = state.count + "-string " + tuningLabel() + " · one change a bar, with the metronome";
+    emptyList(list, planEl.changesEmpty, !practice.ready ? "" : practice.error || (all.length || song || adding !== null ? "" : "No chord changes yet. Add your own, or ask Claude for some."));
+    all.forEach(function(p){ if(groups.indexOf(p.group) < 0) groups.push(p.group); });
+    var songGroup = song ? "From " + song : null;
+    if(songGroup && groups.indexOf(songGroup) < 0) groups.push(songGroup);
+    if(adding !== null && groups.indexOf(adding) < 0) groups.push(adding);
+    list.closest("table").hidden = !groups.length;
+    groups.forEach(function(g){
+      var head = make("tr", "unit-head"), cell = add(make("th", "unit-name"), make("h3", "", g)); cell.colSpan = 4; cell.scope = "colgroup";
+      add(list, add(head, cell));
+      all.filter(function(p){ return p.group === g; }).forEach(function(p){
+        var best = p.rounds.reduce(function(t, r){ return Math.max(t, r.count); }, 0), name = p.from.name + " to " + p.to.name;
+        var bin = iconButton("trash", "Remove " + name, function(){
+          if(bin.dataset.sure){ if(drill.pair && drill.pair.id === p.id) drill.pair = null; doPractice("remove_change", { id:p.id }); return; }
+          bin.dataset.sure = "1"; bin.className = ""; bin.textContent = "Really remove?";
+          setTimeout(function(){ if(bin.isConnected) drawChanges(); }, 4000);
+        });
+        bin.classList.add("quiet");
+        var open = function(){ pickPair(p); showView("drill"); };
+        var row = add(make("tr"), add(make("td"), makeButton(name, open, "name")), make("td", "", p.why), make("td", best ? "best" : "", best ? best + " a minute" : "Not tried yet"),
+          add(make("td"), add(make("div", "btns"), bin, makeButton("Practice", open))));
+        if(drill.pair && drill.pair.id === p.id) row.className = "now";
+        add(list, row);
+      });
+      if(adding === g) add(list, addRow(g));
+      else if(g === songGroup) add(list, add(make("tr"), make("td", "", "Add a change from " + song), make("td"), make("td"), add(make("td"), makeButton("Add", function(){ adding = g; drawChanges(); }))));
+    });
+    var first = list.querySelector("input"); if(first && !list.contains(document.activeElement)) first.focus();
+  }
+  function addRow(group){
+    var row = make("tr"), cell = make("td"), form = make("form", "add-pair"), inputs = ["First chord", "Second chord", "What makes it eerie"].map(function(words, i){
+      var n = make("input"); n.placeholder = words + (i ? "" : ", like Gdim(add9)"); n.setAttribute("aria-label", words); n.maxLength = i === 2 ? 120 : 20; n.autocomplete = "off"; return n;
+    }), problem = make("span", "bad"), save = makeButton("Add", null, "go");
+    save.type = "submit"; problem.setAttribute("role", "alert"); cell.colSpan = 4;
+    form.addEventListener("submit", function(e){
+      e.preventDefault();
+      changePractice("add_change", { from:{ name:inputs[0].value }, to:{ name:inputs[1].value }, why:inputs[2].value, group:group })
+        .then(function(){ adding = null; drawChanges(); }, function(err){ problem.textContent = err.message; });
+    });
+    form.addEventListener("keydown", function(e){ if(e.key === "Escape"){ e.stopPropagation(); adding = null; drawChanges(); } });
+    add(form, inputs[0], inputs[1], inputs[2], save, makeButton("Cancel", function(){ adding = null; drawChanges(); }), problem);
+    return add(row, add(cell, form));
+  }
+  planEl.changesAdd.addEventListener("click", function(){ adding = "Yours"; drawChanges(); });
+
   syncRun();
 
   // ---------- init ----------
   if(indexBy(chords(), "id", state.chord) === -1) state.chord = "none";
   build();
   drawView();
-  if(["find","shapes","riffs"].indexOf(saved.view) > -1) showView(saved.view);
+  if(["today","plan","changes","find","shapes","riffs"].indexOf(saved.view) > -1) showView(saved.view);
+  loadPractice().then(function(){ restoreSession(); drawPractice(); });
   listen();
 
   // ---------- Claude (MCP) ----------
@@ -5482,7 +6372,7 @@
       recently_played:played.slice(-32).map(function(p){
         return { note:pitchName(p.midi), seconds_ago:Math.round((Date.now() - p.at) / 100) / 10 };
       }),
-      screen:{ find:"Find the Note", shapes:"Saved shapes", riff:"an open riff" }[view] || view,
+      screen:{ find:"Find the Note", shapes:"Saved shapes", riff:"an open riff", today:"Today's practice", plan:"the practice plan", session:"practicing", changes:"the list of chord changes", drill:"chord changes" }[view] || view,
       simple_view:simple.on,
       visualizer:{ running:!!viz.running, fullscreen:vizFullscreen() },
       recording:cap.take ? { seconds:Math.round(takeSeconds()) } : false,
@@ -5491,6 +6381,7 @@
       showing_notes:shown ? shown.title || "untitled" : null, playing_shape:run.on,
       practice:quiz.on ? { asking_for:nameOf(quiz.pc), string:quiz.string === null ? "anywhere" : state.count - quiz.string, position:quiz.position === "none" ? "any" : quiz.position,
         found:quiz.found, average_seconds:quiz.found ? Math.round(quiz.totalMs / quiz.found / 100) / 10 : null } : null,
+      practice_session:sessionState(), chord_changes:drillState(),
       tuning_presets:presets
     };
   }
@@ -5771,6 +6662,60 @@
       strings_slowest_first:summarize("string", function(n){ return n; }) };
   }
 
+  // ---------- the practice plan, for Claude ----------
+  function sessionState(){
+    if(!session.on) return null;
+    var s = sessionStep();
+    return { day:session.day.day, about:session.day.title, step:session.i + 1, of:session.day.steps.length, doing:s.title, what:s.text, time_left:clock(session.left/1000), running:session.running };
+  }
+  function drillState(){
+    if(!drill.pair || !(drill.on || view === "drill")) return null;
+    return { from:drill.pair.from.name, to:drill.pair.to.name, running:drill.on, clean_switches:drill.count, tempo:drill.on ? drill.tempo || metro.bpm : null,
+      seconds_left:drill.on ? drill.ends ? Math.max(0, Math.ceil((drill.ends - performance.now())/1000)) : 60 : null, last_round:drill.said || undefined };
+  }
+  async function agentSession(a){
+    if(a.action === "start"){
+      await loadPractice();
+      if(!practice.plan) throw new Error(practice.error || "There's no practice plan yet. Make one with write_plan.");
+      if(a.date !== undefined) HendrixPlan.findWeek(practice.plan, a.date);
+      var day = a.date === undefined ? planToday() : HendrixPlan.dayPlan(practice.plan, a.date);
+      if(!day.steps.length) throw new Error("Nothing is planned for " + longDay(day.day) + ". Give a `date` to practice another day's.");
+      if(day.focus === "song" && !day.song){ showView("today"); throw new Error("There's no song for this week yet. Ask which one, set it with update_plan, then start."); }
+      if(a.step !== undefined) checkInt(a.step, 1, day.steps.length, "step");
+      startSession(day, a.step === undefined ? undefined : a.step - 1);
+    } else {
+      if(!session.on) throw new Error("No practice is running. Start it first.");
+      if(a.action === "pause"){ setSessionRunning(false); drawPractice(); }
+      else if(a.action === "resume") resumeSession();
+      else if(a.action === "done") await stepDone();
+      else if(a.action === "stop") await stopSession();
+      else throw new Error("Unknown action.");
+    }
+    return { session:sessionState(), note:session.on ? undefined : a.action === "done" ? "That was the last step of the day." : "The time so far is kept." };
+  }
+  async function agentChanges(a){
+    if(a.tempo !== undefined) checkInt(a.tempo, 30, 200, "tempo");
+    if(a.action === "start"){
+      await loadPractice();
+      if(practice.error) throw new Error(practice.error);
+      var pair = drill.pair;
+      if(a.from || a.to){
+        var want = [a.from, a.to].map(function(n){ var c = HendrixShapes.parse(n || ""); if(!c) throw new Error('"' + n + '" isn\'t a chord Hendrix knows. Give both `from` and `to`.'); return c.name; });
+        pair = practice.record.changes.filter(function(c){ return c.from.name === want[0] && c.to.name === want[1]; })[0];
+        if(!pair) throw new Error(want.join(" to ") + " isn't on the list. Add it with action add first. It has: " + (practice.record.changes.map(function(c){ return c.from.name + " to " + c.to.name; }).join(", ") || "nothing yet") + ".");
+      } else if(!pair) pair = lastPair();
+      pickPair(pair);
+      showView("drill");
+      startDrill(a.tempo);
+    } else if(!drill.on) throw new Error("The drill isn't running. Start it first.");
+    else if(a.action === "stop") stopDrill();
+    else if(a.action === "add_one") addSwitch();
+    else throw new Error("Unknown action.");
+    var out = { drill:drillState() };
+    if(!det.on) out.warning = "The microphone is off or didn't start, so clean switches only count when add_one is used, and the tempo won't drop.";
+    return agentAudioNote(out, drill.on);
+  }
+
   // ---------- simple view ----------
   // The server says whenever Claude uses a tool, even one that doesn't reach the page.
   // The view follows that unless it's been asked for (stays) or turned down (stays
@@ -5802,7 +6747,7 @@
   function claudeQuiet(){
     showClaude();
     if(simple.asked) return;
-    if(quiz.on || (riff.open && !riffEl.Video.paused)){ simple.timer = setTimeout(claudeQuiet, QUIET); return; }     // not in the middle of something
+    if(quiz.on || session.running || drill.on || (riff.open && !riffEl.Video.paused)){ simple.timer = setTimeout(claudeQuiet, QUIET); return; }     // not in the middle of something
     setSimple(false);
   }
   // The dot at the top: green while Claude can reach this page, with a ring while Claude is
@@ -5833,7 +6778,7 @@
     get_state:agentState,
     update:async function(a){
       // What it changes should be in sight. Practice has the neck too, but there these would be giving answers away.
-      if(["strings","tuning","root","scale","chord","position","markers"].some(function(k){ return a[k] !== undefined; }) && view !== "find") showView("neck");
+      if(["strings","tuning","root","scale","chord","position","markers"].some(function(k){ return a[k] !== undefined; }) && !quiz.on) showView("neck");
       var out = agentUpdate(a);
       if(a.simple_view !== undefined){ askSimple(a.simple_view); out.simple_view = simple.on; }
       if(a.visualizer_fullscreen === undefined) return out;
@@ -5853,7 +6798,10 @@
     record_riff:agentRecord,
     open_riff:agentOpenRiff,
     close_riff:agentCloseRiff,
-    riff_changed:agentRiffChanged
+    riff_changed:agentRiffChanged,
+    practice_session:agentSession,
+    chord_changes:agentChanges,
+    practice_changed:heardFrom
   };
 
   // The server holds one event stream per open tab and uses the tab that was

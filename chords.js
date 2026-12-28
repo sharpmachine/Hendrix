@@ -153,13 +153,10 @@
     return h;
   };
 
-  // Matches note strengths to a chord or an interval. `scale` is a list of pitch classes
-  // that are in key. Returns null unless at least two different notes are sounding.
-  // An interval is two notes that don't make a power chord: it has `interval`, in
-  // semitones, and an empty suffix.
-  function match(h, scale, opt, notesOnly){
-    opt = opt || OPT;
-    var i, raw = h, max = 0, chroma = new Float32Array(12), bass = -1, midis = [];
+  // Which notes those strengths amount to: their own strengths without the overtones of the
+  // ones below, how much of each pitch class there is, the lowest note, and the clear ones.
+  function weigh(h, opt){
+    var i, max = 0, chroma = new Float32Array(12), bass = -1, midis = [];
     // Low strings are the worst for it.
     // Real strings don't have textbook overtones, and what's left over looks like
     // quiet notes sitting exactly on them. Those need to be louder to count.
@@ -168,14 +165,33 @@
       return Math.max(0, v);
     });
     for(i=0;i<NOTES;i++) max = Math.max(max, h[i]);
-    if(!max) return notesOnly ? midis : null;
-    for(i=0;i<NOTES;i++){
+    if(max) for(i=0;i<NOTES;i++){
       var r = h[i]/max;
       if(r < opt.floor) continue;
       if(r >= opt.note){ midis.push(LO + i); if(bass < 0) bass = LO + i; }
       chroma[(LO+i)%12] += Math.min(r, opt.cap);
     }
+    return { h:h, max:max, chroma:chroma, bass:bass, midis:midis };
+  }
+
+  // How well what's sounding fits a chord that's expected, 0 to 1. Knowing what it should be
+  // is far surer than naming it, so this works for chords `match` has no name for.
+  function fit(h, pcs, opt){
+    var chroma = weigh(h, opt || OPT).chroma, dot = 0, norm = 0;
+    chroma.forEach(function(v, pc){ v = Math.sqrt(v); norm += v*v; if(pcs.indexOf(pc) >= 0) dot += v; });
+    return norm ? dot / Math.sqrt(norm * pcs.length) : 0;
+  }
+
+  // Matches note strengths to a chord or an interval. `scale` is a list of pitch classes
+  // that are in key. Returns null unless at least two different notes are sounding.
+  // An interval is two notes that don't make a power chord: it has `interval`, in
+  // semitones, and an empty suffix.
+  function match(h, scale, opt, notesOnly){
+    opt = opt || OPT;
+    var i, raw = h, heard = weigh(h, opt), chroma = heard.chroma, bass = heard.bass, midis = heard.midis;
+    h = heard.h;
     if(notesOnly) return midis;
+    if(!heard.max) return null;
     var top = Math.max.apply(null, chroma), present = 0, norm = 0;
     for(i=0;i<12;i++){
       chroma[i] = Math.pow(chroma[i]/top, opt.pow);
@@ -275,5 +291,5 @@
     return this.current;
   };
 
-  global.HendrixChords = { OVERTONES:OVERTONES, NOTES:NOTES, LO:LO, Analyser:Analyser, Tracker:Tracker, match:match, name:name, windowSize:windowSize, OPT:OPT, TAB:TAB, QUICK:QUICK, QUICKEST:QUICKEST, TYPES:TYPES };
+  global.HendrixChords = { OVERTONES:OVERTONES, NOTES:NOTES, LO:LO, Analyser:Analyser, Tracker:Tracker, match:match, fit:fit, name:name, windowSize:windowSize, OPT:OPT, TAB:TAB, QUICK:QUICK, QUICKEST:QUICKEST, TYPES:TYPES };
 })(typeof window !== "undefined" ? window : globalThis);

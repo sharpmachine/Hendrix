@@ -8,7 +8,7 @@
   <key>ProgramArguments</key>
   <array>
     <string>/opt/homebrew/bin/node</string>
-    <string>/Users/jessekuntz/Documents/GtrScaler/server.js</string>
+    <string>/Users/jessekuntz/Documents/Hendrix/server.js</string>
     <string>8080</string>
   </array>
   <key>RunAtLoad</key>

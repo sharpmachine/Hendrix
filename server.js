@@ -23,8 +23,8 @@ const URL_BASE = `http://localhost:${PORT}`;
 const HOSTS = new Set([`localhost:${PORT}`, `127.0.0.1:${PORT}`]);
 
 // The same tab code as the page, so Claude and the user see the same thing.
-["pitch.js","chords.js","tab.js"].forEach((name) => require(path.join(__dirname, name)));
-const Tab = globalThis.HendrixTab;
+["pitch.js","chords.js","tab.js","shapes.js","plan.js"].forEach((name) => require(path.join(__dirname, name)));
+const Tab = globalThis.HendrixTab, Plan = globalThis.HendrixPlan, Shapes = globalThis.HendrixShapes;
 
 // ---------- tools ----------
 const SCALES = ["Natural Minor","Major","Dorian","Phrygian","Lydian","Mixolydian","Locrian","Harmonic Minor",
@@ -124,6 +124,62 @@ const TOOLS = [
     "How the user is doing at Find the Note: average time, wrong answers and give-ups for each note and string, slowest first.", {
       days:{ type:"integer", minimum:1, maximum:365, description:"Only look this far back. Default 30." }
     }, [], true),
+  tool("get_plan",
+    "The user's practice plan: what today is about and its steps, this week day by day, the weekly check, how long they've practiced, and the chord changes they're working on with their best counts. " +
+    "Use it for \"what's today's practice?\", and before changing the plan.", {
+      date:{ type:"string", description:"Another day, e.g. 2027-01-11. Default today." },
+      all_weeks:onOff("Also list every week of the plan")
+    }, [], true),
+  tool("update_plan",
+    "Change the practice plan. Do one thing per call. Everything here can be undone with `undo`, except once another change has been made.", {
+      swap:{ type:"array", items:{ type:"string" }, minItems:2, maxItems:2, description:"Two weeks trade theory topics: a date in each, e.g. [\"2027-01-11\",\"2027-01-18\"]. The course, song and fretboard notes stay on their dates." },
+      move:{ type:"string", enum:["wait_a_week","back_to_last_week"], description:"For missed time. wait_a_week starts this week's plan next week instead; back_to_last_week does last week's plan now. Later weeks follow until the next catch-up week." },
+      check:{ type:"string", enum:["passed","repeat"], description:"How the week's check went. repeat does its theory again next week. `week` picks another week." },
+      song:{ type:"string", maxLength:120, description:"The song for this week, or for `week`. \"\" clears it." },
+      edit:{ type:"object", additionalProperties:false, description:"Reword `week`. Only what's given changes.", properties:{
+        theory:{ type:"object", description:"Any of title, first (the first theory day), second (the second), check, show, ask, as in write_plan" },
+        course:{ type:"object", description:"title, and text if it needs one" },
+        notes:{ type:"object", description:"title, and ask if Find the Note should be narrowed" } } },
+      week:{ type:"string", description:"Any date in the week meant, for check, song and edit. Default this week." },
+      undo:onOff("Take back the last change")
+    }),
+  tool("write_plan",
+    "Write a whole new practice plan, replacing the one there is (the old one is kept in a folder). Only when the user asks for a new plan; use update_plan for changes. " +
+    "Each week has a theory topic, a course item, what to drill for fretboard notes, and a song.", {
+      title:{ type:"string", maxLength:120 },
+      starts:{ type:"string", description:"A Monday, e.g. 2027-01-04. Weeks follow on from it." },
+      days:{ type:"array", minItems:7, maxItems:7, description:"What each day is for, Monday first", items:{ type:"object", additionalProperties:false, required:["steps"], properties:{
+        label:{ type:"string", description:"e.g. \"Theory, riff and check\"" },
+        focus:{ type:"string", enum:["theory","course","notes","song","other"] },
+        part:{ type:"string", enum:["first","second"], description:"Which half of the theory topic the day uses" },
+        steps:{ type:"array", maxItems:12, description:"Empty for a day off", items:{ type:"object", additionalProperties:false, required:["kind","minutes"], properties:{
+          kind:{ type:"string", enum:Object.keys(Plan.KINDS), description:"notes runs Find the Note, changes runs the chord change drill" },
+          minutes:{ type:"integer", minimum:1, maximum:240 }, title:{ type:"string" }, text:{ type:"string" } } } } } } },
+      weeks:{ type:"array", minItems:1, maxItems:260, items:{ type:"object", additionalProperties:false, properties:{
+        theory:{ type:"object", description:"{ title, unit, first, second, check, catch_up, show, ask }. Weeks with the same unit are grouped. catch_up marks a spare week that a moved plan can use up. " +
+          "show puts notes on the neck: { names:[first stands out], strings:[1 is thinnest], max_fret }" },
+        course:{ type:"object", description:"{ title, text, catch_up }" },
+        notes:{ type:"object", description:"{ title, text, catch_up, ask:{ pool:all|naturals|scale, or names:[…], strings:[1 is thinnest] } }" },
+        song:{ type:"string" }, idea:{ type:"string", description:"What kind of song would go with this week" } } } }
+    }, ["starts","days","weeks"]),
+  tool("practice_session",
+    "Run a day's practice on the Practice screen: a timer for each step, with the neck, Find the Note or the chord change drill as the step needs.", {
+      action:{ type:"string", enum:["start","pause","resume","done","stop"], description:"done finishes the step and goes on to the next. stop leaves, keeping the time so far." },
+      date:{ type:"string", description:"With start: another day's practice. Default today." },
+      step:{ type:"integer", minimum:1, maximum:12, description:"With start: the step to begin at. Default the first one not done." }
+    }, ["action"]),
+  tool("chord_changes",
+    "The chord change drill: two chords, one change a bar with the metronome, a minute at a time. Hendrix listens for clean switches, speeds up after 8 in a row and slows down after 3 misses. " +
+    "Also keeps the list of pairs. The user likes some pairs more than others, so check the list with get_plan before adding. " + STRING_NOTE, {
+      action:{ type:"string", enum:["start","stop","add_one","add","remove"], description:"start begins a minute. add_one counts a clean switch Hendrix missed. add and remove change the list." },
+      from:{ type:"string", maxLength:20, description:"The first chord, e.g. \"Gdim(add9)\". With start, leave both out to go on with the last pair." },
+      to:{ type:"string", maxLength:20 },
+      from_shape:{ type:"array", minItems:2, maxItems:8, items:{ type:"object" }, description:"With add: exactly how to play it, [{ string, fret }]. Without it Hendrix picks a shape for the tuning." },
+      to_shape:{ type:"array", minItems:2, maxItems:8, items:{ type:"object" } },
+      group:{ type:"string", maxLength:60, description:"With add: the heading it goes under" },
+      why:{ type:"string", maxLength:120, description:"With add: a few words on what makes it worth playing" },
+      tempo:{ type:"integer", minimum:30, maximum:200, description:"BPM to go on from, for \"slow it down\". Works in the middle of a round." }
+    }, ["action"]),
   tool("record_riff",
     "Record a riff on purpose, for when the user says they're about to play one: start when they're ready, stop to save it. " +
     "For something they've already played, use save_riff. Stops and saves by itself after ten minutes.", {
@@ -258,6 +314,14 @@ async function callTool(name, args){
     tellPages(args.id);
     return describeTab(result);
   }
+  if(name === "get_plan") return describePlan(await practiceState(), args);
+  if(name === "update_plan") return updatePlan(args);
+  if(name === "write_plan") return describePlan(await changePractice("write", { plan:args }), {});
+  if(name === "chord_changes" && (args.action === "add" || args.action === "remove")){
+    const now = await changePractice(args.action === "add" ? "add_change" : "remove_change", args.action === "add" ?
+      { from:{ name:args.from, shape:args.from_shape }, to:{ name:args.to, shape:args.to_shape }, group:args.group, why:args.why } : { from:args.from, to:args.to });
+    return { chord_changes:now.record.changes.map(describePair) };
+  }
   if(name === "save_riff" || name === "record_riff") return callPage(name, args, 60000);
   if(name === "open_riff") return callPage(name, { ...args, riff:await readRiff(args.id) });
   if(name !== "open_page") return callPage(name, args);
@@ -323,7 +387,7 @@ function readJson(req){
 const TYPES = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml",
   ".png":"image/png", ".webp":"image/webp", ".gz":"application/gzip",
   ".wasm":"application/wasm", ".flac":"audio/flac", ".nam":"application/json; charset=utf-8", ".json":"application/json; charset=utf-8" };
-const FILES = new Set(["index.html","pitch.js","chords.js","listen.js","shapes.js","guitar.js","sampler.js","riffs.js","tab.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
+const FILES = new Set(["index.html","pitch.js","chords.js","listen.js","shapes.js","guitar.js","sampler.js","riffs.js","tab.js","plan.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
 const HISTORY = /^evolution\/(index\.html|data\.js|shots\/[\w-]+\.webp)$/;      // the flip book in Settings
 const GUITAR = /^guitar\/(engine|amps|notes)\/[\w-]+\.(js|wasm|nam|json|flac)$/;
 
@@ -865,6 +929,153 @@ async function handleGuitar(req, res, url){
   return send(res, 200, { saved:id });
 }
 
+// ---------- the practice plan ----------
+// Two files that open without Hendrix. plan.json is what's ahead, and record.json what's been
+// practiced, so undoing a change to the plan can't undo any practice. Only this file writes them:
+// the page and Claude both send changes here, and every open page is told what they look like now.
+const PRACTICE_DIR = process.env.HENDRIX_PRACTICE || path.join(os.homedir(), "Music", "Hendrix Practice");
+const today = () => Plan.toDay(new Date());
+
+async function readPractice(name, fallback){
+  try{ return JSON.parse(await fsp.readFile(path.join(PRACTICE_DIR, name), "utf8")); }
+  catch(err){ if(err.code === "ENOENT") return fallback; throw new Error(`Can't read ${name}: ${err.message}`); }
+}
+async function writePractice(name, value){
+  const file = path.join(PRACTICE_DIR, name);
+  await fsp.mkdir(path.dirname(file), { recursive:true });
+  await fsp.writeFile(file + ".part", JSON.stringify(value, null, 1));
+  await fsp.rename(file + ".part", file);
+}
+async function practiceState(){
+  const [plan, record, undo] = await Promise.all([readPractice("plan.json", null), readPractice("record.json", {}), readPractice("undo.json", null)]);
+  return { plan, record:{ days:{}, changes:[], ...record }, undo:undo && undo.said || null };
+}
+
+// Exactly where a chord is played: [{ string, fret }], strings counted from the thinnest.
+function checkShape(shape){
+  if(shape === undefined || shape === null) return null;
+  if(!Array.isArray(shape) || shape.length < 2 || shape.length > 8) throw new Error("A chord shape needs 2 to 8 notes.");
+  const used = new Set();
+  return shape.map((n) => {
+    if(!n || !Number.isInteger(n.string) || n.string < 1 || n.string > 8 || !Number.isInteger(n.fret) || n.fret < 0 || n.fret > 24 || used.has(n.string)) throw new Error("Each note of a shape needs its own string, 1 to 8, and a fret, 0 to 24.");
+    used.add(n.string);
+    return { string:n.string, fret:n.fret };
+  });
+}
+function checkChord(chord){
+  const parsed = Shapes.parse(chord && chord.name || "");
+  if(!parsed) throw new Error(`"${chord && chord.name}" isn't a chord Hendrix knows. Write it like "Gm(add9)", "Ebm(maj7)" or "F#dim7".`);
+  return { name:parsed.name, shape:checkShape(chord.shape) };
+}
+const pairName = (pair) => `${pair.from.name} to ${pair.to.name}`;
+function findPair(record, args){
+  const same = (name) => (Shapes.parse(name || "") || {}).name;
+  const pair = record.changes.find((c) => args.id ? c.id === args.id : c.from.name === same(args.from) && c.to.name === same(args.to));
+  if(!pair) throw new Error("That chord change isn't on the list. It has: " + (record.changes.map(pairName).join(", ") || "nothing yet") + ".");
+  return pair;
+}
+const text = (value, most) => typeof value === "string" ? value.trim().slice(0, most) : "";
+
+// What can happen to the record. Each edits the one it's given.
+const RECORD = {
+  // Time spent on one step of a day, and whether that finished it. `seconds` is how long it really took.
+  practiced(record, { day, step, seconds, done, found, riff }){
+    if(!Plan.isDay(day) || !Number.isInteger(step) || step < 0 || step > 11 || !(seconds >= 0 && seconds < 86400)) throw new Error("That isn't a practice step.");
+    const steps = (record.days[day] = record.days[day] || { steps:{} }).steps;
+    const before = steps[step] || { seconds:0 };
+    steps[step] = { ...before, seconds:before.seconds + Math.round(seconds), done:!!(done || before.done) };
+    if(found && found.count > 0) steps[step].found = { count:Math.round(found.count), average:Math.round(found.average*10)/10, slowest:(found.slowest || []).slice(0, 2).map((n) => text(n, 3)) };
+    if(riff && RIFF_ID.test(riff.id)) steps[step].riff = { id:riff.id, name:text(riff.name, 100) };
+  },
+  add_change(record, { from, to, group, why }){
+    const pair = { id:randomUUID().slice(0, 8), from:checkChord(from), to:checkChord(to), group:text(group, 60) || "Yours", why:text(why, 120), rounds:[] };
+    if(pair.from.name === pair.to.name) throw new Error("Those are the same chord.");
+    if(record.changes.some((c) => pairName(c) === pairName(pair))) throw new Error(pairName(pair) + " is already on the list.");
+    if(record.changes.length >= 200) throw new Error("The list is full. Remove some first.");
+    record.changes.push(pair);
+  },
+  remove_change(record, args){
+    const pair = findPair(record, args);
+    record.changes = record.changes.filter((c) => c !== pair);
+    record.removed = [...(record.removed || []), pair].slice(-50);      // with its counts, in case it's wanted back
+  },
+  round(record, { id, count, bpm }){
+    const pair = findPair(record, { id });
+    if(!Number.isInteger(count) || count < 0 || count > 1000 || !Number.isInteger(bpm) || bpm < 30 || bpm > 300) throw new Error("That isn't a count.");
+    pair.rounds.push({ day:today(), count, bpm });
+  }
+};
+
+let practiceTurn = Promise.resolve();                      // one change at a time, so none is lost
+function changePractice(name, args = {}){
+  return practiceTurn = practiceTurn.catch(() => {}).then(async () => {
+    const { plan, record } = await practiceState();
+    let said = "";
+    if(Object.hasOwn(RECORD, name)){
+      RECORD[name](record, args);
+      await writePractice("record.json", record);
+    } else if(name === "undo"){
+      const undo = await readPractice("undo.json", null);
+      if(!undo) throw new Error("There's nothing to undo.");
+      await writePractice("plan.json", undo.plan);
+      await fsp.rm(path.join(PRACTICE_DIR, "undo.json"), { force:true });
+    } else if(name === "write"){
+      const next = Plan.check(args.plan);
+      if(plan) await writePractice(`Earlier plans/${new Date().toISOString().slice(0, 19).replace(/:/g, ".")}.json`, plan);
+      await writePractice("plan.json", next);
+      await fsp.rm(path.join(PRACTICE_DIR, "undo.json"), { force:true });
+    } else {
+      if(!plan) throw new Error("There's no practice plan yet. Make one with write_plan.");
+      const next = Plan.change(plan, name, args, today());
+      said = next.said;
+      await writePractice("undo.json", { said, plan });
+      await writePractice("plan.json", next.plan);
+    }
+    const now = await practiceState();
+    for(const tab of tabs.values()) tell(tab, "practice_changed", now);
+    return { ...now, said };
+  });
+}
+
+// ---------- the plan, for Claude ----------
+function describePair(pair){
+  const best = pair.rounds.reduce((top, r) => !top || r.count > top.count ? r : top, null), last = pair.rounds[pair.rounds.length-1];
+  return { from:pair.from.name, to:pair.to.name, group:pair.group, why:pair.why || undefined, best_in_a_minute:best ? best.count : null, last_tempo:last ? last.bpm : null };
+}
+function describePlan({ plan, record, undo }, args){
+  const changes = record.changes.map(describePair);
+  if(!plan) return { plan:null, note:"There's no practice plan yet. Talk it through with the user, then make one with write_plan.", chord_changes:changes };
+  const day = args.date === undefined ? today() : args.date;
+  if(args.date !== undefined) Plan.findWeek(plan, day);
+  const at = Plan.dayPlan(plan, day), done = (d, i) => !!((record.days[d] || { steps:{} }).steps[i] || {}).done;
+  return {
+    today:today(), starts_later:day < plan.weeks[0].starts || undefined,
+    practice:{ ...at, steps:at.steps.map(({ show, ask, ...s }, i) => ({ ...s, done:done(at.day, i) })) },
+    this_week:Plan.weekDays(plan, at.day).map((d) => ({ ...d, practiced_minutes:Math.round(Object.values((record.days[d.day] || { steps:{} }).steps).reduce((t, s) => t + s.seconds, 0) / 60) })),
+    can_undo:undo, chord_changes:changes,
+    ...(args.all_weeks ? { weeks:plan.weeks.map((w) => ({ starts:w.starts, unit:w.theory.unit, theory:w.theory.title, course:w.course.title, notes:w.notes.title, song:w.song || null, passed:!!w.theory.passed })) } : {})
+  };
+}
+async function updatePlan(args){
+  const asked = ["swap","move","check","song","edit","undo"].filter((k) => args[k] !== undefined && args[k] !== false);
+  if(asked.length !== 1) throw new Error("Do one thing at a time: swap, move, check, song, edit or undo.");
+  const what = asked[0], week = args.week;
+  if(what === "edit" && !week) throw new Error("Which week? Give any date in it as `week`.");
+  const now = await (what === "swap" ? changePractice("swap", { a:args.swap[0], b:args.swap[1] }) :
+    what === "move" ? changePractice(args.move === "wait_a_week" ? "wait" : "redo") :
+    what === "check" ? changePractice(args.check === "passed" ? "passed" : "repeat", { week }) :
+    what === "song" ? changePractice("song", { song:args.song, week }) :
+    what === "edit" ? changePractice("edit", { ...args.edit, week }) : changePractice("undo"));
+  return { done:now.said || "Undone", ...describePlan(now, { all_weeks:["swap","move","undo"].includes(what) }) };
+}
+
+async function handlePractice(req, res){
+  if(req.method === "GET") return send(res, 200, await practiceState(), { "Cache-Control":"no-store" });
+  if(req.method !== "POST") return send(res, 405, "Method not allowed");
+  const { change, args } = await readJson(req);
+  return send(res, 200, await changePractice(String(change), args));
+}
+
 // ---------- guitar DI ----------
 // Browsers only hand over an interface's first two channels, and the dry signal is
 // often on a later one. The Hendrix Audio app (native/HendrixAudio.swift) reads the
@@ -947,6 +1158,8 @@ async function handle(req, res){
   if(url.pathname === "/riffs" || url.pathname.startsWith("/riffs/")) return handleRiffs(req, res, url.pathname);
 
   if(url.pathname.startsWith("/my-guitar/")) return handleGuitar(req, res, url);
+
+  if(url.pathname === "/practice") return handlePractice(req, res);
 
   if((url.pathname === "/di" || url.pathname === "/di/interfaces") && req.method === "GET"){
     // Other sites can request a URL without an Origin header, but can't add this one.

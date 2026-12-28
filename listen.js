@@ -17,7 +17,7 @@
   }
   Listener.prototype.reset = function(){
     this.notes = new Pitch.Tracker(); this.chords = new Chords.Tracker(OPT.needed);
-    this.tick = 0; this.at = 0; this.slow = null; this.stroke = -1e9; this.looked = -1e9; this.last = null;
+    this.tick = 0; this.at = 0; this.slow = null; this.stroke = -1e9; this.looked = -1e9; this.last = null; this.fits = null;
   };
   // How long ago the newest pick stroke was, if there was one in the last `since` ms: a jump
   // in the treble, where a pick is loudest and strings that are ringing are quiet.
@@ -41,7 +41,9 @@
   };
   // buf: the newest sound, at least Chords.windowSize long. gate: the level that counts as
   // playing. want: { scale: pitch classes in key, single: true to skip chords, lowest: the
-  // lowest open string }.
+  // lowest open string, expect: chords being waited for, each a list of pitch classes }. With
+  // `expect` the answer has `fits`, how well each of those fits, whenever it took a look, and
+  // `stroke`, when the strings were last picked.
   Listener.prototype.push = function(buf, gate, now, want){
     var latest = buf.subarray(buf.length - Pitch.windowSize(this.rate)), level = Pitch.level(latest), sounding = level >= gate * .6;
     var age = sounding ? this.strokeAge(buf, gate, now - this.at) : null;
@@ -51,6 +53,7 @@
     // The slow look for very low notes only happens every third time; in between, go by the last.
     if(!heard.hz && this.tick % 3 && this.slow) heard.doubt = this.slow.doubt, heard.kept = this.slow.hz;
     else this.slow = heard;
+    this.fits = null;
     var before = this.notes.note, note = this.notes.push(heard.hz, level, gate, now);
     if(note !== null && before !== null && note !== before) this.stroke = Math.max(this.stroke, now - 60);     // hammered on or slid to
     if(want && want.single) this.chords.reset();
@@ -60,7 +63,8 @@
       var span = null;
       SPANS.forEach(function(s){ if(fresh >= s[0] + OPT.settle) span = s; });
       if(span){
-        var chord = Chords.match(this.look(span[0]).notes(buf), want && want.scale, span[1]);
+        var strengths = this.look(span[0]).notes(buf), chord = Chords.match(strengths, want && want.scale, span[1]);
+        if(want && want.expect) this.fits = want.expect.map(function(pcs){ return Chords.fit(strengths, pcs, span[1]); });
         this.chords.push(chord, true, heard.doubt < OPT.single ? heard.hz || heard.kept : null);
       }
     }
@@ -68,7 +72,7 @@
     // Lower than the guitar goes means two notes at once, about to be named. If it lasts,
     // it's more likely that Hendrix is set to the wrong tuning, so then it's shown.
     if(want && note < want.lowest && fresh < 400) note = null;
-    return { note:chord ? null : note, under:note, cents:this.notes.cents, chord:chord, level:level };
+    return { note:chord ? null : note, under:note, cents:this.notes.cents, chord:chord, level:level, fits:this.fits, stroke:this.stroke };
   };
 
   global.HendrixListen = { Listener:Listener, TICK:TICK, OPT:OPT };

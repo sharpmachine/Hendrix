@@ -29,14 +29,15 @@ Do the first two steps for everyone. Ask before the rest: each one is optional, 
 ## Changing it
 
 - **Where things are:** "Under the hood" in the README lists the files. Colors and fonts are the variables at the top of the styles in `index.html`.
-- **Seeing a change:** reload the page. Changes to `server.js` need the server restarted.
+- **Seeing a change:** reload the page. Changes to `server.js`, `plan.js`, `shapes.js`, `chords.js` or `tab.js` need the server restarted.
+- **After changing `plan.js`:** run `node --test tests/*.test.js`.
 - **From a design:** `design/Hendrix.fig` has every screen. If the person has changed it, read it through their design app's MCP server, or ask for pictures of the screens they changed. Match the look and keep how things work.
 - **After changing how it looks:** `node scripts/readme-tour.mjs` redraws the README's numbered pictures (Mac, with Chrome).
 
 ## Their recordings
 
-Riffs in `~/Movies/Hendrix Riffs` and guitar samples in `~/Music/Hendrix Guitar` can't be replaced. Never test against them. Start a second copy with folders of its own:
+Riffs in `~/Movies/Hendrix Riffs`, guitar samples in `~/Music/Hendrix Guitar` and the practice plan and results in `~/Music/Hendrix Practice` can't be replaced. Never test against them. Start a second copy with folders of its own:
 
 ```bash
-HENDRIX_RIFFS=/tmp/riffs HENDRIX_GUITAR=/tmp/guitar node server.js 8081
+HENDRIX_RIFFS=/tmp/riffs HENDRIX_GUITAR=/tmp/guitar HENDRIX_PRACTICE=/tmp/practice node server.js 8081
 ```

@@ -47,13 +47,13 @@ The metronome, **Save last** and **Record** are along the bottom on every screen
 8. **Metronome:** start, tempo, tap tempo and beats.
 9. **Save last and Record:** keep what you just played, or record on purpose.
 
-**Practice** has Find the Note and the shapes you've saved.
+**Practice** has today's practice, your plan, Find the Note and the shapes you've saved.
 
 <p align="center">
   <img src="docs/tour-practice.webp" alt="The Practice screen with five numbered areas, explained in the list below">
 </p>
 
-1. **Find the Note and Saved shapes:** the two parts of Practice.
+1. **Today, Plan, Find the Note and Saved shapes:** the four parts of Practice.
 2. **What to drill:** which notes to ask for, on which string, and in which position.
 3. **The question:** the note to find, and whether you got it.
 4. **Show me and Skip:** see the answer, or move on.
@@ -91,6 +91,9 @@ The metronome, **Save last** and **Record** are along the bottom on every screen
 - **Print it:** a clean, ink-friendly landscape sheet for the music stand.
 
 ### Practice tools
+- **A practice plan:** tell your [AI agent](#ai-agents-mcp) what you want to learn and how much time you have, and it writes a plan week by week: theory, a course, a song and fretboard notes. Drag a theory topic onto another week to swap them, start a week later, change any cell, and undo it if you didn't mean to. The plan and your results are ordinary files in `Music/Hendrix Practice`.
+- **Today:** what to practice, step by step, with a timer. Each step puts what you need on the neck, and Hendrix keeps what you did. Once a week it asks whether you can do that week's check, and repeats the topic if not.
+- **Chord changes:** two chords, one change a bar, a minute at a time. The chord to play is lit and the next one is gray. Hendrix listens for clean switches, speeds up 5 BPM after 8 in a row and slows down after 3 misses. It hears that you changed to the right chord, not whether every finger was right. Your counts are kept, so you can see them climb.
 - **Settings:** the gear icon at the top right holds the audio input, microphone switch, note detection, visualizer, camera, guitar sampling, Claude, voice and MIDI options, and the app history.
 - **Metronome** from 30–300 BPM with plus and minus buttons (hold one to go 10 at a time), tap tempo, 1–8 beats per measure, an optional accented downbeat, and a look-ahead Web Audio scheduler that stays locked in time.
 - **Live visualizer** powered by [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer). Plug your guitar into your interface and watch your playing as rainbow bars, one per semitone, labeled with note names. Four styles, adjustable sensitivity and smoothing, and full screen with a double-click. Play back a riff and it shows the riff instead.
@@ -174,6 +177,8 @@ Hendrix includes an [MCP](https://modelcontextprotocol.io) server, so any AI age
 | Find, play back and close your riffs | `list_riffs` `get_riff` `open_riff` `close_riff` |
 | Rename riffs, and correct or trim their tabs | `update_riff` `update_tab` |
 | Run Find the Note and review your results | `practice` `practice_report` |
+| Write your practice plan, read it and change it | `write_plan` `get_plan` `update_plan` |
+| Run a day's practice, and the chord change drill | `practice_session` `chord_changes` |
 | Open Hendrix in your browser (Mac) | `open_page` |
 
 #### Connect your agent
@@ -291,7 +296,7 @@ The visualizer stays on the normal input. The helper only runs while a page is l
 
 ## Under the hood
 
-Nearly everything lives in [`index.html`](index.html), with live listening in [`listen.js`](listen.js), which uses note detection (the YIN pitch algorithm) from [`pitch.js`](pitch.js) and chord detection from [`chords.js`](chords.js), chord shapes and runs in [`shapes.js`](shapes.js), guitar and amp playback in [`guitar.js`](guitar.js), guitar sampling in [`sampler.js`](sampler.js), the riff recorder in [`riffs.js`](riffs.js), tempo and tab in [`tab.js`](tab.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the bridge for agents that start a command in [`scripts/mcp-bridge.js`](scripts/mcp-bridge.js), the Mac helpers for the DI, cutting riffs and Logic projects in [`native`](native), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
+Nearly everything lives in [`index.html`](index.html), with live listening in [`listen.js`](listen.js), which uses note detection (the YIN pitch algorithm) from [`pitch.js`](pitch.js) and chord detection from [`chords.js`](chords.js), chord shapes and runs in [`shapes.js`](shapes.js), guitar and amp playback in [`guitar.js`](guitar.js), guitar sampling in [`sampler.js`](sampler.js), the riff recorder in [`riffs.js`](riffs.js), tempo and tab in [`tab.js`](tab.js), the rules of the practice plan in [`plan.js`](plan.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the bridge for agents that start a command in [`scripts/mcp-bridge.js`](scripts/mcp-bridge.js), the Mac helpers for the DI, cutting riffs and Logic projects in [`native`](native), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
 
 ---
 
