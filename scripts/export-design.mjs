@@ -2,7 +2,7 @@
 // Makes design/Hendrix.fig, the copy of the design that's shared, from the FigCraft
 // original:  node scripts/export-design.mjs path/to/Hendrix.figcraft
 // Leaves out what's only for the people making it: comments, version history, branches
-// and the "Before the redesign" page. The original is only read. Needs FigCraft on a Mac.
+// the "Before the redesign" page, and the "Practice plan" page, which shows the author's own plan. The original is only read. Needs FigCraft on a Mac.
 import { execFileSync } from "node:child_process";
 import fs from "node:fs";
 import os from "node:os";
@@ -22,7 +22,7 @@ try{
   fs.writeFileSync(file, JSON.stringify(doc));
   execFileSync("/usr/bin/zip", ["-qr", at("clean.figcraft"), "."], { cwd:at("parts") });
 
-  const old = nodes.filter((n) => n.type === "page" && n.name === "Before the redesign");
+  const old = nodes.filter((n) => n.type === "page" && ["Before the redesign", "Practice plan"].includes(n.name));
   // The .fig format drops the icons inside these, so on the screens they become plain layers.
   const screens = nodes.find((n) => n.type === "page" && n.name === "Screens"), tools = [];
   (function walk(n){ for(const id of n.children || []){ const child = doc.nodes[id]; if(child.name === "Tab tools") tools.push(id); else walk(child); } })(screens);

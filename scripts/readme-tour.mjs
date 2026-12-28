@@ -32,9 +32,9 @@ const PICTURES = {
       ["Save last and Record", "#riffSave, #riffRecord", "top left"]
     ] },
   "tour-practice":{
-    open:place("practice") + ` await wait(1500);`,
+    open:place("practice") + ` document.querySelector('.tabs [data-screen="find"]').click(); await wait(1500);`,
     labels:[
-      ["Find the Note and Saved shapes", "nav[aria-label=Practice]", "top right"],
+      ["Today, Plan, Find the Note and Saved shapes", "nav[aria-label=Practice]", "top right"],
       ["Which notes, and where", "#quizPool, #quizPosition", "top left"],
       ["The note to find", ".quiz-lead, #quizNote, #quizWhere, #quizFeedback", "top left"],
       ["Show me and Skip", "#quizShow, #quizSkip", "top left"],
