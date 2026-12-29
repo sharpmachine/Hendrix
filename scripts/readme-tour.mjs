@@ -41,6 +41,7 @@ const PICTURES = {
       ["Slowest notes", ".slowest", "top right"]
     ] },
   "tour-riff":{
+    height:1000,                                         // the fretboard and the tab both have to fit
     open:place("riffs") + ` await until(() => document.querySelector("#riffList .name"), "the riff list");
       document.querySelectorAll("#riffList .name")[1].click();
       await until(() => document.querySelector("#riffTab").childElementCount, "the tab"); await wait(1200);`,
@@ -111,7 +112,7 @@ function draw(labels){                                    // runs in the page
 
 // ---------- taking the pictures ----------
 const work = fs.mkdtempSync(path.join(os.tmpdir(), "hendrix-tour-")), running = [];
-async function photograph(name, { open, labels }){
+async function photograph(name, { open, labels, height = HEIGHT }){
   const profile = path.join(work, name), portFile = path.join(profile, "DevToolsActivePort");
   const chrome = spawn(CHROME, ["--headless=new", "--remote-debugging-port=0", `--user-data-dir=${profile}`, "--no-first-run", "--hide-scrollbars", "--mute-audio",
     "--autoplay-policy=no-user-gesture-required", "--force-color-profile=srgb", "--disable-features=AudioServiceSandbox",
@@ -135,7 +136,7 @@ async function photograph(name, { open, labels }){
     if(r.exceptionDetails) throw new Error(`${name}: ${r.exceptionDetails.exception?.description || r.exceptionDetails.text}`);
     return r.result.value;
   };
-  await send("Emulation.setDeviceMetricsOverride", { width:WIDTH, height:HEIGHT, deviceScaleFactor:2, mobile:false });
+  await send("Emulation.setDeviceMetricsOverride", { width:WIDTH, height, deviceScaleFactor:2, mobile:false });
   await send("Page.enable");
   await send("Page.addScriptToEvaluateOnNewDocument", { source:
     `{ let n = 7; Math.random = () => (n = n * 16807 % 2147483647) / 2147483647; }      // the same drill note every time
