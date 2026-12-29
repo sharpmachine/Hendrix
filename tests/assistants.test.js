@@ -18,3 +18,7 @@ test("without a session it goes by the program's own label, or not at all", () =
   assert.equal(whoIsCalling({ "user-agent":"claude-code/2.1" }), "Claude");
   for(const headers of [{}, { "user-agent":"node" }, { "mcp-session-id":"junk" }, { "mcp-session-id":newSession(null) }]) assert.equal(whoIsCalling(headers), null);
 });
+
+test("a connection made under the desktop app's old name still says Claude", () => {
+  assert.equal(whoIsCalling({ "mcp-session-id":newSession("Local Agent Mode Hendrix") }), "Claude");
+});

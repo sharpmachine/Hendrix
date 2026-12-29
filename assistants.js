@@ -5,7 +5,7 @@
 const { randomUUID } = require("crypto");
 
 const KNOWN = [
-  [/claude|^local-agent-mode/i, "Claude"],       // the desktop app says "local-agent-mode-" and the server's name
+  [/claude|^local[- ]agent[- ]mode/i, "Claude"],       // the desktop app says "local-agent-mode-" and the server's name
    [/codex/i, "Codex"], [/chatgpt|openai/i, "ChatGPT"], [/cursor/i, "Cursor"], [/gemini/i, "Gemini"],
   [/copilot/i, "Copilot"], [/windsurf/i, "Windsurf"], [/visual studio code|vscode/i, "VS Code"]
 ];
