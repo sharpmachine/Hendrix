@@ -62,16 +62,17 @@ The metronome, **Save last** and **Record** are along the bottom on every screen
 **Riffs** has everything you've recorded, with search. This is one opened up.
 
 <p align="center">
-  <img src="docs/tour-riff.webp" alt="An open riff with seven numbered areas, explained in the list below">
+  <img src="docs/tour-riff.webp" alt="An open riff with eight numbered areas, explained in the list below">
 </p>
 
 1. **Riffs:** back to the list.
 2. **Previous and next:** step through your riffs. The arrow keys do it too.
 3. **Export and ···:** send it to Logic, save audio, MIDI or a video clip, trim silence, or delete it.
-4. **Timeline:** drag across it to choose the part to loop.
-5. **Play, loop and speed:** as slow as 25%, at the same pitch. Space plays and pauses.
-6. **Tab:** drag across it to loop beats. Click a string and type a fret to fix it.
-7. **Tempo, key and notes:** correct the tempo, see which keys fit, and write down how it's played.
+4. **Fretboard:** where the riff is played. Its notes are ringed, and each lights up as it plays.
+5. **Timeline:** drag across it to choose the part to loop.
+6. **Play, loop and speed:** as slow as 25%, at the same pitch. Space plays and pauses.
+7. **Tab:** drag across it to loop beats. Click a string and type a fret to fix it.
+8. **Tempo, key and notes:** correct the tempo, see which keys fit, and write down how it's played.
 
 ### The fretboard
 - **4, 5, 6, 7 and 8 strings**, with tuning presets for each — standard, drop, and down-tuned (Drop G 7-string, Drop E 8-string, DADGAD, Open G, bass tunings and more) — plus a fully **custom tuning**, string by string.
@@ -117,8 +118,9 @@ There are two ways to keep a riff:
 What you get, and what you can do with it:
 
 - **See how you played it:** each riff has video of your hands if you pick a camera in Settings, your processed sound, the DI if you use it, and the tuning, key, tempo, notes and chords.
+- **See it on the neck:** the fretboard sits above the timeline and the tab, in the riff's tuning. Every place the looped part is played is ringed, on the string the tab says, and the notes light up as the riff plays. Correct the tab and the neck follows.
 - **Play it back:** Space plays and pauses, and Return goes back to the beginning, as in a DAW. The arrows at the top, or the arrow keys, go to the previous or next riff in your list, and keep playing if you were. In the list, the arrow keys pick a riff and Return opens it.
-- **Relearn it:** drag across the tab to loop whole beats, or click a bar number to loop the bar. The part you picked stays lit while the rest dims. Drag the handle at either end or Shift-click to stretch it, and press Esc to clear it. Slow it to 75, 50 or 25% without changing the pitch, and watch the notes light up on the neck. Hendrix starts with the last thing you played already looped, and switches to the riff's tuning while it's open.
+- **Relearn it:** drag across the tab to loop whole beats, or click a bar number to loop the bar. The part you picked stays lit while the rest dims. Drag the handle at either end or Shift-click to stretch it, and press Esc to clear it. Slow it to 75, 50 or 25% without changing the pitch. Hendrix starts with the last thing you played already looped, and switches to the riff's tuning while it's open.
 - **Tempo and tab:** Hendrix works out the tempo and drafts a tab of the looped part. Pitches come from the recording; the fingering is a best guess, since sound alone can't say which string you used. Halve or double the tempo and set where the bar starts if the rhythm looks off, then copy the tab as text.
 - **Fix the tab from the keyboard:** click a string in the tab and type the fret. Click an empty place to add a note Hendrix missed.
   - The arrow keys go from stroke to stroke and string to string. Option with left or right goes one place at a time, to reach the empty ones.

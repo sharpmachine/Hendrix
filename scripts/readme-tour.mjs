@@ -48,6 +48,7 @@ const PICTURES = {
       ["Back to the list", "#riffClose", "top right"],
       ["Previous and next", "#riffPrev, #riffNext", "bottom left"],
       ["Export and more", "#riffExportBtn, #riffMore", "top left"],
+      ["Fretboard", "#riffNeck", "top left"],
       ["Timeline", "#riffTimeline", "top right"],
       ["Play, loop and speed", "#riffPlay, #riffSpeeds", "bottom right"],
       ["Tab", "#riffTab", "top left"],

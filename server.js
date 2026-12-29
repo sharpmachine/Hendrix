@@ -231,7 +231,7 @@ const TOOLS = [
         automatic:onOff("Undo earlier corrections to where it's played")
       } } }
     }, ["id"]),
-  tool("open_riff", "Open a saved riff on the Riffs screen and play it on a loop, following along in its tab. " +
+  tool("open_riff", "Open a saved riff on the Riffs screen and play it on a loop, following along on the neck and in its tab. " +
     "Also changes the speed or loop of the one that's open.", {
       id:{ type:"string" },
       speed:{ type:"number", minimum:0.25, maximum:1, description:"1 is full speed. The pitch stays the same." },

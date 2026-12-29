@@ -108,7 +108,7 @@
   body:not([data-screen="find"]):not([data-screen="session"].asking) .quiz,
   body:not([data-screen="find"]) .slowest:not(#countsRow),
   body:not([data-screen="drill"]) #countsRow,
-  body:not(:is([data-screen="neck"],[data-screen="find"],[data-screen="shape"],[data-screen="session"],[data-screen="drill"])) :is(.scroller,.viz-row),
+  body:not(:is([data-screen="neck"],[data-screen="find"],[data-screen="shape"],[data-screen="session"],[data-screen="drill"])) :is(.scroller:not(#riffNeck > *),.viz-row),
   body:not([data-screen="session"]):not([data-screen="drill"]) :is(.session,.session-bar),
   body[data-screen="session"].asking .session,
   body:not([data-screen="session"]) .under-neck,
@@ -303,7 +303,8 @@
   .empty{padding:44px 14px;text-align:center;color:var(--muted);line-height:1.6;}
 
   /* ---- an open riff ---- */
-  #riffPlayer{gap:12px;}
+  #riffPlayer{gap:12px;flex:1 0 auto;}                 /* on a short window the page scrolls, so the tab keeps its room */
+  #riffPlayer > *{flex:0 0 auto;}
   .riff-head{position:relative;display:flex;align-items:center;gap:12px;height:29px;}
   .riff-head .about{font-size:11px;color:var(--muted);margin-right:auto;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;}
   #riffName{field-sizing:content;min-width:80px;max-width:46vw;font-family:var(--title);font-weight:700;font-size:26px;line-height:28px;height:30px;color:var(--bone);background:none;border-color:transparent;padding:0;}
@@ -311,7 +312,7 @@
   .riff-head .popover{right:0;top:33px;padding:7px;width:250px;}
   #riffExportMenu{right:46px;}
   .riff-top,.riff-bottom{display:grid;grid-template-columns:minmax(0,1fr) 272px;gap:12px 16px;}
-  .riff-bottom{flex:1;min-height:0;}
+  #riffPlayer > .riff-bottom{flex:1 0 190px;contain:size;}
   .riff-stage{display:flex;flex-direction:column;gap:12px;min-width:0;}
   .riff-screen{position:relative;height:124px;background:var(--screen);border:1px solid var(--line);display:flex;align-items:center;justify-content:center;color:var(--muted);}
   .riff-screen video{width:100%;height:100%;object-fit:contain;cursor:pointer;}
@@ -540,6 +541,7 @@
   .note.playing.outside{background:#10211F;color:#7FEBDB;border:2px dashed var(--teal);}
   .note.playing.faded{opacity:.55;}
   .note.replay{background:#B79CFF;color:#160D2B;border-color:#E3D8FF;font-weight:700;opacity:1;z-index:2;box-shadow:0 0 0 3px rgba(183,156,255,.35),0 0 14px 2px rgba(183,156,255,.5);}
+  .note.riffed{border-color:var(--brass);color:var(--bone);font-weight:600;} .riffing .note:not(.riffed):not(.replay):not(.playing){opacity:.3;} .note.riffed.root{color:#181410;box-shadow:0 0 0 2px var(--brass);}
   .open-label{position:absolute;left:0;transform:translateY(-50%);font-weight:600;}
   .open-note{position:absolute;right:9px;transform:translate(0,-50%);}
   .print-only{display:none;}
@@ -791,7 +793,7 @@
     <span class="about" id="shapeInfo"></span>
   </div>
 
-  <!-- the neck and the visualizer, shared by the neck, Find the Note and an open saved shape -->
+  <!-- the neck and the visualizer, shared by the neck, Find the Note, an open saved shape and (the neck) an open riff -->
   <div class="scroller">
     <div class="board-outer">
       <div class="fretnums" id="fretnums"></div>
@@ -892,6 +894,7 @@
         <button class="item" id="riffDelete" type="button"><svg class="icon" aria-hidden="true"><use href="#i-trash"/></svg><span>Delete riff</span></button>
       </div>
     </div>
+    <div id="riffNeck"></div>
     <div class="riff-top">
       <div class="riff-stage">
         <canvas id="riffTimeline" title="Click to jump, drag to choose the part to loop, or drag either end to adjust it"></canvas>
@@ -1736,7 +1739,7 @@
   }
   function paintShown(){
     Array.prototype.forEach.call(document.querySelectorAll(".note.shown"), function(n){ n.remove(); });
-    var row = document.querySelector(".board-row"), on = !!shown && !quiz.on;
+    var row = document.querySelector(".board-row"), on = !!shown && !quiz.on && view !== "riff";
     row.classList.toggle("showing", on);
     row.classList.toggle("solo", on && shown.hideScale);
     shownEl.bar.hidden = !on;
@@ -1984,6 +1987,20 @@
       });
     });
   }
+  // On an open riff, every place its looped part is played stands out from the rest of the scale.
+  function paintRiffSpots(){
+    each(document, ".note.riffed", function(n){ if(n.classList.contains("extra")) n.remove(); else n.classList.remove("riffed"); });
+    var on = view === "riff" && !!riff.open && !!riff.plan, done = {};
+    document.querySelector(".board-row").classList.toggle("riffing", on);
+    if(on) tabItems().forEach(function(item){
+      item.shape.forEach(function(p){
+        var row = board.open.length - 1 - p[0], key = row + ":" + p[1];
+        if(done[key] || board.open[row] !== riff.open.open_midi[p[0]] || p[1] > board.frets) return;       // you've changed the tuning since
+        done[key] = true;
+        if(board.at[key]) board.at[key].classList.add("riffed"); else placeMarker(row, p[1], "riffed extra", nameOf(board.open[row] + p[1]));
+      });
+    });
+  }
   function paintPlaying(){
     Array.prototype.forEach.call(document.querySelectorAll(".note.outside"), function(n){ n.remove(); });
     allNotes.forEach(function(n){ n.classList.remove("playing"); });
@@ -2025,6 +2042,7 @@
       n.classList.toggle("faded", !inPosition(+n.dataset.fret));
     });
     paintShown();
+    paintRiffSpots();
     paintPlaying();
     paintReplay();
     quizBoardChanged();
@@ -2474,6 +2492,7 @@
     if(next === "find") setQuiz(true);
     if(next === "riffs") listRiffs().catch(function(err){ emptyList(riffEl.List, riffEl.Empty, err.message); });
     if(next === "riff"){ dressNeck(); if(riff.plan) drawTab(); }
+    if(next === "riff" || was === "riff") paint();         // only an open riff's neck shows where it's played
     if(next === "shapes"){ shape.open = null; listShapes(); }
     if(next === "shape") dressShape();
     if(next === "session" || next === "drill") dressPractice();
@@ -2490,6 +2509,8 @@
     press(settingsBtn, view === "settings");
     var home = document.getElementById(view === "settings" && section === "visualizer" ? "vizPreview" : "vizRow");
     if(vizEl.stage.parentNode !== home) home.insertBefore(vizEl.stage, home.firstChild);
+    var neck = document.querySelector(".scroller"), riffNeck = document.getElementById("riffNeck");
+    if(view === "riff") riffNeck.appendChild(neck); else if(neck.parentNode === riffNeck) document.getElementById("printNotes").before(neck);
     drawHistory(view === "settings" && section === "history");
     if(view === "settings" && section === "audio") readInterfaces();
     if(view !== "settings" || section !== "guitar"){ stopTakes(); hushSample(); sampleEl.Says.textContent = SAMPLE_HINT; }
@@ -4424,6 +4445,8 @@
     if(!riff.drag || riff.drag.still) setSection();        // once a drag is finished
     showPicked();
     showKey();
+    paintRiffSpots();
+    paintReplay();
   }
   // Likely keys for the looped part, each a button that puts it on the neck.
   function showKey(){
