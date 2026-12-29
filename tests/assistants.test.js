@@ -3,7 +3,7 @@ const { assistantName, newSession, whoIsCalling } = require("../assistants.js");
 const says = (info, want) => assert.equal(assistantName(info), want);
 
 test("known assistants get their everyday name", () => {
-  says({ name:"claude-code" }, "Claude"); says({ name:"claude-ai" }, "Claude");
+  says({ name:"claude-code" }, "Claude"); says({ name:"claude-ai" }, "Claude"); says({ name:"local-agent-mode-hendrix" }, "Claude");
   says({ name:"codex-mcp-client", title:"Codex" }, "Codex"); says({ name:"openai-mcp" }, "ChatGPT"); says({ name:"cursor-vscode" }, "Cursor");
 });
 test("one nobody has heard of is tidied up", () => {

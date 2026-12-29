@@ -402,6 +402,53 @@
     if(fretted.length && fretted.length < shape.length) cost += Math.max(0, Math.min.apply(null, fretted) - 4) * .4;
     return cost;
   }
+  // ---------- articulations ----------
+  // `join` on a note says how it's reached from the one before it on its string without
+  // picking: "legato" (a hammer-on going up, a pull-off going down), "slide", or null for
+  // picked. Unset, it's whatever was heard. `marks` lists the rest, by the ids here. `code`
+  // is what the tab shows, and marks that share a `group` replace each other.
+  var MARKS = [
+    { id:"slide_in",         label:"Slide in",         code:"" },
+    { id:"slide_out",        label:"Slide out",        code:"" },
+    { id:"bend_half",        label:"Bend ½",           code:"↑½", group:"bend" },
+    { id:"bend_full",        label:"Bend full",        code:"↑1", group:"bend" },
+    { id:"vibrato",          label:"Vibrato",          code:"~" },
+    { id:"tap",              label:"Tap",              code:"T" },
+    { id:"pinch_harmonic",   label:"Pinch harmonic",   code:"PH", group:"harmonic" },
+    { id:"natural_harmonic", label:"Natural harmonic", code:"NH", group:"harmonic" },
+    { id:"dead_note",        label:"Dead note",        code:"" },
+    { id:"let_ring",         label:"Let ring",         code:"LR" },
+    { id:"tremolo",          label:"Tremolo picking",  code:"TP" },
+    { id:"accent",           label:"Accent",           code:">" },
+    { id:"staccato",         label:"Staccato",         code:"•" }
+  ];
+  var JOINS = { hammer:{ label:"Hammer-on", code:"H" }, pull:{ label:"Pull-off", code:"P" }, slide:{ label:"Slide", code:"S" } };
+  function joinOf(note){ return note.join !== undefined ? note.join : note.slur ? "legato" : null; }
+  function has(note, id){ return (note.marks || []).indexOf(id) >= 0; }
+  function mark(note, id, on){
+    var group = MARKS.filter(function(m){ return m.id === id; })[0].group;
+    var left = (note.marks || []).filter(function(m){ return m !== id && !(on && group && MARKS.some(function(o){ return o.id === m && o.group === group; })); });
+    if(on) left.push(id);
+    note.marks = MARKS.map(function(m){ return m.id; }).filter(function(m){ return left.indexOf(m) >= 0; });
+  }
+  // Where each joined note comes from: { how, from, strings }, `from` being the earlier note's
+  // place in the list and `strings` those that change fret. A drone in between is skipped for
+  // joins made by hand. With nothing to come from, a heard join is dropped (it was a misreading)
+  // and one made by hand has no strings.
+  function links(notes, shapes){
+    return notes.map(function(note, i){
+      var join = joinOf(note), byHand = note.join !== undefined;
+      if(!join || !shapes[i].length) return null;
+      for(var k=i-1;k>=Math.max(0, i - (byHand ? 4 : 1));k--){
+        var strings = shapes[i].filter(function(p){ return shapes[k].some(function(q){ return q[0] === p[0] && q[1] !== p[1]; }); }).map(function(p){ return p[0]; });
+        if(!strings.length) continue;
+        var fret = function(shape){ return shape.filter(function(p){ return p[0] === strings[0]; })[0][1]; };
+        return { how:join === "slide" ? "slide" : fret(shapes[i]) > fret(shapes[k]) ? "hammer" : "pull", from:k, strings:strings };
+      }
+      return byHand ? { how:join === "slide" ? "slide" : "hammer", from:null, strings:[] } : null;
+    });
+  }
+
   // Finds the least hand movement over the whole riff. Returns a shape, [[string, fret], …], per note.
   function finger(notes, open){
     var layers = [], prev = null;
@@ -422,6 +469,8 @@
             if(shape.length === 1) cost += .02 * lo;
           } else if(shape.length && hand !== null && hand > 5) cost += .3;
           if(shape.length && from.shape.length) cost += Math.abs(shape[0][0] - from.shape[0][0]) * .12;
+          // A hammer-on, pull-off or slide stays on its string.
+          if(joinOf(note) && shape.length && from.shape.length && !shape.some(function(p){ return from.shape.some(function(q){ return q[0] === p[0] && q[1] !== p[1]; }); })) cost += 3;
           // Chords usually move as one shape along the same strings.
           if(shape.length > 1 && from.shape.length > 1 && shape[0][0] !== from.shape[0][0]) cost += .8;
           if(best === null || cost < best.cost) best = { cost:cost, hand:hand, from:k };
@@ -518,7 +567,7 @@
   function layout(tab, open, beats, from, to){
     var step = 60/tab.tempo/tab.feel, perBar = beats*tab.feel, notes = [], cuts = cutsIn(tab, from, to), start = closeUp(cuts, tab.start);
     tab.notes.forEach(function(n, i){ if(kept(tab, n, from, to)) notes.push(Object.assign({ index:i }, n)); });
-    var shapes = finger(notes, open), bars = [], first = null, taken = {};
+    var shapes = finger(notes, open), joined = links(notes, shapes), bars = [], first = null, taken = {};
     notes.forEach(function(n, i){
       var t = closeUp(cuts, n.t) - start, slot = Math.round(t/step);
       if(taken[slot] !== undefined && taken[slot + 1] === undefined && t > slot*step) slot++;    // two strokes, one slot
@@ -530,7 +579,9 @@
         var at = start + (first + bars.length)*perBar*step;
         bars.push({ number:bars.length + 1, t:openUp(cuts, at), from:openUp(cuts, at - step/2), to:openUp(cuts, at + (perBar - .5)*step, true), items:[] });
       }
-      bars[bar - first].items.push({ index:n.index, slot:slot - bar*perBar, t:n.t, d:n.d, slur:!!n.slur, pm:!!n.pm, fixed:!!n.at, shape:shapes[i], midis:n.midis, chord:n.midis.length > 1 ? Chords.name(n.midis) : null });
+      bars[bar - first].items.push({ index:n.index, slot:slot - bar*perBar, t:n.t, d:n.d, pm:!!n.pm, marks:n.marks || [],
+        link:joined[i] && { how:joined[i].how, from:joined[i].from === null ? null : notes[joined[i].from].index, strings:joined[i].strings },
+        fixed:!!n.at, shape:shapes[i], midis:n.midis, chord:n.midis.length > 1 ? Chords.name(n.midis) : null });
     });
     return { bars:bars, perBar:perBar, step:step, cuts:cuts,
       time:function(slot, end){ return openUp(cuts, start + ((first || 0)*perBar + slot - .5)*step, end); },
@@ -565,18 +616,32 @@
   function plainChord(c){ return SHARPS[c.root] + c.suffix + (c.bass === c.root ? "" : "/" + SHARPS[c.bass]); }
 
   function text(tab, open, names, beats, from, to, label){
-    var plan = layout(tab, open, beats, from, to), rows = [], perRow = plan.perBar > 16 ? 1 : 2;
+    var plan = layout(tab, open, beats, from, to), rows = [], perRow = plan.perBar > 16 ? 1 : 2, used = {};
+    // h7 hammered, p5 pulled, /7 or \5 slid to, and the same signs for sliding in or out.
+    function written(item, p){
+      var fret = has(item, "dead_note") ? "x" : String(p[1]), link = item.link, before = "";
+      if(link && link.strings.indexOf(p[0]) >= 0){
+        var was = plan.bars.reduce(function(all, b){ return all.concat(b.items); }, []).filter(function(o){ return o.index === link.from; })[0];
+        var up = p[1] > was.shape.filter(function(q){ return q[0] === p[0]; })[0][1];
+        before = link.how !== "slide" ? (up ? "h" : "p") : up ? "/" : "\\";
+      } else if(has(item, "slide_in")) before = "/";
+      return before + fret + (has(item, "slide_out") && (before + fret).length < 3 ? "\\" : "");
+    }
     for(var r=0;r<plan.bars.length;r+=perRow){
-      var lines = open.map(function(_, s){ return (names[s] + "  ").slice(0, 2) + "|"; }), head = "   ", mutes = "PM ";
+      var lines = open.map(function(_, s){ return (names[s] + "  ").slice(0, 2) + "|"; }), head = "   ", mutes = "PM ", codes = [];
       plan.bars.slice(r, r + perRow).forEach(function(bar){
         head += (bar.number + " ".repeat(80)).slice(0, plan.perBar*3 + 1);
         for(var slot=0;slot<plan.perBar;slot++){
           var item = bar.items.filter(function(x){ return x.slot === slot; })[0];
           mutes += item && item.pm ? "m  " : "   ";
+          if(item) MARKS.filter(function(m){ return m.code && has(item, m.id); }).forEach(function(m, k){
+            codes[k] = (codes[k] || "").padEnd(3 + (plan.bars.indexOf(bar) - r)*(plan.perBar*3 + 1) + slot*3) + m.code;
+            used[m.id] = m.code + " " + m.label.toLowerCase();
+          });
           open.forEach(function(_, s){
             var cell = "";
             if(item && !item.midis.length) cell = s === 0 ? "x" : "";
-            else if(item) item.shape.forEach(function(p){ if(p[0] === s) cell = String(p[1]); });
+            else if(item) item.shape.forEach(function(p){ if(p[0] === s) cell = written(item, p); });
             lines[s] += (cell + "---").slice(0, 3);
           });
         }
@@ -587,9 +652,10 @@
       chordNames(plan.bars.slice(r, r + perRow), label || plainChord, col, function(s){ return s.length + 1; }).forEach(function(c){
         above[c.line] = (above[c.line] || "").padEnd(col(c.item, c.bar)) + c.label;
       });
-      rows.push(above.reverse().map(function(l){ return l + "\n"; }).join("") + head.replace(/\s+$/, "") + "\n" + lines.reverse().join("\n") + (mutes.indexOf("m") > 0 ? "\n" + mutes.replace(/\s+$/, "") : ""));
+      rows.push(above.reverse().map(function(l){ return l + "\n"; }).join("") + head.replace(/\s+$/, "") + "\n" + lines.reverse().join("\n") + (mutes.indexOf("m") > 0 ? "\n" + mutes.replace(/\s+$/, "") : "") + codes.map(function(c){ return "\n" + c; }).join(""));
     }
-    return rows.join("\n\n");
+    var key = MARKS.map(function(m){ return used[m.id]; }).filter(Boolean);
+    return rows.join("\n\n") + (key.length ? "\n\n" + key.join(", ") : "");
   }
 
   // ---------- export ----------
@@ -607,7 +673,7 @@
   // How Solemn Tones' Odin III reads MIDI. It sounds an octave below the notes it is
   // sent, its lowest is F#, and velocity picks the technique: 127 is a pinch harmonic,
   // 35-126 normal picking, 25-34 a palm mute, 15-24 a tighter one, 14 and under a dead mute.
-  var ODIN = { up:12, low:42, soft:50, hard:120, muted:[26, 34], dead:10, hammer:13, pull:14 };
+  var ODIN = { up:12, low:42, soft:50, hard:120, muted:[26, 34], dead:10, pinch:127, hammer:13, pull:14 };
   // Notes below Odin's range would be silent, so the whole stroke goes up another octave.
   function odinNotes(midis){
     var up = ODIN.up, low = Math.min.apply(null, midis);
@@ -620,7 +686,7 @@
   function midi(tab, open, name, from, to, span){
     var PPQ = 960, tick = function(t){ return Math.max(0, Math.round((t - span.from)*tab.tempo/60*PPQ)); }, events = [];
     // The tab has the last word: a chord sounds as it's written there.
-    var notes = exported(tab, from, to), shapes = finger(notes, open);
+    var notes = exported(tab, from, to), shapes = finger(notes, open), joined = links(notes, shapes);
     notes = notes.map(function(n, i){
       var t = closeUp(span.cuts, n.t);
       n = Object.assign({}, n, { t:t, d:closeUp(span.cuts, n.t + n.d) - t });
@@ -630,10 +696,12 @@
       var end = Math.min(n.t + Math.max(.05, n.d), notes[i+1] ? notes[i+1].t : span.to), on = tick(n.t), off = Math.max(on + 30, tick(end));
       var range = n.pm ? ODIN.muted : [ODIN.soft, ODIN.hard];
       var hit = Math.round(range[0] + (range[1] - range[0])*Math.max(0, Math.min(1, n.w === undefined ? .6 : n.w)));
-      if(!n.midis.length) hit = ODIN.dead;       // a muted stroke: an x in the tab
-      var last = notes[i-1];
-      if(n.slur && last && last.midis.length && n.midis.length){     // held under the note, it makes Odin hammer on or pull off
-        var key = n.midis[0] > last.midis[0] ? ODIN.hammer : ODIN.pull;
+      if(has(n, "pinch_harmonic")) hit = ODIN.pinch;
+      if(!n.midis.length || has(n, "dead_note")) hit = ODIN.dead;       // an x in the tab
+      var link = joined[i];
+      if(link && link.from !== null){             // held under the note, it makes Odin hammer on or pull off. Slides are played the same way
+        var before = shapes[link.from].filter(function(p){ return p[0] === link.strings[0]; })[0][1], after = shapes[i].filter(function(p){ return p[0] === link.strings[0]; })[0][1];
+        var key = after > before ? ODIN.hammer : ODIN.pull;
         events.push([Math.max(0, on - 10), 1, 0x90, key, 100], [off, 0, 0x80, key, 0]);
       }
       odinNotes(n.midis.length ? n.midis : [open[0]]).forEach(function(m){ events.push([on, 1, 0x90, m, hit], [off, 0, 0x80, m, 0]); });
@@ -653,5 +721,5 @@
     return new Uint8Array([77,84,104,100, 0,0,0,6, 0,0, 0,1, PPQ >> 8, PPQ & 255, 77,84,114,107, n >>> 24, n >> 16 & 255, n >> 8 & 255, n & 255].concat(out));
   }
 
-  global.HendrixTab = { palmMutes:palmMutes, brightness:brightness, span:span, midi:midi, tooLow:tooLow, transcribe:transcribe, findTempo:findTempo, finger:finger, place:place, unplace:unplace, restring:restring, options:options, layout:layout, cutsIn:cutsIn, keepBars:keepBars, dropBars:dropBars, pieces:pieces, chordNames:chordNames, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
+  global.HendrixTab = { palmMutes:palmMutes, brightness:brightness, span:span, midi:midi, tooLow:tooLow, transcribe:transcribe, findTempo:findTempo, finger:finger, place:place, unplace:unplace, restring:restring, options:options, MARKS:MARKS, JOINS:JOINS, mark:mark, has:has, joinOf:joinOf, links:links, layout:layout, cutsIn:cutsIn, keepBars:keepBars, dropBars:dropBars, pieces:pieces, chordNames:chordNames, text:text, findKey:findKey, keyText:keyText, onsets:onsets, PICK:PICK };
 })(typeof window !== "undefined" ? window : globalThis);

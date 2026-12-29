@@ -38,6 +38,7 @@ const tool = (name, description, properties = {}, required = [], readOnly = fals
   annotations:{ readOnlyHint:readOnly, destructiveHint:false, openWorldHint:false }
 });
 
+const ARTICULATIONS = ["hammer_on","pull_off","slide", ...Tab.MARKS.map(({ id }) => id)];
 const BARS = { type:"array", items:{ type:"integer", minimum:1 }, minItems:2, maxItems:2 };
 
 const TOOLS = [
@@ -201,7 +202,7 @@ const TOOLS = [
   tool("get_riff", "One saved riff in full, with the notes and chords Hendrix heard and when (seconds from the start). " +
     "`loop` is the part that matters; the rest is whatever came before it. `tab` is a draft of the loop: the pitches come from " +
     "the recording, but the strings and frets are a guess at the easiest fingering unless marked fixed, so the user should check them " +
-    "against the video. An m under a note means it was palm muted. `comments` are corrections the user left on particular notes: make them with update_tab, then resolve them, and ask if one isn't clear. `tab_notes` lists what's in it, numbered for update_tab. " + STRING_NOTE,
+    "against the video. An m under a note means it was palm muted, and h7, p5 and /7 or \\5 are a hammer-on, a pull-off and slides. `articulations` in tab_notes has the rest. `comments` are corrections the user left on particular notes: make them with update_tab, then resolve them, and ask if one isn't clear. `tab_notes` lists what's in it, numbered for update_tab. " + STRING_NOTE,
     { id:{ type:"string" } }, ["id"], true),
   tool("update_riff", "Rename a saved riff or replace its notes.", {
       id:{ type:"string" }, name:{ type:"string", maxLength:100 }, notes:{ type:"string", maxLength:4000 }
@@ -225,6 +226,8 @@ const TOOLS = [
           required:["string","fret"], properties:{ string:{ type:"integer", minimum:1, maximum:8 }, fret:{ type:"integer", minimum:0, maximum:24 } } } },
         remove:onOff("Take it out of the tab"),
         palm_mute:onOff("Whether it's palm muted"),
+        articulations:{ type:"array", maxItems:12, items:{ type:"string", enum:ARTICULATIONS }, description:"Every way it's played, replacing what was there; [] for plainly picked. " +
+          "hammer_on, pull_off and slide go on the note they land on, and come from the note before it on the same string: whether it's a hammer-on or a pull-off follows from the frets." },
         automatic:onOff("Undo earlier corrections to where it's played")
       } } }
     }, ["id"]),
@@ -484,7 +487,8 @@ function checkTab(tab){
   const num = Number.isFinite, ok = tab && num(tab.tempo) && tab.tempo >= 30 && tab.tempo <= 400 && num(tab.start) &&
     (tab.feel === 3 || tab.feel === 4) && Number.isInteger(tab.beats) && tab.beats >= 1 && tab.beats <= 12 &&
     Array.isArray(tab.notes) && tab.notes.length <= 20000 && tab.notes.every((n) => n && num(n.t) && num(n.d) && Array.isArray(n.midis) &&
-      n.midis.every(Number.isInteger) && (!n.at || (Array.isArray(n.at) && n.at.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger)))));
+      n.midis.every(Number.isInteger) && (!n.at || (Array.isArray(n.at) && n.at.every((p) => Array.isArray(p) && p.length === 2 && p.every(Number.isInteger)))) &&
+      (n.join === undefined || [null, "legato", "slide"].includes(n.join)) && (n.marks === undefined || (Array.isArray(n.marks) && n.marks.every((m) => Tab.MARKS.some(({ id }) => id === m)))));
   const cuts = tab && tab.cuts;
   if(cuts !== undefined && !(Array.isArray(cuts) && cuts.length <= 200 && cuts.every((c) => Array.isArray(c) && c.length === 2 && c.every(num) && c[1] > c[0])))
     throw new Error("That isn't a valid tab.");
@@ -508,9 +512,20 @@ function describeTab(riff){
     comments:(tab.comments || []).map((c, i) => ({ comment:i, text:c.text, notes:c.at.map((t) => tab.notes.findIndex((n) => !n.gone && Math.abs(n.t - t) < .03)).filter((n) => n >= 0) })),
     tab_notes:plan.bars.flatMap((bar) => bar.items.map((n) => ({
       note:n.index, bar:bar.number, beat:Math.round((1 + n.slot / tab.feel) * 100) / 100, time:Math.round(n.t * 100) / 100,
-      pitches:n.midis.map(pitch), frets:n.shape.map(([s, fret]) => ({ string:open.length - s, fret })), palm_mute:n.pm || undefined, fixed:n.fixed || undefined
+      pitches:n.midis.map(pitch), frets:n.shape.map(([s, fret]) => ({ string:open.length - s, fret })), palm_mute:n.pm || undefined, articulations:articulationsOf(n), fixed:n.fixed || undefined
     })))
   };
+}
+function articulationsOf(n){
+  const all = [...(n.link ? [{ hammer:"hammer_on", pull:"pull_off", slide:"slide" }[n.link.how]] : []), ...n.marks];
+  return all.length ? all : undefined;
+}
+function articulate(note, all){
+  const wrong = all.find((id) => !ARTICULATIONS.includes(id));
+  if(wrong !== undefined) throw new Error(`There's no articulation called ${wrong}. Use ${ARTICULATIONS.join(", ")}.`);
+  note.join = all.includes("slide") ? "slide" : all.includes("hammer_on") || all.includes("pull_off") ? "legato" : null;
+  note.marks = [];
+  for(const { id } of Tab.MARKS) if(all.includes(id)) Tab.mark(note, id, true);
 }
 function correctTab(riff, args){
   const { tab, open_midi:open } = riff;
@@ -525,6 +540,7 @@ function correctTab(riff, args){
     if(fix.remove) n.gone = true;
     if(fix.automatic) Tab.unplace(n);
     if(fix.palm_mute !== undefined){ n.pm = fix.palm_mute; n.pmFixed = true; }
+    if(fix.articulations) articulate(n, fix.articulations);
     if(fix.frets){
       const at = fix.frets.map(({ string, fret }) => [open.length - string, fret]).sort((a, b) => a[0] - b[0]);
       if(at.some(([s, fret]) => !(s >= 0 && s < open.length && fret >= 0 && fret <= 24)) || new Set(at.map((p) => p[0])).size !== at.length)
