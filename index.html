@@ -449,10 +449,6 @@
   .detect-meter i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--teal);}
   .detect-meter b{position:absolute;top:-4px;bottom:-4px;width:2px;background:var(--bone);}
   #vizPreview{width:620px;max-width:100%;height:140px;display:flex;}
-  .voice-dot{width:8px;height:8px;border-radius:50%;background:var(--muted);flex:0 0 auto;}
-  .voice-dot.listening{background:#5B9BD5;animation:voicepulse 2s infinite;}
-  .voice-dot.armed{background:var(--brass);animation:voicepulse .7s infinite;}
-  @keyframes voicepulse{0%,100%{opacity:1;}50%{opacity:.3;}}
   .midi-row{display:flex;align-items:center;gap:10px;padding:6px 0;border-bottom:1px solid var(--line);}
   .midi-row-label{flex:1;}
   .midi-row-value{font-size:11px;color:var(--muted);min-width:58px;}
@@ -944,7 +940,7 @@
       <button type="button" data-section="visualizer"><svg class="icon" aria-hidden="true"><use href="#i-bars"/></svg>Visualizer</button>
       <button type="button" data-section="capture"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg>Riff capture</button>
       <button type="button" data-section="guitar"><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg>Guitar sampling</button>
-      <button type="button" data-section="claude"><svg class="icon" aria-hidden="true"><use href="#i-mic"/></svg>Claude and voice</button>
+      <button type="button" data-section="claude"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>Claude</button>
       <button type="button" data-section="midi"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>MIDI controller</button>
       <button type="button" data-section="history"><svg class="icon" aria-hidden="true"><use href="#i-rewind"/></svg>App history</button>
     </nav>
@@ -1074,11 +1070,6 @@
           <label class="checkbox-row"><input id="simpleAuto" type="checkbox" autocomplete="off"> Simple view while Claude is in control</label>
           <div class="hint">Hides the controls you can ask Claude for instead, and makes the neck bigger. They come back after 15 quiet minutes, or when you press the sliders button at the top.</div>
         </section>
-        <section>
-          <h3>Voice</h3>
-          <button id="voiceToggle" type="button" aria-pressed="false">Voice: Off</button>
-          <div class="with-hint"><span class="voice-dot" id="voiceDot"></span><span class="hint" id="voiceStatus">Click to enable, then say "Hey Hendrix"</span></div>
-        </section>
       </div>
       <div data-section="midi">
         <section>
@@ -1161,7 +1152,6 @@
   <div class="riff-menu-row"><input id="riffComment" type="text" maxlength="500" aria-label="Comment for Claude" placeholder="Leave Claude a comment…"></div>
 </div>
 
-<script src="https://cdn.jsdelivr.net/npm/vosk-browser@0.0.8/dist/vosk.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/audiomotion-analyzer@4.5.4"></script>
 <script src="midi-map.js"></script>
 <script src="pitch.js"></script>
@@ -2041,7 +2031,7 @@
     syncKeyBar();
   }
   // ---------- changing settings ----------
-  // The page controls, MIDI and voice all go through these, so the controls on
+  // The page controls and MIDI all go through these, so the controls on
   // screen, the board and the saved settings can't drift apart. Setting the
   // value that's already set does nothing: a knob sends many messages per step,
   // and repeats mustn't undo a key picked by hand.
@@ -6856,388 +6846,6 @@
     window.addEventListener("focus", active);
     document.addEventListener("visibilitychange", active);
   })();
-
-  // ---------- voice control ("Hey Hendrix") ----------
-  // Runs entirely offline via Vosk (WebAssembly speech recognition) fed by a
-  // single persistent Web Audio pipeline. Unlike the browser's built-in
-  // SpeechRecognition (which silently tears down and reopens the mic every
-  // time it hits a silence timeout — audible as clicking/flickering on some
-  // hardware), this stream is opened once and stays open indefinitely.
-  var vEl = {
-    toggle: document.getElementById("voiceToggle"),
-    dot:    document.getElementById("voiceDot"),
-    status: document.getElementById("voiceStatus")
-  };
-  var voice = { enabled:false, armed:false, armTimer:null, loading:false,
-    model:null, recognizer:null, audioContext:null, source:null, procNode:null, silentGain:null };
-
-  function setVoiceStatus(text, dotClass){
-    vEl.status.textContent = text;
-    vEl.dot.className = "voice-dot" + (dotClass ? " " + dotClass : "");
-  }
-
-  if(typeof Vosk === "undefined"){
-    vEl.toggle.disabled = true;
-    vEl.toggle.textContent = "Voice: unavailable";
-    setVoiceStatus("Voice model library failed to load.", "");
-  } else {
-    function speak(text){
-      try{
-        window.speechSynthesis.cancel();
-        window.speechSynthesis.speak(new SpeechSynthesisUtterance(text));
-      }catch(e){}
-    }
-
-    function disarm(){
-      voice.armed = false;
-      if(voice.armTimer){ clearTimeout(voice.armTimer); voice.armTimer = null; }
-    }
-
-    function arm(){
-      voice.armed = true;
-      setVoiceStatus("Yes? Listening for a command…", "armed");
-      speak("Yes?");
-      if(voice.armTimer) clearTimeout(voice.armTimer);
-      voice.armTimer = setTimeout(function(){
-        if(voice.armed){
-          disarm();
-          setVoiceStatus('Say "Hey Hendrix" to give a command.', "listening");
-        }
-      }, 8000);
-    }
-
-    var NUM_WORDS = {one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9};
-    var ORDINAL_WORDS = {first:1,second:2,third:3,fourth:4,fifth:5,sixth:6,seventh:7,
-      "1st":1,"2nd":2,"3rd":3,"4th":4,"5th":5,"6th":6,"7th":7};
-
-    function parseNum(s){
-      if(/^\d+$/.test(s)) return +s;
-      return NUM_WORDS[s.toLowerCase()];
-    }
-
-    // Vosk spells numbers out ("one hundred twenty"), but the command patterns
-    // expect digits, so runs of number words are collapsed to digits first.
-    var SPOKEN_NUMS = {zero:0,one:1,two:2,three:3,four:4,five:5,six:6,seven:7,eight:8,nine:9,
-      ten:10,eleven:11,twelve:12,thirteen:13,fourteen:14,fifteen:15,sixteen:16,seventeen:17,
-      eighteen:18,nineteen:19,twenty:20,thirty:30,forty:40,fifty:50,sixty:60,seventy:70,
-      eighty:80,ninety:90};
-    function wordsToDigits(text){
-      var words = text.split(/\s+/), out = [], i = 0;
-      while(i < words.length){
-        var value = 0, count = 0;
-        while(i < words.length){
-          var w = words[i];
-          if(SPOKEN_NUMS.hasOwnProperty(w)){
-            var n = SPOKEN_NUMS[w];
-            // "one twenty" / "one forty five" is how tempos are said: 120, 145
-            if(count === 1 && value < 10 && n >= 20 && n % 10 === 0) value *= 100;
-            value += n; count++; i++;
-          } else if(w === "hundred" && count){
-            value *= 100; i++;
-          } else if(w === "and" && count && SPOKEN_NUMS.hasOwnProperty(words[i+1])){
-            i++;
-          } else break;
-        }
-        if(count) out.push(String(value));
-        else out.push(words[i++]);
-      }
-      return out.join(" ");
-    }
-
-    function normAcc(raw){
-      raw = (raw||"").toLowerCase();
-      if(raw === "sharp" || raw === "#" || raw === "♯") return "sharp";
-      if(raw === "flat" || raw === "♭") return "flat";
-      return "";
-    }
-    function noteNameFrom(letter, accNorm){
-      var nm = letter.toUpperCase();
-      if(accNorm === "sharp") nm += "♯";
-      else if(accNorm === "flat") nm += "♭";
-      return nm;
-    }
-    function findRootIdx(text){
-      var m = text.match(/\b(?:root|key)\b(?:\s+is|\s+to)?\s+([a-g])\s*(sharp|flat|#|♯|♭)?\b/i);
-      if(!m) return -1;
-      var nm = noteNameFrom(m[1], normAcc(m[2]));
-      for(var i=0;i<ROOTS.length;i++) if(ROOTS[i].name === nm) return i;
-      return -1;
-    }
-
-    var SCALE_ALIASES = [
-      ["double harmonic","dblharm"],["byzantine","dblharm"],["harmonic minor","harmmin"],["melodic minor","melmin"],["phrygian dominant","phrydom"],
-      ["minor pentatonic","minpent"],["major pentatonic","majpent"],["whole tone","whole"],
-      ["diminished","dimhw"],["natural minor","minor"],["aeolian","minor"],["ionian","major"],
-      ["mixolydian","mixo"],["locrian","locrian"],["dorian","dorian"],["phrygian","phryg"],
-      ["lydian","lydian"],["chromatic","chrom"],["blues","blues"],["major","major"],["minor","minor"]
-    ];
-    function findScaleIdx(text){
-      for(var i=0;i<SCALE_ALIASES.length;i++){
-        var idx = text.indexOf(SCALE_ALIASES[i][0]);
-        if(idx > -1){
-          var id = SCALE_ALIASES[i][1];
-          for(var j=0;j<SCALES.length;j++) if(SCALES[j].id === id) return {scaleIdx:j, aliasIdx:idx};
-        }
-      }
-      return null;
-    }
-
-    // Catches a root letter said right before the scale name, e.g. the "F" in
-    // "switch to F major" — findRootIdx() alone only catches explicit "root
-    // to X" / "key to X" phrasing, not this compact "<note> <scale>" form.
-    function findRootBefore(text, idx){
-      var m = text.slice(0, idx).match(/\b([a-g])\s*(sharp|flat|#|♯|♭)?\s*$/i);
-      if(!m) return -1;
-      var nm = noteNameFrom(m[1], normAcc(m[2]));
-      for(var i=0;i<ROOTS.length;i++) if(ROOTS[i].name === nm) return i;
-      return -1;
-    }
-
-    function stripParen(s){ return s.replace(/\([^)]*\)/g,"").trim(); }
-    function normalizeAccidentalsText(s){
-      return s.replace(/♯/g," sharp").replace(/♭/g," flat").replace(/\s+/g," ").trim();
-    }
-    function findPresetIdx(text){
-      var list = TUNINGS[state.count] || [];
-      for(var i=0;i<list.length;i++){
-        var core = normalizeAccidentalsText(stripParen(list[i].n)).toLowerCase();
-        if(core && text.indexOf(core) > -1) return i;
-      }
-      return -1;
-    }
-
-    function findChordIdx(text){
-      if(/\b(full scale|clear chord|no chord|reset chord)\b/.test(text)) return "none";
-      var list = chords();
-      if(!list.length) return null;
-      var m = text.match(/\bchord\s+(\d+|one|two|three|four|five|six|seven)\b/) ||
-              text.match(/\b(\d+|first|second|third|fourth|fifth|sixth|seventh|1st|2nd|3rd|4th|5th|6th|7th)\s+chord\b/);
-      if(m){
-        var raw = m[1];
-        var n = /^\d+$/.test(raw) ? +raw : (NUM_WORDS[raw] || ORDINAL_WORDS[raw]);
-        if(n >= 1 && n <= list.length) return list[n-1].id;
-      }
-      var rm = text.match(/\b([a-g])\s*(sharp|flat|#|♯|♭)?\s*(minor|major|diminished|dim|augmented|aug|min|maj)?\b/i);
-      if(rm){
-        var nm = noteNameFrom(rm[1], normAcc(rm[2]));
-        var q = (rm[3]||"").toLowerCase();
-        var suf = (q==="minor"||q==="min") ? "m" : (q==="diminished"||q==="dim") ? "°" :
-                  (q==="augmented"||q==="aug") ? "+" : (q==="major"||q==="maj") ? "" : null;
-        for(var i=0;i<list.length;i++){
-          if(list[i].label.indexOf(nm) === 0 && (suf === null || list[i].label === nm+suf)) return list[i].id;
-        }
-      }
-      return null;
-    }
-
-    function handleCommand(raw){
-      var text = wordsToDigits(raw.toLowerCase().replace(/[.,!?]/g,"").trim());
-      var did = false, msg = "";
-
-      if(/\b(stop|turn off)\b.*\b(voice|listening|mic|microphone)\b/.test(text) || /\bvoice off\b/.test(text)){
-        speak("Voice control off.");
-        stopVoice();
-        return;
-      }
-      if(/\b(cancel|nevermind|never mind)\b/.test(text)){
-        speak("Okay.");
-        setVoiceStatus('Say "Hey Hendrix" to give a command.', "listening");
-        return;
-      }
-      if(/\bhelp\b|what can you do|what commands/.test(text)){
-        speak('Try: set root to G, switch to Dorian, seven strings, drop D tuning, highlight chord two, show degrees, set tempo to 120, start the metronome, or print.');
-        setVoiceStatus('Say "Hey Hendrix" to give a command.', "listening");
-        return;
-      }
-
-      var stringsMatch = text.match(/(\d{1,2}|one|two|three|four|five|six|seven|eight)\s*-?\s*strings?\b/) ||
-                          text.match(/strings?\s+(?:to|=)?\s*(\d{1,2}|one|two|three|four|five|six|seven|eight)\b/);
-      if(stringsMatch){
-        var n = parseNum(stringsMatch[1]);
-        if(n && TUNINGS[n]){
-          setStrings(n);
-          msg = n + " string."; did = true;
-        }
-      }
-
-      if(!did){
-        var ri = findRootIdx(text);
-        if(ri > -1){
-          setRoot(ri);
-          msg = "Root set to " + ROOTS[ri].name + "."; did = true;
-        }
-      }
-
-      if(!did){
-        var sr = findScaleIdx(text);
-        if(sr){
-          setScale(sr.scaleIdx);
-          var riAdj = findRootBefore(text, sr.aliasIdx);
-          if(riAdj > -1) setRoot(riAdj);
-          msg = "Switched to " + (riAdj > -1 ? ROOTS[riAdj].name + " " : "") + SCALES[sr.scaleIdx].name + ".";
-          did = true;
-        }
-      }
-
-      if(!did && /\btuning\b/.test(text)){
-        var pi = findPresetIdx(text);
-        if(pi > -1){
-          setPreset(pi);
-          msg = "Tuning set to " + TUNINGS[state.count][pi].n + "."; did = true;
-        }
-      }
-
-      if(!did && /\b(chord|highlight|triad|full scale)\b/.test(text)){
-        var ci = findChordIdx(text);
-        if(ci){
-          setChord(ci);
-          var found = chords().filter(function(c){ return c.id === ci; })[0];
-          msg = ci === "none" ? "Showing full scale." : "Highlighting " + (found ? found.label : "chord") + ".";
-          did = true;
-        }
-      }
-
-      if(!did && /\bdegrees?\b/.test(text)){
-        setLabel("degree"); msg = "Showing degrees."; did = true;
-      } else if(!did && /\bnames?\b/.test(text)){
-        setLabel("name"); msg = "Showing names."; did = true;
-      }
-
-      if(!did){
-        var bpmMatch = text.match(/\b(?:tempo|bpm)\b\s*(?:to|=|is)?\s*(\d{2,3})\b/) ||
-                        text.match(/(\d{2,3})\s*bpm\b/);
-        if(bpmMatch){
-          setBpm(+bpmMatch[1]);
-          msg = "Tempo set to " + metro.bpm + " BPM."; did = true;
-        }
-      }
-
-      if(!did){
-        var beatsMatch = text.match(/\bbeats?\b\s*(?:per\s*measure)?\s*(?:to|=|is)?\s*(\d)\b/) ||
-                          text.match(/\b(\d)\s*beats?\b/) ||
-                          text.match(/\btime signature\b.*?(\d)\b/);
-        if(beatsMatch){
-          var bn = +beatsMatch[1];
-          if(bn >= 1 && bn <= 8){
-            setBeats(bn);
-            msg = bn + " beats per measure."; did = true;
-          }
-        }
-      }
-
-      if(!did && /\b(start|turn on)\b.*\bmetronome\b/.test(text)){
-        startMetro(); msg = "Metronome started."; did = true;
-      }
-      if(!did && /\b(stop|turn off)\b.*\bmetronome\b/.test(text)){
-        stopMetro(); msg = "Metronome stopped."; did = true;
-      }
-
-      if(!did && /\bprint\b/.test(text)){
-        msg = "Printing.";
-        did = true;
-        speak(msg);
-        setVoiceStatus(msg + ' Say "Hey Hendrix" for another.', "listening");
-        printNeck();
-        return;
-      }
-
-      if(!did) msg = "Sorry, I didn't catch a command in that.";
-
-      speak(msg);
-      setVoiceStatus(msg + ' Say "Hey Hendrix" for another.', "listening");
-    }
-
-    function handleRecognizedText(text){
-      if(!text) return;
-      var lower = text.toLowerCase();
-
-      if(voice.armed){
-        disarm();
-        handleCommand(text);
-        return;
-      }
-
-      var idx = lower.indexOf("hendrix");
-      if(idx > -1){
-        var rest = text.slice(idx + "hendrix".length).trim();
-        if(rest) handleCommand(rest);
-        else arm();
-      }
-    }
-
-    async function startVoice(){
-      if(voice.enabled || voice.loading) return;
-      voice.loading = true;
-      vEl.toggle.setAttribute("aria-pressed","true");
-      vEl.toggle.textContent = "Voice: Loading…";
-      setVoiceStatus("Loading voice model (about 40MB, first time only)…", "listening");
-
-      try{
-        var model = await Vosk.createModel("vosk-model-small-en-us-0.15.tar.gz");
-        model.setLogLevel(-1);
-        var recognizer = new model.KaldiRecognizer(16000);
-        recognizer.on("result", function(msg){
-          handleRecognizedText(((msg.result && msg.result.text) || "").trim());
-        });
-
-        var stream = await navigator.mediaDevices.getUserMedia({
-          video: false,
-          audio: { echoCancellation:true, noiseSuppression:true, channelCount:1, sampleRate:16000 }
-        });
-
-        var audioContext = new (window.AudioContext || window.webkitAudioContext)();
-        var procNode = audioContext.createScriptProcessor(4096, 1, 1);
-        procNode.onaudioprocess = function(e){
-          try{ recognizer.acceptWaveform(e.inputBuffer); }catch(err){}
-        };
-        var source = audioContext.createMediaStreamSource(stream);
-        // A ScriptProcessorNode only fires if connected (even silently) to the
-        // destination; route it through a muted gain so nothing is audible.
-        var silentGain = audioContext.createGain();
-        silentGain.gain.value = 0;
-        source.connect(procNode);
-        procNode.connect(silentGain);
-        silentGain.connect(audioContext.destination);
-
-        voice.model = model;
-        voice.recognizer = recognizer;
-        voice.audioContext = audioContext;
-        voice.source = source;
-        voice.procNode = procNode;
-        voice.silentGain = silentGain;
-        voice.enabled = true;
-        voice.loading = false;
-
-        vEl.toggle.textContent = "Voice: On";
-        setVoiceStatus('Say "Hey Hendrix" to give a command.', "listening");
-        speak("Voice control on.");
-      }catch(err){
-        voice.loading = false;
-        vEl.toggle.setAttribute("aria-pressed","false");
-        vEl.toggle.textContent = "Voice: Off";
-        setVoiceStatus("Couldn't start voice control: " + (err && err.message ? err.message : err), "");
-      }
-    }
-
-    function stopVoice(){
-      voice.enabled = false;
-      voice.loading = false;
-      disarm();
-      try{ if(voice.procNode){ voice.procNode.onaudioprocess = null; voice.procNode.disconnect(); } }catch(e){}
-      try{ if(voice.source) voice.source.disconnect(); }catch(e){}
-      try{ if(voice.silentGain) voice.silentGain.disconnect(); }catch(e){}
-      try{ if(voice.audioContext) voice.audioContext.close(); }catch(e){}
-      try{ if(voice.model) voice.model.terminate(); }catch(e){}
-      voice.model = voice.recognizer = voice.audioContext = voice.source = voice.procNode = voice.silentGain = null;
-      vEl.toggle.setAttribute("aria-pressed","false");
-      vEl.toggle.textContent = "Voice: Off";
-      setVoiceStatus('Click to enable, then say "Hey Hendrix".', "");
-    }
-
-    vEl.toggle.addEventListener("click", function(){
-      if(!voice.enabled && !voice.loading) startVoice(); else if(voice.enabled) stopVoice();
-    });
-  }
 })();
 </script>
 </body>

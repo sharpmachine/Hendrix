@@ -387,7 +387,7 @@ function readJson(req){
 const TYPES = { ".html":"text/html; charset=utf-8", ".js":"text/javascript; charset=utf-8", ".svg":"image/svg+xml",
   ".png":"image/png", ".webp":"image/webp", ".gz":"application/gzip",
   ".wasm":"application/wasm", ".flac":"audio/flac", ".nam":"application/json; charset=utf-8", ".json":"application/json; charset=utf-8" };
-const FILES = new Set(["index.html","pitch.js","chords.js","listen.js","shapes.js","guitar.js","sampler.js","riffs.js","tab.js","plan.js","midi-map.js","favicon.svg","vosk-model-small-en-us-0.15.tar.gz"]);
+const FILES = new Set(["index.html","pitch.js","chords.js","listen.js","shapes.js","guitar.js","sampler.js","riffs.js","tab.js","plan.js","midi-map.js","favicon.svg"]);
 const HISTORY = /^evolution\/(index\.html|data\.js|shots\/[\w-]+\.webp)$/;      // the flip book in Settings
 const GUITAR = /^guitar\/(engine|amps|notes)\/[\w-]+\.(js|wasm|nam|json|flac)$/;
 

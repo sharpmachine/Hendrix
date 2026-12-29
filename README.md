@@ -7,7 +7,7 @@
 <p align="center">
   <strong>A guitar practice app that listens.</strong><br>
   See scales, chords and the notes you're playing across the whole neck, on 4–8 string guitars and basses.<br>
-  Catch the riff you just played, get it back as tab, and run it all by voice, by MIDI or through an AI agent.
+  Catch the riff you just played, get it back as tab, and run it all by MIDI or through an AI agent.
 </p>
 
 <p align="center">
@@ -22,7 +22,7 @@ Hendrix started as a scale chart for guitars that most charts ignore, and grew i
 - **It hears you.** Notes, intervals and chords light up on the neck as you play them.
 - **It keeps your ideas.** Play something good, *then* press Save last. You get the video, the sound, the tempo, the key and a draft tab you can loop, slow down and correct.
 - **It gets riffs into your DAW.** Export audio and MIDI, a video clip, or a ready-made Logic Pro project.
-- **It works with your hands full.** Say "Hey Hendrix, switch to F Dorian", hit a MIDI pad, or ask an AI agent for "an A minor sweep on the top three strings".
+- **It works with your hands full.** Hit a MIDI pad, or ask an AI agent for "an A minor sweep on the top three strings".
 
 It runs on your own computer: a web page and a small Node server, with no account, no build step and no packages to install. A few extras, such as Logic projects, the separate DI signal and recording your own guitar, need a Mac.
 
@@ -94,7 +94,7 @@ The metronome, **Save last** and **Record** are along the bottom on every screen
 - **A practice plan:** tell your [AI agent](#ai-agents-mcp) what you want to learn and how much time you have, and it writes a plan week by week: theory, a course, a song and fretboard notes. Drag a theory topic onto another week to swap them, start a week later, change any cell, and undo it if you didn't mean to. The plan and your results are ordinary files in `Music/Hendrix Practice`.
 - **Today:** what to practice, step by step, with a timer. Each step puts what you need on the neck, and Hendrix keeps what you did. Once a week it asks whether you can do that week's check, and repeats the topic if not.
 - **Chord changes:** two chords, one change a bar, a minute at a time. The chord to play is lit and the next one is gray. Hendrix listens for clean switches, speeds up 5 BPM after 8 in a row and slows down after 3 misses. It hears that you changed to the right chord, not whether every finger was right. Your counts are kept, so you can see them climb.
-- **Settings:** the gear icon at the top right holds the audio input, microphone switch, note detection, visualizer, camera, guitar sampling, Claude, voice and MIDI options, and the app history.
+- **Settings:** the gear icon at the top right holds the audio input, microphone switch, note detection, visualizer, camera, guitar sampling, Claude and MIDI options, and the app history.
 - **Metronome** from 30–300 BPM with plus and minus buttons (hold one to go 10 at a time), tap tempo, 1–8 beats per measure, an optional accented downbeat, and a look-ahead Web Audio scheduler that stays locked in time.
 - **Live visualizer** powered by [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer). Plug your guitar into your interface and watch your playing as rainbow bars, one per semitone, labeled with note names. Four styles, adjustable sensitivity and smoothing, and full screen with a double-click. Play back a riff and it shows the riff instead.
 
@@ -140,21 +140,6 @@ What you get, and what you can do with it:
 - **No dead air:** silence at both ends is trimmed when a riff is saved (on a Mac).
 - **Write it down:** add notes on position and fingering. They save as you type.
 - **Your files:** everything is stored on your computer, in `Movies/Hendrix Riffs`, as ordinary video, audio and JSON files. Deleted riffs go to a `Deleted` folder inside it.
-
-### Hands-free: "Hey Hendrix"
-Turn on voice control and talk to the app while you play. Speech recognition runs **entirely offline, in your browser**, using [Vosk](https://alphacephei.com/vosk/) — your microphone audio never leaves your machine.
-
-| Say "Hey Hendrix, …" | What happens |
-| --- | --- |
-| "switch to F major" · "play A dorian" | Changes root and scale together |
-| "set root to G" · "key to B flat" | Changes the root |
-| "harmonic minor" · "minor pentatonic" | Changes the scale |
-| "seven strings" · "drop D tuning" | Changes the instrument |
-| "highlight chord two" · "highlight C minor" · "full scale" | Highlights a chord |
-| "show degrees" · "show names" | Switches the note labels |
-| "set tempo to 120" · "three beats" | Sets up the metronome |
-| "start the metronome" · "stop the metronome" | Starts or stops it |
-| "print" · "help" · "stop listening" | Does what it says |
 
 ### MIDI controller
 Nearly every control can be driven from a MIDI keyboard or pad controller (built and tested with an Akai MPK). Hendrix uses **MIDI learn**, so there's nothing to configure by hand — click **Learn**, move a knob or hit a pad, done. Mappings are saved in your browser.
@@ -225,7 +210,7 @@ url = "http://localhost:8080/mcp"
 The server only accepts connections from your own computer, so the agent has to run there too. One that runs only in the cloud can't reach it.
 
 #### While an agent is in control
-Hendrix switches to a **simple view**: it hides the controls you can ask for instead. The key, scale and tuning menus, what you're playing and the visualizer stay, and the tempo shows while the metronome runs. The metronome bar stays too while a run or chord is on the neck, so you can change how fast it plays. The sliders button at the top right switches it on or off yourself; it's lit while it's on. The controls also come back after 15 minutes without the agent, or if you just ask. To stop it coming on by itself, see Settings → Claude and voice.
+Hendrix switches to a **simple view**: it hides the controls you can ask for instead. The key, scale and tuning menus, what you're playing and the visualizer stay, and the tempo shows while the metronome runs. The metronome bar stays too while a run or chord is on the neck, so you can change how fast it plays. The sliders button at the top right switches it on or off yourself; it's lit while it's on. The controls also come back after 15 minutes without the agent, or if you just ask. To stop it coming on by itself, see Settings → Claude.
 
 The app's own labels say "Claude" whichever agent you connect.
 
@@ -243,7 +228,7 @@ Then open **http://localhost:8080** in Chrome, Edge, Arc, or another Chromium br
 
 No Node? `python3 -m http.server 8080` works too, without the agent connection, riff capture, the DI signal or guitar sampling.
 
-> **Why a server instead of double-clicking the file?** Browsers only grant microphone access — needed for voice control and the visualizer — to pages served over `http://localhost` or HTTPS. Opened straight from disk, the fretboard still works, but voice and the visualizer won't.
+> **Why a server instead of double-clicking the file?** Browsers only grant microphone access — needed for note detection and the visualizer — to pages served over `http://localhost` or HTTPS. Opened straight from disk, the fretboard still works, but note detection and the visualizer won't.
 
 ## Make it your own
 
@@ -288,15 +273,15 @@ The visualizer stays on the normal input. The helper only runs while a page is l
 
 ## Good to know
 
-- **Browser:** Web MIDI and the voice engine need a Chromium-based browser (Chrome, Edge, Arc, Brave). The fretboard itself works anywhere.
+- **Browser:** Web MIDI needs a Chromium-based browser (Chrome, Edge, Arc, Brave). The fretboard itself works anywhere.
 - **Picking your interface in Arc:** Arc hides the list of audio inputs from web pages, so the input dropdown only offers "System default". Choose your interface in **macOS System Settings → Sound → Input** instead — Hendrix shows the name of the input it's hearing in Settings.
-- **First load:** the voice model (~40 MB) ships in this repo, so recognition stays local. The page pulls its speech and visualizer libraries and its fonts from a CDN, so the first load needs an internet connection.
+- **First load:** the page pulls its visualizer library and its fonts from a CDN, so the first load needs an internet connection.
 - **Listening starts by itself:** note detection, the visualizer and the last-minute recorder turn on when the page opens, unless you've turned the microphone off in Settings. The browser asks for the microphone the first time, and may need one click on the page before audio flows.
 - **Audio from MIDI pads:** browsers won't start audio until you've clicked or typed on the page once. Do that first and the metronome will start from a pad every time.
 
 ## Under the hood
 
-Nearly everything lives in [`index.html`](index.html), with live listening in [`listen.js`](listen.js), which uses note detection (the YIN pitch algorithm) from [`pitch.js`](pitch.js) and chord detection from [`chords.js`](chords.js), chord shapes and runs in [`shapes.js`](shapes.js), guitar and amp playback in [`guitar.js`](guitar.js), guitar sampling in [`sampler.js`](sampler.js), the riff recorder in [`riffs.js`](riffs.js), tempo and tab in [`tab.js`](tab.js), the rules of the practice plan in [`plan.js`](plan.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the bridge for agents that start a command in [`scripts/mcp-bridge.js`](scripts/mcp-bridge.js), the Mac helpers for the DI, cutting riffs and Logic projects in [`native`](native), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, [vosk-browser](https://github.com/ccoreilly/vosk-browser) running a Kaldi speech model in WebAssembly, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
+Nearly everything lives in [`index.html`](index.html), with live listening in [`listen.js`](listen.js), which uses note detection (the YIN pitch algorithm) from [`pitch.js`](pitch.js) and chord detection from [`chords.js`](chords.js), chord shapes and runs in [`shapes.js`](shapes.js), guitar and amp playback in [`guitar.js`](guitar.js), guitar sampling in [`sampler.js`](sampler.js), the riff recorder in [`riffs.js`](riffs.js), tempo and tab in [`tab.js`](tab.js), the rules of the practice plan in [`plan.js`](plan.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the bridge for agents that start a command in [`scripts/mcp-bridge.js`](scripts/mcp-bridge.js), the Mac helpers for the DI, cutting riffs and Logic projects in [`native`](native), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
 
 ---
 
