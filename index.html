@@ -645,7 +645,7 @@
     <button class="tab" type="button" data-place="riffs">Riffs</button>
   </nav>
   <div class="topbar-end">
-    <span class="claude" id="claude"><i></i>Claude</span>
+    <span class="claude" id="claude"><i></i><span id="assistantName">AI assistant</span></span>
     <button id="simpleToggle" type="button" aria-pressed="false" aria-label="Simple view"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg></button>
     <button id="settingsBtn" type="button" aria-pressed="false" aria-label="Settings" title="Settings"><svg class="icon" aria-hidden="true"><use href="#i-gear"/></svg></button>
   </div>
@@ -940,7 +940,7 @@
       <button type="button" data-section="visualizer"><svg class="icon" aria-hidden="true"><use href="#i-bars"/></svg>Visualizer</button>
       <button type="button" data-section="capture"><svg class="icon" aria-hidden="true"><use href="#i-wave"/></svg>Riff capture</button>
       <button type="button" data-section="guitar"><svg class="icon" aria-hidden="true"><use href="#i-note"/></svg>Guitar sampling</button>
-      <button type="button" data-section="claude"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>Claude</button>
+      <button type="button" data-section="claude"><svg class="icon" aria-hidden="true"><use href="#i-bulb"/></svg>AI assistant</button>
       <button type="button" data-section="midi"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg>MIDI controller</button>
       <button type="button" data-section="history"><svg class="icon" aria-hidden="true"><use href="#i-rewind"/></svg>App history</button>
     </nav>
@@ -1065,10 +1065,10 @@
       </div>
       <div data-section="claude">
         <section>
-          <h3>Claude</h3>
+          <h3>AI assistant</h3>
           <div class="hint" id="agentStatus"></div>
-          <label class="checkbox-row"><input id="simpleAuto" type="checkbox" autocomplete="off"> Simple view while Claude is in control</label>
-          <div class="hint">Hides the controls you can ask Claude for instead, and makes the neck bigger. They come back after 15 quiet minutes, or when you press the sliders button at the top.</div>
+          <label class="checkbox-row"><input id="simpleAuto" type="checkbox" autocomplete="off"> Simple view while the assistant is in control</label>
+          <div class="hint">Hides the controls you can ask the assistant for instead, and makes the neck bigger. They come back after 15 quiet minutes, or when you press the sliders button at the top.</div>
         </section>
       </div>
       <div data-section="midi">
@@ -6740,16 +6740,17 @@
     if(quiz.on || session.running || drill.on || (riff.open && !riffEl.Video.paused)){ simple.timer = setTimeout(claudeQuiet, QUIET); return; }     // not in the middle of something
     setSimple(false);
   }
-  // The dot at the top: green while Claude can reach this page, with a ring while Claude is
-  // using it, and the details on hover.
-  var link = "Not connected. Start Hendrix with server.js to let Claude control it.", linked = false;
+  // The dot at the top: green while an assistant can reach this page, with a ring while one is
+  // using it, and the details on hover. Beside it is the name of the one that used it last.
+  var link = "Not connected. Start Hendrix with server.js to let your AI assistant control it.", linked = false, assistant = null;
   function showClaude(text, on){
     link = text || link;
     if(on !== undefined) linked = on;
     var using = simple.last > 0 && Date.now() - simple.last < QUIET, dot = document.getElementById("claude");
     dot.classList.toggle("on", linked);
     dot.classList.toggle("using", linked && using);
-    dot.title = linked && using ? "Claude is using Hendrix" : link;
+    dot.title = linked && using ? (assistant || "Your AI assistant") + " is using Hendrix" : link;
+    document.getElementById("assistantName").textContent = assistant || "AI assistant";
     document.getElementById("agentStatus").textContent = link;
   }
   showClaude();
@@ -6764,6 +6765,7 @@
 
   var AGENT_TOOLS = {
     claude_active:claudeActive,
+    assistant:function(a){ assistant = a.name; showClaude(); },
     logic_open:function(a){ midi.logic = a.open; syncMidi(); },
     get_state:agentState,
     update:async function(a){
@@ -6806,7 +6808,7 @@
     function alive(){
       heardAt = Date.now();
       clearTimeout(lost); lost = null;
-      if(!linked) showClaude("Ready. Claude can see and control this page.", true);
+      if(!linked) showClaude("Ready. Your AI assistant can see and control this page.", true);
     }
     // Most breaks mend within a moment, so it's only reported if this one doesn't.
     function broken(){

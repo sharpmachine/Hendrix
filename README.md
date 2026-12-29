@@ -94,7 +94,7 @@ The metronome, **Save last** and **Record** are along the bottom on every screen
 - **A practice plan:** tell your [AI agent](#ai-agents-mcp) what you want to learn and how much time you have, and it writes a plan week by week: theory, a course, a song and fretboard notes. Drag a theory topic onto another week to swap them, start a week later, change any cell, and undo it if you didn't mean to. The plan and your results are ordinary files in `Music/Hendrix Practice`.
 - **Today:** what to practice, step by step, with a timer. Each step puts what you need on the neck, and Hendrix keeps what you did. Once a week it asks whether you can do that week's check, and repeats the topic if not.
 - **Chord changes:** two chords, one change a bar, a minute at a time. The chord to play is lit and the next one is gray. Hendrix listens for clean switches, speeds up 5 BPM after 8 in a row and slows down after 3 misses. It hears that you changed to the right chord, not whether every finger was right. Your counts are kept, so you can see them climb.
-- **Settings:** the gear icon at the top right holds the audio input, microphone switch, note detection, visualizer, camera, guitar sampling, Claude and MIDI options, and the app history.
+- **Settings:** the gear icon at the top right holds the audio input, microphone switch, note detection, visualizer, camera, guitar sampling, AI assistant and MIDI options, and the app history.
 - **Metronome** from 30–300 BPM with plus and minus buttons (hold one to go 10 at a time), tap tempo, 1–8 beats per measure, an optional accented downbeat, and a look-ahead Web Audio scheduler that stays locked in time.
 - **Live visualizer** powered by [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer). Plug your guitar into your interface and watch your playing as rainbow bars, one per semitone, labeled with note names. Four styles, adjustable sensitivity and smoothing, and full screen with a double-click. Play back a riff and it shows the riff instead.
 
@@ -210,9 +210,9 @@ url = "http://localhost:8080/mcp"
 The server only accepts connections from your own computer, so the agent has to run there too. One that runs only in the cloud can't reach it.
 
 #### While an agent is in control
-Hendrix switches to a **simple view**: it hides the controls you can ask for instead. The key, scale and tuning menus, what you're playing and the visualizer stay, and the tempo shows while the metronome runs. The metronome bar stays too while a run or chord is on the neck, so you can change how fast it plays. The sliders button at the top right switches it on or off yourself; it's lit while it's on. The controls also come back after 15 minutes without the agent, or if you just ask. To stop it coming on by itself, see Settings → Claude.
+Hendrix switches to a **simple view**: it hides the controls you can ask for instead. The key, scale and tuning menus, what you're playing and the visualizer stay, and the tempo shows while the metronome runs. The metronome bar stays too while a run or chord is on the neck, so you can change how fast it plays. The sliders button at the top right switches it on or off yourself; it's lit while it's on. The controls also come back after 15 minutes without the agent, or if you just ask. To stop it coming on by itself, see Settings → AI assistant.
 
-The app's own labels say "Claude" whichever agent you connect.
+The light at the top right shows the name of the agent that used Hendrix last, such as Claude or Codex. Some hints in the app say "Claude" whichever agent you connect.
 
 ## Quick start
 
@@ -281,7 +281,7 @@ The visualizer stays on the normal input. The helper only runs while a page is l
 
 ## Under the hood
 
-Nearly everything lives in [`index.html`](index.html), with live listening in [`listen.js`](listen.js), which uses note detection (the YIN pitch algorithm) from [`pitch.js`](pitch.js) and chord detection from [`chords.js`](chords.js), chord shapes and runs in [`shapes.js`](shapes.js), guitar and amp playback in [`guitar.js`](guitar.js), guitar sampling in [`sampler.js`](sampler.js), the riff recorder in [`riffs.js`](riffs.js), tempo and tab in [`tab.js`](tab.js), the rules of the practice plan in [`plan.js`](plan.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the bridge for agents that start a command in [`scripts/mcp-bridge.js`](scripts/mcp-bridge.js), the Mac helpers for the DI, cutting riffs and Logic projects in [`native`](native), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
+Nearly everything lives in [`index.html`](index.html), with live listening in [`listen.js`](listen.js), which uses note detection (the YIN pitch algorithm) from [`pitch.js`](pitch.js) and chord detection from [`chords.js`](chords.js), chord shapes and runs in [`shapes.js`](shapes.js), guitar and amp playback in [`guitar.js`](guitar.js), guitar sampling in [`sampler.js`](sampler.js), the riff recorder in [`riffs.js`](riffs.js), tempo and tab in [`tab.js`](tab.js), the rules of the practice plan in [`plan.js`](plan.js), the web and MCP server in [`server.js`](server.js) (plain Node, no packages), the names of connected agents in [`assistants.js`](assistants.js), the bridge for agents that start a command in [`scripts/mcp-bridge.js`](scripts/mcp-bridge.js), the Mac helpers for the DI, cutting riffs and Logic projects in [`native`](native), and the default controller mapping in [`midi-map.js`](midi-map.js): vanilla JavaScript, the Web Audio API for the metronome and wake tone, the Web MIDI API with a data-driven MIDI-learn system, and [audioMotion-analyzer](https://github.com/hvianna/audioMotion-analyzer) for the visualizer.
 
 ---
 

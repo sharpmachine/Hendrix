@@ -16,6 +16,7 @@ const { execFile } = require("child_process");
 const { randomUUID } = require("crypto");
 const { pipeline } = require("stream/promises");
 const { spaceFrames } = require("./mp4.js");
+const { assistantName, newSession, whoIsCalling } = require("./assistants.js");
 
 const PORT = Number(process.argv[2] || process.env.PORT || 8080);
 const ROOT = __dirname;
@@ -274,6 +275,17 @@ function tellCurrent(name){
   const tab = currentTab();
   if(tab) tell(tab, name);
 }
+// The page's light shows the name of the assistant that used Hendrix last. One that has only just
+// connected takes its place once the other has been quiet as long as the page's simple view waits.
+const QUIET = 15*60000;
+let assistant = null, assistantUsedAt = 0;
+function noteAssistant(name, using){
+  if(!using && Date.now() - assistantUsedAt < QUIET) return;
+  if(using) assistantUsedAt = Date.now();
+  if(name === assistant) return;
+  assistant = name;
+  for(const tab of tabs.values()) tell(tab, "assistant", { name });
+}
 // Pages stop listening to the MIDI controller while Logic is open, so they're told when that changes.
 let logicOpen = false, logicTimer = null;
 function checkLogic(){
@@ -332,10 +344,10 @@ async function callTool(name, args){
   return { message:"Hendrix is open. Browsers block sound until the user clicks on the page once." };
 }
 
-// ---------- MCP (streamable HTTP, stateless) ----------
+// ---------- MCP (streamable HTTP; assistants.js has the sessions) ----------
 const VERSIONS = ["2025-06-18","2025-03-26","2024-11-05"];
 
-async function handleRpc(msg){
+async function handleRpc(msg, caller){
   const reply = (result) => ({ jsonrpc:"2.0", id:msg.id, result });
   const fail = (code, message) => ({ jsonrpc:"2.0", id:msg && msg.id !== undefined ? msg.id : null, error:{ code, message } });
   if(!msg || msg.jsonrpc !== "2.0") return fail(-32600, "Invalid request");
@@ -353,6 +365,7 @@ async function handleRpc(msg){
     case "tools/list": return reply({ tools:TOOLS });
     case "tools/call": {
       if(!TOOLS.some((t) => t.name === params.name)) return fail(-32602, `Unknown tool: ${params.name}`);
+      noteAssistant(caller, true);
       tellCurrent("claude_active");
       try{
         const result = await callTool(params.name, params.arguments || {});
@@ -1150,8 +1163,10 @@ async function handle(req, res){
     let msg;
     try{ msg = await readJson(req); }
     catch(err){ return send(res, 400, { jsonrpc:"2.0", id:null, error:{ code:-32700, message:err.message } }); }
-    const answer = await handleRpc(msg);
-    if(answer) return send(res, 200, answer);
+    const hello = msg && msg.method === "initialize", caller = hello ? assistantName((msg.params || {}).clientInfo) : whoIsCalling(req.headers);
+    if(hello) noteAssistant(caller, false);
+    const answer = await handleRpc(msg, caller);
+    if(answer) return send(res, 200, answer, hello ? { "Mcp-Session-Id":newSession(caller) } : {});
     res.writeHead(202); return res.end();
   }
 
@@ -1178,6 +1193,7 @@ async function handle(req, res){
     tabs.set(id, tab);
     const beat = setInterval(() => res.write("event: beat\ndata: 1\n\n"), 10000);
     tell(tab, "logic_open", { open:logicOpen });
+    tell(tab, "assistant", { name:assistant });
     checkLogic();
     res.on("close", () => { clearInterval(beat); if(tabs.get(id) === tab) tabs.delete(id); });
     return;
